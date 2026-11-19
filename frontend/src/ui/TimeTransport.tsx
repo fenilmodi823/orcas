@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp, FastForward, Pause, Play, Rewind } from 'lucide-react';
-import { formatRate } from '../time/rate-ladder.js';
+import { formatRate, formatRateSpoken } from '../time/rate-ladder.js';
 import { TimeClock } from './TimeClock.js';
 import './TimeTransport.css';
 
@@ -47,7 +47,8 @@ export function TimeTransport({
         <Rewind aria-hidden size={16} />
       </button>
       <span className="time-transport__rate" data-kind={rate === 1 ? 'words' : 'measure'} aria-live="polite">
-        {formatRate(rate)}
+        <span aria-hidden>{formatRate(rate)}</span>
+        <span className="time-transport__sr">{formatRateSpoken(rate)}</span>
       </span>
       <button type="button" className="time-transport__icon" onClick={() => onStepRate(1)} aria-label="Faster">
         <FastForward aria-hidden size={16} />
