@@ -59,7 +59,8 @@ export const MIN_POINT_PX = 3;
 export const PICK_MIN_PX = 12;
 /** Alpha a floored dot's lit core never drops below (Stage B §5.9). Measured live 2026-11-11 at
  * 2026-11-04 00:00 UTC: 0.6 lifts the lone-dot peak median to (47, 95, 153), the target; 0.8 grew the
- * opening view's saturated ring pixels by 61% (0.6: 31%); 0 (colour fix alone) gave (43, 77, 123). */
+ * opening view's saturated ring pixels by 61% (0.6: 31%); 0 (colour fix alone) gave (43, 77, 123).
+ * 0.6's +31 % ring saturation exceeds §5.9 B (<= 10 %); overridden, approved by Fenil, Questions R3 B.33 (2026-11-17). */
 export const FLOOR_CORE_BRIGHTNESS = 0.6;
 /** Radius of that lit core, CSS px: 1.5 px across always holds a pixel centre (Stage B §5.9). */
 export const FLOOR_CORE_RADIUS_PX = 0.75;

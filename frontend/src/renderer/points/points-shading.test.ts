@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { apparentPx, computePointShading } from './points-shading.js';
+import { apparentPx, computePointShading, floorCoreAlpha } from './points-shading.js';
 
 describe('computePointShading', () => {
   it('draws at true apparent size when it is above the legibility floor', () => {
@@ -54,8 +54,7 @@ describe('apparentPx', () => {
   });
 });
 
-import { floorCoreAlpha } from './points-shading.js';
-
+// floorCoreAlpha mirrors `vCoreBrightness` at line 111 of points-shader-core.ts (the source of truth).
 describe('floorCoreAlpha (Stage B §5.9)', () => {
   it('lights a floored dot at the core brightness', () => {
     expect(floorCoreAlpha(0.01, 3, 0.8)).toBe(0.8);
@@ -63,5 +62,9 @@ describe('floorCoreAlpha (Stage B §5.9)', () => {
   it('leaves a dot drawn at its true size alone', () => {
     expect(floorCoreAlpha(3, 3, 0.8)).toBe(0);
     expect(floorCoreAlpha(5, 3, 0.8)).toBe(0);
+  });
+  // The two alphas sum to 1 across the crossover: both are 0 at truePx = uMinPointPx.
+  it('gives no core at the crossover, truePx = uMinPointPx, as the shader (step(uMinPointPx, truePx)) does', () => {
+    expect(floorCoreAlpha(3, 3, 0.8)).toBe(0);
   });
 });
