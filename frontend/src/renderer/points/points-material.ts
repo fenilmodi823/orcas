@@ -10,6 +10,7 @@ const FRAGMENT_SHADER = /* glsl */ `
 precision mediump float;
 
 uniform float uFloorCoreRadiusPx;
+uniform float uDpr;
 
 varying float vBrightness;
 varying float vCoreBrightness;
@@ -25,9 +26,11 @@ void main() {
   float core = exp(-d * d * 4.0);
   float halo = smoothstep(1.0, 0.0, d) * 0.12;
   float alpha = clamp(core + halo, 0.0, 1.0) * vBrightness;
-  // Stage B §5.9: gl_PointCoord spans vDrawPx CSS px, so the lit core's
-  // radius in point-coord units is uFloorCoreRadiusPx / vDrawPx.
-  float lit = (1.0 - step(uFloorCoreRadiusPx / vDrawPx, length(fromCenter))) * vCoreBrightness;
+  // Stage B §5.9: gl_PointCoord spans vDrawPx CSS px. The core's radius is
+  // FLOOR_CORE_RADIUS_PX CSS px, but never under that many device px, so it
+  // survives browser zoom below 100% (dpr < 1) and is unchanged at dpr >= 1.
+  float coreCssPx = max(uFloorCoreRadiusPx, uFloorCoreRadiusPx / uDpr);
+  float lit = (1.0 - step(coreCssPx / vDrawPx, length(fromCenter))) * vCoreBrightness;
   alpha = max(alpha, lit);
   if (alpha < 0.003) discard;
   gl_FragColor = vec4(vTint, alpha);

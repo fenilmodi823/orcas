@@ -12,6 +12,11 @@ describe('the Tier 0 display material', () => {
     expect(m.uniforms.uFloorCoreRadiusPx?.value).toBe(FLOOR_CORE_RADIUS_PX);
     expect(m.fragmentShader).not.toContain('0.75');
   });
+  it('keeps the lit core at least FLOOR_CORE_RADIUS_PX device px at any zoom', () => {
+    const m = createPointsMaterial();
+    expect(m.fragmentShader).toContain('uniform float uDpr;');
+    expect(m.fragmentShader).toMatch(/max\(uFloorCoreRadiusPx, uFloorCoreRadiusPx \/ uDpr\)/);
+  });
   it('never converts the pick pass, whose RGB is an entity id', () => {
     expect(createPickMaterial().fragmentShader).not.toContain('colorspace_fragment');
   });
