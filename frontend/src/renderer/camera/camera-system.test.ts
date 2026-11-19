@@ -258,6 +258,30 @@ describe('CameraSystem — flyToEarthHome', () => {
   });
 });
 
+describe('CameraSystem — flyToEarthHome from far out', () => {
+  const FAR_BODY = {
+    key: 'far-moon',
+    equatorialRadiusKm: 1737,
+    positionKm: (_epochMs: number, out: Vector3) => out.set(384_400, 0, 0),
+    poleJ2000: (_epochMs: number, out: Vector3) => out.set(0, 0, 1),
+    sunKm: () => null,
+  };
+  it('flies the far way home: 42,164 km out, the boot direction', async () => {
+    const cam = new PerspectiveCamera(35, 16 / 9, 1, 1e6);
+    const sys = createCameraSystem(cam);
+    const frame = fakeFrame([[7000, 0, 0]]);
+    sys.update(1 / 60, frame);
+    const boot = cam.position.clone().normalize();
+    sys.applyManualInput({ dScreenYawRad: 1.5, dScreenPitchRad: 0.5, dLnRadius: 0 });
+    for (let i = 0; i < 120; i++) sys.update(1 / 60, frame);
+    await runFlight(sys, sys.flyToBody(FAR_BODY), frame, 900); // far from the Earth, the Solar System scene
+    expect(cam.position.distanceTo(new Vector3(384_400, 0, 0))).toBeLessThan(1e5); // at the body, 384,400 km from the Earth
+    await runFlight(sys, sys.flyToEarthHome(), frame, 900);
+    expect(cam.position.length()).toBeCloseTo(42164, -1);
+    expect(cam.position.clone().normalize().dot(boot)).toBeGreaterThan(0.999);
+  });
+});
+
 describe('CameraSystem — a drag during the fly-in to a satellite', () => {
   it('orbits the satellite: state object, no jump at the grab, distance held while it moves', () => {
     const cam = new PerspectiveCamera(35, 16 / 9, 1, 1e6);
