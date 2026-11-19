@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import type { CSSProperties } from 'react';
 import { X } from 'lucide-react';
 import { useHorizonsManifest } from '../data/use-horizons-manifest.js';
 import { useMoonSystemsVersion } from '../data/use-moon-systems.js';
@@ -10,6 +11,8 @@ import { planetCentreFromHorizons } from '../renderer/solar/system-centres.js';
 import { CameraViews } from '../ui/CameraViews.js';
 import { GlassSurface } from '../ui/GlassSurface.js';
 import { TelemetryReadout } from '../ui/TelemetryReadout.js';
+import { formatTelemetryValue } from '../ui/telemetry-format.js';
+import { fitChars } from '../ui/readout-fit.js';
 import { ObjectDetail } from '../ui/ObjectDetail.js';
 import { useChromeRect } from '../ui/use-chrome-rect.js';
 import { useSelectionStore } from '../state/selection-store.js';
@@ -62,7 +65,10 @@ export function SimulationBodyPanel({ scene, body }: SimulationBodyPanelProps) {
       <CameraViews options={cameraViewOptions(body)} active={view} onSelect={requestView} />
       <div className="object-panel__body" role="region" aria-live="polite" aria-label={`Selected body: ${body.name}`}>
         {readouts ? (
-          <div className="object-panel__summary">
+          <div
+            className="object-panel__summary readout-fit"
+            style={{ '--readout-chars': fitChars(readouts.map((r) => (typeof r.value === 'number' ? formatTelemetryValue(r.value, r.precision) : r.value))) } as CSSProperties}
+          >
             {readouts.map((r) => (
               <TelemetryReadout key={r.label} label={r.label} value={r.value} unit={r.unit} precision={r.precision} />
             ))}

@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { GlassSurface } from './GlassSurface.js';
 import { TelemetryReadout } from './TelemetryReadout.js';
+import { formatTelemetryValue } from './telemetry-format.js';
+import { fitChars } from './readout-fit.js';
 import { ObjectDetail } from './ObjectDetail.js';
 import { objectMetaLine } from './object-meta.js';
 import type { DetailGroup } from './object-detail-model.js';
@@ -67,7 +69,14 @@ export function ObjectPanel({ object, readouts, groups, onClose, actions }: Obje
       {/* aria-live announces the selection and its telemetry (Design.md §9). */}
       <div className="object-panel__body" role="region" aria-live="polite" aria-label={`Selected object: ${object.name}`}>
         {readouts ? (
-          <div className="object-panel__summary">
+          <div
+            className="object-panel__summary readout-fit"
+            style={{ '--readout-chars': fitChars([
+              formatTelemetryValue(readouts.altitudeKm, 1),
+              formatTelemetryValue(readouts.velocityKmS, 2),
+              formatTelemetryValue(readouts.inclinationDeg, 2),
+            ]) } as CSSProperties}
+          >
             <TelemetryReadout label="Altitude" value={readouts.altitudeKm} unit="km" precision={1} />
             <TelemetryReadout label="Velocity" value={readouts.velocityKmS} unit="km/s" precision={2} />
             <TelemetryReadout label="Inclination" value={readouts.inclinationDeg} unit="°" precision={2} />

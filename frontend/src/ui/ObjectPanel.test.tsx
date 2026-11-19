@@ -52,4 +52,27 @@ describe('ObjectPanel', () => {
     render(<ObjectPanel object={ISS} readouts={ISS} groups={GROUPS} onClose={vi.fn()} actions={<button type="button">Export</button>} />);
     expect(screen.getByRole('button', { name: 'Export' })).toBeTruthy();
   });
+
+  function renderPanel(overrides: Partial<Pick<SelectableObject, 'altitudeKm' | 'velocityKmS' | 'inclinationDeg'>>) {
+    return render(<ObjectPanel object={ISS} readouts={{ ...ISS, ...overrides }} groups={[]} onClose={vi.fn()} />);
+  }
+
+  it('sizes the summary row to its widest value (Fix 1)', () => {
+    const { container } = renderPanel({ altitudeKm: 1_608_856, velocityKmS: -12.34, inclinationDeg: 179.99 });
+    const row = container.querySelector<HTMLElement>('.object-panel__summary');
+    expect(row?.classList.contains('readout-fit')).toBe(true);
+    expect(row?.style.getPropertyValue('--readout-chars')).toBe('9');
+  });
+
+  it('keeps a GEO row at the floor', () => {
+    const { container } = renderPanel({ altitudeKm: 35_785.4, velocityKmS: 3.07, inclinationDeg: 0.72 });
+    expect(container.querySelector<HTMLElement>('.object-panel__summary')?.style.getPropertyValue('--readout-chars')).toBe('7');
+  });
+
+  it('puts the unit in its own element, so it can wrap under the number', () => {
+    const { container } = renderPanel({ altitudeKm: 35_785.4, velocityKmS: 3.07, inclinationDeg: 0.72 });
+    const value = container.querySelector('.telemetry-readout__value');
+    expect(value?.querySelector('.telemetry-readout__num')?.textContent).toBe('35785.4');
+    expect(value?.querySelector('.telemetry-readout__unit')?.textContent).toBe('km');
+  });
 });
