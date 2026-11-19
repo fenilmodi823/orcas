@@ -8,6 +8,7 @@ const ORBIT_CLASS_VAR: Record<SelectableObject['orbitClass'], string> = {
   geo: 'var(--geo)',
   heo: 'var(--heo)',
   debris: 'var(--debris)',
+  unknown: 'var(--text-lo)',
 };
 
 export interface ObjectSummaryProps {

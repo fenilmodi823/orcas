@@ -1,13 +1,14 @@
 import { forwardRef, useImperativeHandle, useLayoutEffect, useRef } from 'react';
-import type { FilterClass } from '../state/selection-store.js';
+import type { DisplayClass } from '../state/selection-store.js';
 import './ObjectTether.css';
 
-const FILTER_CLASS_VAR: Record<FilterClass, string> = {
+const FILTER_CLASS_VAR: Record<DisplayClass, string> = {
   leo: 'var(--leo)',
   meo: 'var(--meo)',
   geo: 'var(--geo)',
   heo: 'var(--heo)',
   debris: 'var(--debris)',
+  unknown: 'var(--text-lo)',
 };
 
 export interface ObjectTetherHandle {
@@ -20,7 +21,7 @@ export interface ObjectTetherHandle {
 
 export interface ObjectTetherProps {
   name: string;
-  orbitClass: FilterClass;
+  orbitClass: DisplayClass;
   altitudeKm: number;
   /** The persistent chip on the SELECTED object, as opposed to the
    * transient hover one. Styled quieter so it labels the target during a

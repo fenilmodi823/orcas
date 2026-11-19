@@ -21,7 +21,7 @@ const GMST_IRRELEVANT_FOR_ALTITUDE = 0;
  * the catalogue... clear the selection explicitly and say so").
  * `classifyOrbitClass` can return null for a non-debris, unknown-orbit-class
  * object (M1.4) — SelectableObject.orbitClass is non-nullable, so this
- * falls back to 'debris' for DISPLAY colour only; that fallback has no
+ * falls back to 'unknown', labelled as such and never as debris; that fallback has no
  * bearing on M1.4's filter-visibility rule for the same object.
  */
 export function resolveSelectableObject(
@@ -52,7 +52,7 @@ export function resolveSelectableObject(
     id: object.norad,
     name: object.name,
     noradId: object.norad,
-    orbitClass: classifyOrbitClass(object) ?? 'debris',
+    orbitClass: classifyOrbitClass(object) ?? 'unknown',
     altitudeKm: eciToGeodeticDeg(positionKm, GMST_IRRELEVANT_FOR_ALTITUDE).altitudeKm,
     velocityKmS: Math.hypot(velocityKmS.x, velocityKmS.y, velocityKmS.z),
     inclinationDeg: object.record.INCLINATION,

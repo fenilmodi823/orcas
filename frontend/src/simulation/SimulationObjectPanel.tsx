@@ -7,7 +7,7 @@ import { classifyOrbitClass } from '../renderer/points/points-filters.js';
 import { ObjectPanel } from '../ui/ObjectPanel.js';
 import { ExportEphemerisButton } from '../ui/ExportEphemerisButton.js';
 import { useDetailGroups } from '../ui/use-detail-groups.js';
-import { useSelectionStore } from '../state/selection-store.js';
+import { useSelectionStore, type SelectableObject } from '../state/selection-store.js';
 import { useSimulationClock } from './use-simulation-clock.js';
 
 interface SimulationObjectPanelProps {
@@ -31,7 +31,11 @@ export function SimulationObjectPanel({ scene, meta, provenance }: SimulationObj
   // Null until the loop has computed a position (a cold start can take
   // seconds); the panel says so rather than showing invented numbers.
   const live = resolveSelectableObject(meta.norad, scene.objects, scene.byNorad, scene.loop.frameStateRef.current);
-  const identity = { name: meta.name, noradId: meta.norad, orbitClass: classifyOrbitClass(meta) ?? 'debris' };
+  const identity: Pick<SelectableObject, 'name' | 'noradId' | 'orbitClass'> = {
+    name: meta.name,
+    noradId: meta.norad,
+    orbitClass: classifyOrbitClass(meta) ?? 'unknown',
+  };
 
   return (
     <ObjectPanel
