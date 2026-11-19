@@ -27,7 +27,7 @@ describe('TelemetryReadout', () => {
     render(<TelemetryReadout label="Source" value="JPL DE421" text />);
     render(<TelemetryReadout label="Altitude" value={788.6} unit="km" />);
 
-    expect(screen.getByText('JPL DE421').classList.contains('telemetry-readout__value--text')).toBe(true);
-    expect(screen.getByText('788.60', { exact: false }).classList.contains('telemetry-readout__value--text')).toBe(false);
+    expect(screen.getByText('JPL DE421').parentElement?.classList.contains('telemetry-readout__value--text')).toBe(true);
+    expect(screen.getByText('788.60').parentElement?.classList.contains('telemetry-readout__value--text')).toBe(false);
   });
 });
