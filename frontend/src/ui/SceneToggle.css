@@ -19,15 +19,3 @@
   border-radius: var(--radius-control);
   box-shadow: var(--focus-ring);
 }
-
-/* The separator the old root crumb gave the first crumb. */
-.scene-toggle + nav {
-  display: flex;
-  align-items: center;
-}
-.scene-toggle + nav::before {
-  content: "▸";
-  margin-inline: var(--space-2);
-  color: var(--text-mid);
-  font: var(--t-15);
-}
