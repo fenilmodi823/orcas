@@ -21,3 +21,11 @@ describe('design/brand/orcas-mark.svg', () => {
     expect(dOf('mark-ring')).toBe(RING_D);
   });
 });
+
+describe.each(['../design/brand/orcas-mark-16.svg', 'public/brand/favicon.svg'])('%s', (file) => {
+  it('draws the master body path, scaled by a transform and never rewritten', () => {
+    const favicon = readFileSync(resolve(process.cwd(), file), 'utf8');
+    const ds = Array.from(favicon.matchAll(/<path[^>]*\sd="([^"]*)"/g), (m) => m[1]);
+    expect(ds).toContain(BODY_D);
+  });
+});
