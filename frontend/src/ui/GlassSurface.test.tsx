@@ -11,21 +11,9 @@ describe('GlassSurface', () => {
     expect(surface.dataset.elevation).toBe('3');
   });
 
-  it('omits the specular highlight when not interactive', () => {
+  it('draws no specular highlight (Stage B §5.2)', () => {
     const { container } = render(<GlassSurface variant="docked" />);
 
-    expect(container.querySelector('.glass-surface__highlight')).toBeNull();
-  });
-
-  it('renders the interactive attribute when specified', () => {
-    const { container } = render(<GlassSurface variant="modal" interactive />);
-    const surface = container.firstElementChild as HTMLElement;
-
-    expect(surface.dataset.interactive).toBe('');
-  });
-
-  it('draws no cursor-tracked highlight (Stage B §5.2)', () => {
-    const { container } = render(<GlassSurface interactive variant="floating">x</GlassSurface>);
     expect(container.querySelector('.glass-surface__highlight')).toBeNull();
   });
 });

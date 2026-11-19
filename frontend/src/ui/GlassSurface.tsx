@@ -7,7 +7,6 @@ type GlassElevation = 1 | 2 | 3 | 4;
 export interface GlassSurfaceProps {
   variant: GlassVariant;
   elevation?: GlassElevation;
-  interactive?: boolean;
   className?: string;
   style?: CSSProperties;
   children?: ReactNode;
@@ -25,7 +24,6 @@ export interface GlassSurfaceProps {
 export function GlassSurface({
   variant,
   elevation = 2,
-  interactive = false,
   className,
   style,
   children,
@@ -36,7 +34,6 @@ export function GlassSurface({
       ref={ref}
       data-variant={variant}
       data-elevation={elevation}
-      data-interactive={interactive ? '' : undefined}
       className={['glass-surface', className].filter(Boolean).join(' ')}
       style={style}
     >

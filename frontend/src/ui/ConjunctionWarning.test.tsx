@@ -144,4 +144,16 @@ describe('ConjunctionWarning passes list (Stage B §5.5)', () => {
     expect(screen.queryByRole('button', { name: 'Show' })).toBeNull();
     expect(screen.getByText(/Maximum P_c/)).toBeTruthy();
   });
+
+  it('turns the quiet line into the message when a pass arrives, announcing it', () => {
+    const idle: WarningView = { kind: 'idle', run: RUN, selectionCovered: true, top: [] };
+    const { container, rerender, props } = setup({ view: idle, simulationMs: Date.parse('2026-10-23T14:00:00Z') });
+    expect(screen.getByText(/Close-approach warnings cover/)).toBeTruthy();
+    expect(screen.queryByText('Close approach')).toBeNull();
+
+    rerender(<ConjunctionWarning {...props} view={{ kind: 'message', run: RUN, pick: { conjunction: C, phase: 'upcoming' } }} simulationMs={T0 - 252_000} />);
+
+    expect(screen.getByText('Close approach')).toBeTruthy();
+    expect(container.querySelector('[aria-live="polite"]')?.textContent).toContain('STARLINK-4158 and PELICAN-6');
+  });
 });

@@ -65,7 +65,7 @@
   --glass-shadow: 0 12px 48px rgba(0, 0, 0, 0.45); /* 5 · elevation */
 
   /* Radii — one per nesting level (Stage B §4.1) */
-  --radius-xs: 6px; /* still used by HeatmapToggle, SearchPanel (Task 3 decides) */
+  --radius-xs: 6px; /* still used by HeatmapToggle, SearchPanel */
   --radius-md: 10px; /* still used by DesignLab, CreditLine */
   --radius-control: 6px;
   --radius-cell: 10px;
