@@ -33,8 +33,12 @@
   box-shadow: var(--focus-ring);
 }
 
+/* No JS (Hallmark Floor 7): the OS setting. With JS: the app's choice, which may override it. */
 @media (prefers-reduced-motion: reduce) {
-  .camera-views__option {
+  :root:not([data-motion='full']) .camera-views__option {
     transition: none;
   }
+}
+:root[data-motion='reduce'] .camera-views__option {
+  transition: none;
 }

@@ -1,6 +1,7 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { LandingSequence } from './landing/LandingSequence.js';
 import { useGlobalHotkeys } from './state/use-global-hotkeys.js';
+import { useReducedMotion } from './state/use-reduced-motion.js';
 
 // Lazy-loaded so the design lab stays out of the main bundle (Rules.md:
 // < 300 KB gzipped before the 3D chunk). No router dependency — a path
@@ -46,6 +47,11 @@ export function App() {
   // only, so Space and Escape did nothing on the `/points` route that runs
   // the same live scene. Called before any early return, as hooks must be.
   useGlobalHotkeys();
+  // The CSS fallbacks key off this, so the in-app Motion on/off overrides the OS setting.
+  const reducedMotion = useReducedMotion();
+  useEffect(() => {
+    document.documentElement.dataset.motion = reducedMotion ? 'reduce' : 'full';
+  }, [reducedMotion]);
 
   if (window.location.pathname === '/design') {
     return (

@@ -40,4 +40,6 @@
 }
 .passes-table__button:hover { background: var(--rule); }
 .passes-table__button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-@media (prefers-reduced-motion: reduce) { .passes-table__button { transition: none; } }
+/* No JS (Hallmark Floor 7): the OS setting. With JS: the app's choice, which may override it. */
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion='full']) .passes-table__button { transition: none; } }
+:root[data-motion='reduce'] .passes-table__button { transition: none; }

@@ -87,14 +87,24 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* No JS (Hallmark Floor 7): the OS setting. With JS: the app's choice, which may override it. */
 @media (prefers-reduced-motion: reduce) {
-  .time-transport__icon,
-  .time-transport__now {
+  :root:not([data-motion='full']) .time-transport__icon,
+  :root:not([data-motion='full']) .time-transport__now {
     transition: none;
   }
 
-  .time-transport__icon:active,
-  .time-transport__now:active {
+  :root:not([data-motion='full']) .time-transport__icon:active,
+  :root:not([data-motion='full']) .time-transport__now:active {
     transform: none;
   }
+}
+:root[data-motion='reduce'] .time-transport__icon,
+:root[data-motion='reduce'] .time-transport__now {
+  transition: none;
+}
+
+:root[data-motion='reduce'] .time-transport__icon:active,
+:root[data-motion='reduce'] .time-transport__now:active {
+  transform: none;
 }
