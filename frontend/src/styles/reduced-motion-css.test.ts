@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const FILES = [
   'landing/LandingSequence.css',
+  'ui/BottomSheet.css',
   'ui/CameraViews.css',
   'ui/ObjectPanel.css',
   'ui/PassesTable.css',

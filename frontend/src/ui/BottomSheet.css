@@ -1,0 +1,68 @@
+/* Desktop, laptop, tablet: the wrapper is not there; the panel lays out as before. */
+.sheet {
+  display: contents;
+}
+
+.sheet__handle {
+  display: none;
+}
+
+@media (max-width: 47.99rem) {
+  .sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--sheet-full-h);
+    display: flex;
+    flex-direction: column;
+    padding-inline: var(--space-2);
+    z-index: 15;
+    transform: translateY(calc(var(--sheet-full-h) - var(--sheet-peek-h) - var(--safe-b) + var(--drag-y, 0px)));
+    transition: transform var(--dur-short) var(--ease-out);
+  }
+  .sheet[data-snap='full'] {
+    transform: translateY(var(--drag-y, 0px));
+  }
+  .sheet > :not(.sheet__handle) {
+    flex: 1;
+    min-height: 0;
+  }
+  .sheet__handle {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 50%;
+    z-index: 1;
+    width: 44px;
+    height: 44px;
+    margin-left: -22px;
+    border: none;
+    background: transparent;
+    cursor: grab;
+    touch-action: none;
+  }
+  .sheet__handle::before {
+    content: '';
+    position: absolute;
+    top: var(--space-2);
+    left: 4px;
+    right: 4px;
+    height: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--text-lo);
+  }
+  .sheet__handle:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .sheet {
+    transition: none;
+  }
+}
+:root[data-motion='reduce'] .sheet {
+  transition: none;
+}
