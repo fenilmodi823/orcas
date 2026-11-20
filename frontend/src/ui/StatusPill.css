@@ -18,10 +18,3 @@
 .status-pill[data-stale] .status-pill__age {
   color: var(--caution);
 }
-
-@media (max-width: 767px) {
-  .status-pill__label,
-  .status-pill__value {
-    display: block;
-  }
-}

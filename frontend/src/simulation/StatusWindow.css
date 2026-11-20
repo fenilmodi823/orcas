@@ -1,0 +1,52 @@
+/* The top-right instrument window (Stage B.2 Fix 3): equal top and right
+   insets, one surface, two sections divided by one hairline. */
+.status-window {
+  position: absolute;
+  top: var(--edge-inset);
+  right: var(--edge-inset);
+  width: min(var(--status-w), calc(100% - 2 * var(--edge-inset)));
+  z-index: 14;
+  pointer-events: auto;
+}
+
+.status-window__surface {
+  display: flex;
+  flex-direction: column;
+  max-height: var(--status-max-h, calc(100dvh - 2 * var(--edge-inset)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.status-window__data,
+.status-window__passes {
+  padding: var(--space-3) var(--space-4);
+}
+
+.status-window__data {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.status-window__passes {
+  border-top: 1px solid var(--rule);
+}
+
+/* A due pass: a rule in --critical beside the section, with the badge and text it already carries. */
+.status-window[data-critical] .status-window__passes {
+  box-shadow: inset 2px 0 0 var(--critical);
+}
+
+/* Phones and short screens only (Task 6). */
+.status-window__chip,
+.status-window__close {
+  display: none;
+}
+
+.status-window__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -20,7 +20,7 @@ vi.mock('./use-simulation-clock.js', () => ({ useSimulationClock: () => new Date
 vi.mock('./use-view-url.js', () => ({ useApplyInitialView: () => {}, useWriteViewUrl: () => {} }));
 vi.mock('./SimulationHeader.js', () => ({ SimulationHeader: mark('header') }));
 vi.mock('./SimulationPanels.js', () => ({ SimulationPanels: mark('panels') }));
-vi.mock('./SimulationWarning.js', () => ({ SimulationWarning: () => null }));
+vi.mock('./StatusWindow.js', () => ({ StatusWindow: () => null }));
 vi.mock('./SimulationSearch.js', () => ({ SimulationSearch: () => null }));
 vi.mock('./CreditLine.js', () => ({ CreditLine: () => null }));
 vi.mock('../ui/TimeDock.js', () => ({ TimeDock: () => null }));

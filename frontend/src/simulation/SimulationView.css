@@ -7,14 +7,6 @@
   width: 100%;
   height: 100vh;
   --panel-w: 340px;
-  /* FALLBACK only, before the first measure: the collapsed stack's height. The open passes
-     table caps itself to the measured 'bottom' chrome rect (--passes-max-h), which grows with
-     the open legend. 8 px inset + 32 px credit
-     (24 px control + 2 x 4 px padding) + 8 px gap + 84 px collapsed dock (8 + 32 + 8
-     transport, 24 + 12 scrubber). The open passes table stops above it. */
-  --bottom-stack-h: calc(
-    var(--space-2) + var(--space-8) + var(--space-2) + 84px
-  );
   /* The brand mark spans 24–130.3 px (measured 2026-10-06 at 1440 × 900); the breadcrumb sits one --space-6 past it. */
   --breadcrumb-left: calc(130px + var(--space-6));
 }
@@ -24,7 +16,7 @@
   /* On the logo's line: its 28 px mark is at top --space-6, so the centre is y = 38. */
   top: var(--space-6);
   left: var(--breadcrumb-left);
-  right: var(--space-4);
+  right: calc(var(--status-w) + 2 * var(--edge-inset));
   height: 28px;
   /* The empty middle passes drags to the scene; the children opt back in. */
   pointer-events: none;
@@ -64,13 +56,6 @@
   width: var(--space-8);
   height: var(--space-8);
   flex: none;
-}
-
-.simulation__epoch {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  pointer-events: auto;
 }
 
 /* The bottom edge (Stage B.2 Fix 2). The dock and the credit share one
@@ -144,37 +129,4 @@
   bottom: var(--space-4);
   width: min(var(--panel-w), calc(100% - 2 * var(--space-4)));
   z-index: 13;
-}
-
-/* The close-approach warning (conjunction-alert spec §3.3): top centre, below
-   the breadcrumb and the epoch pill, re-centred beside an open object panel. */
-.simulation__warning {
-  position: absolute;
-  top: var(--warning-top, 56px);
-  right: var(--space-4);
-  width: min(560px, calc(100% - 2 * var(--space-4)));
-  display: flex;
-  justify-content: flex-end;
-}
-
-.simulation[data-object-panel] .simulation__warning {
-  width: min(560px, calc(100% - var(--panel-w) - 3 * var(--space-4)));
-}
-
-/* Phones (the desktop notice's width): the epoch's notices wrap under the
-   centred warning, which then covered Dismiss. Keep the notices on top and
-   start the warning below the first of them. */
-@media (max-width: 767px) {
-  .simulation__header {
-    height: auto;
-    min-height: 28px;
-    flex-wrap: wrap;
-    row-gap: 0;
-  }
-  .simulation__epoch {
-    align-items: flex-start;
-  }
-  .simulation__warning {
-    top: var(--warning-top, calc(56px + var(--space-8)));
-  }
 }

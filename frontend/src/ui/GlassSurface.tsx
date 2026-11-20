@@ -11,6 +11,7 @@ export interface GlassSurfaceProps {
   style?: CSSProperties;
   children?: ReactNode;
   ref?: Ref<HTMLDivElement>;
+  id?: string;
 }
 
 /**
@@ -28,10 +29,12 @@ export function GlassSurface({
   style,
   children,
   ref,
+  id,
 }: GlassSurfaceProps) {
   return (
     <div
       ref={ref}
+      id={id}
       data-variant={variant}
       data-elevation={elevation}
       className={['glass-surface', className].filter(Boolean).join(' ')}

@@ -2,14 +2,11 @@ import { X } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import type { Conjunction } from '../data/conjunction-client.js';
 import { AlertBadge } from './AlertBadge.js';
-import { GlassSurface } from './GlassSurface.js';
 import { PassesTable } from './PassesTable.js';
 import { passesSummary } from './passes-caption.js';
 import { warningKey } from './conjunction-warning.js';
 import { DERIVATION, DISCLAIMER, HEADLINE, quietLine, warningText } from './conjunction-warning-text.js';
 import type { WarningView } from './use-conjunction-warning.js';
-import { useSelectionStore } from '../state/selection-store.js';
-import { useChromeRect } from './use-chrome-rect.js';
 import './ConjunctionWarning.css';
 
 export interface ConjunctionWarningProps {
@@ -35,9 +32,6 @@ export function ConjunctionWarning({ view, simulationMs, wallNowMs, onWatch, onG
   // Dismissing unmounts the focused ×; focus moves to this always-mounted
   // wrapper (WCAG 2.4.3) instead of falling to <body>.
   const root = useRef<HTMLDivElement>(null);
-  // The wrapper jumps left when the object panel opens, without resizing.
-  const panelOpen = useSelectionStore((s) => s.selectedNorad !== null || s.selectedBody !== null);
-  useChromeRect(root, 'passes', panelOpen);
   const [open, setOpen] = useState(false);
   const dismiss = (key: string) => {
     onDismiss(key);
@@ -89,7 +83,7 @@ export function ConjunctionWarning({ view, simulationMs, wallNowMs, onWatch, onG
   const t = warningText(view.pick, view.run, simulationMs);
   return wrap(
     <>
-      <GlassSurface variant="floating" className="conjunction-warning">
+      <div className="conjunction-warning conjunction-warning--message">
         <div className="conjunction-warning__head">
           <AlertBadge message={HEADLINE} role={null} />
           <Num>{t.countdown}</Num>
@@ -110,7 +104,7 @@ export function ConjunctionWarning({ view, simulationMs, wallNowMs, onWatch, onG
           <button type="button" className="conjunction-warning__button" onClick={() => onWatch(conjunction)}>Watch</button>
         </div>
         {failure}
-      </GlassSurface>
+      </div>
       {live(error ?? t.announcement)}
     </>,
   );

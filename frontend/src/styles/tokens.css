@@ -87,6 +87,7 @@
   /* Layout (Stage B.2) */
   --edge-inset: var(--space-4);
   --legend-w: 12rem;
+  --status-w: 26rem;
 
   /* Elevation */
   --elev-1: 0 2px 8px rgba(0, 0, 0, 0.35);

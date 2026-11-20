@@ -28,8 +28,7 @@ import { useViewStore } from '../state/view-store.js';
 import { useSelectionStore, type FilterClass } from '../state/selection-store.js';
 import { effectiveRate, useSimulationStore } from '../state/simulation-store.js';
 import { useSimulationClock } from './use-simulation-clock.js';
-import { SimulationWarning } from './SimulationWarning.js';
-import { WarningSlot } from './WarningSlot.js';
+import { StatusWindow } from './StatusWindow.js';
 import { SimulationSearch } from './SimulationSearch.js';
 import { CreditLine } from './CreditLine.js';
 import { BottomStack } from './BottomStack.js';
@@ -109,13 +108,9 @@ function LiveSimulation({ snapshot, origin, replay, takeInitialView, viewRequest
   return (
     <main className="simulation" data-object-panel={panelOpen ? '' : undefined} data-legend-folded={legendFolded ? '' : undefined}>
       <LiveScene scene={scene} />
-      <SimulationHeader scene={scene} provenance={provenance} stale={isStale(origin)} />
+      <SimulationHeader scene={scene} />
       <SimulationPanels scene={scene} provenance={provenance} />
-      <PanelErrorBoundary label="Close-approach warning">
-        <WarningSlot>
-          <SimulationWarning scene={scene} provenance={provenance} replay={replay} requestView={requestView} />
-        </WarningSlot>
-      </PanelErrorBoundary>
+      <StatusWindow scene={scene} provenance={provenance} replay={replay} requestView={requestView} stale={isStale(origin)} />
       <PanelErrorBoundary label="Search">
         <SimulationSearch objects={scene.objects} />
       </PanelErrorBoundary>
