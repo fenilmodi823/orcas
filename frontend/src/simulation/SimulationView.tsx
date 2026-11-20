@@ -110,7 +110,9 @@ function LiveSimulation({ snapshot, origin, replay, takeInitialView, viewRequest
       <LiveScene scene={scene} />
       <SimulationHeader scene={scene} />
       <SimulationPanels scene={scene} provenance={provenance} />
-      <StatusWindow scene={scene} provenance={provenance} replay={replay} requestView={requestView} stale={isStale(origin)} />
+      <PanelErrorBoundary label="Status">
+        <StatusWindow scene={scene} provenance={provenance} replay={replay} requestView={requestView} stale={isStale(origin)} />
+      </PanelErrorBoundary>
       <PanelErrorBoundary label="Search">
         <SimulationSearch objects={scene.objects} />
       </PanelErrorBoundary>

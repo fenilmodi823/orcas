@@ -33,10 +33,18 @@ describe('StatusWindow (Fix 3)', () => {
     expect(root?.hasAttribute('data-critical')).toBe(false);
   });
   it('chip announces a due pass, once, for a closed phone sheet', () => {
-    render(<StatusWindow {...props} />);
+    const { container, rerender } = render(<StatusWindow {...props} />);
+    const live = container.querySelector('.status-window > [aria-live="polite"]');
+    expect(live).not.toBeNull();
+    expect(live?.closest('button')).toBeNull();
+    expect(live?.textContent).toBe('');
     act(() => reportKind?.('message'));
     expect(screen.getByText('Close approach', { selector: '.status-window__chip *' })).toBeTruthy();
-    expect(document.querySelector('.status-window__chip [aria-live="polite"]')?.textContent).toBe('Close approach due');
+    expect(live?.textContent).toBe('Close approach due');
+    act(() => reportKind?.('message'));
+    rerender(<StatusWindow {...props} />);
+    expect(container.querySelector('.status-window > [aria-live="polite"]')).toBe(live);
+    expect(live?.textContent).toBe('Close approach due');
   });
   it('opens and closes from the chip (phones), and says so', () => {
     const { container } = render(<StatusWindow {...props} />);

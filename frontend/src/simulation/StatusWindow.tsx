@@ -62,8 +62,9 @@ export function StatusWindow({ scene, provenance, replay, requestView, stale }: 
       <button type="button" className="status-window__chip" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
         <span className="status-window__chip-label">{critical ? 'Close approach' : label}</span>
         <span className="status-window__chip-value">{critical ? 'due' : value}</span>
-        <span className="status-window__sr" aria-live="polite">{critical ? 'Close approach due' : ''}</span>
       </button>
+      {/* Outside the button (its children are presentational) and outside any display:none ancestor. */}
+      <span className="status-window__sr" aria-live="polite">{critical ? 'Close approach due' : ''}</span>
       <GlassSurface ref={surface} variant="floating" elevation={2} className="status-window__surface" id={id}>
         <button type="button" className="status-window__close" aria-label="Close orbit data and close approaches" onClick={() => setOpen(false)}>✕</button>
         <section className="status-window__data" aria-label="Orbit data">
