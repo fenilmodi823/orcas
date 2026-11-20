@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { getChromeRect } from '../state/chrome-rects.js';
 import { BottomSheet } from './BottomSheet.js';
 
 describe('BottomSheet', () => {
@@ -21,10 +22,33 @@ describe('BottomSheet', () => {
   it('a drag that moved does not also toggle as a click', () => {
     const { container } = render(<BottomSheet label="Selected object" chromeId="sheet">body</BottomSheet>);
     const handle = container.querySelector<HTMLButtonElement>('.sheet__handle')!;
+    const snap = () => container.querySelector('.sheet')?.getAttribute('data-snap');
     fireEvent.pointerDown(handle, { clientY: 500, pointerId: 1 });
     fireEvent.pointerMove(handle, { clientY: 430, pointerId: 1 });
     fireEvent.pointerUp(handle, { clientY: 430, pointerId: 1 });
+    expect(snap()).toBe('full'); // the drag alone moved it
     fireEvent.click(handle);
-    expect(container.querySelector('.sheet')?.getAttribute('data-snap')).toBe('full');
+    expect(snap()).toBe('full'); // the click was suppressed
+  });
+  it('a wobble under the threshold neither snaps nor clicks', () => {
+    const { container } = render(<BottomSheet label="Selected object" chromeId="sheet">body</BottomSheet>);
+    const handle = container.querySelector<HTMLButtonElement>('.sheet__handle')!;
+    fireEvent.pointerDown(handle, { clientY: 500, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientY: 480, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientY: 480, pointerId: 1 });
+    fireEvent.click(handle);
+    expect(container.querySelector('.sheet')?.getAttribute('data-snap')).toBe('peek');
+  });
+  it('re-registers its chrome rect when the transform transition ends', () => {
+    const { container } = render(<BottomSheet label="Selected object" chromeId="sheet-rect">body</BottomSheet>);
+    const sheet = container.querySelector<HTMLElement>('.sheet')!;
+    const moved = new DOMRect(0, 100, 300, 400);
+    sheet.getBoundingClientRect = () => moved;
+    fireEvent.transitionEnd(sheet, { propertyName: 'opacity' });
+    expect(getChromeRect('sheet-rect')).not.toBe(moved);
+    fireEvent.transitionEnd(container.querySelector('.sheet__handle')!, { propertyName: 'transform' });
+    expect(getChromeRect('sheet-rect')).not.toBe(moved);
+    fireEvent.transitionEnd(sheet, { propertyName: 'transform' });
+    expect(getChromeRect('sheet-rect')).toBe(moved);
   });
 });

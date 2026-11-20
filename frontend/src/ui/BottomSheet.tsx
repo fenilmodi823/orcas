@@ -1,4 +1,5 @@
-import { useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useRef, useState, type PointerEvent, type ReactNode, type TransitionEvent } from 'react';
+import { setChromeRect } from '../state/chrome-rects.js';
 import { snapAfterDrag, type SheetSnap } from './sheet-drag.js';
 import { useChromeRect } from './use-chrome-rect.js';
 import './BottomSheet.css';
@@ -47,8 +48,14 @@ export function BottomSheet({ label, chromeId, children }: BottomSheetProps) {
     setSnap((s) => (s === 'full' ? 'peek' : 'full'));
   };
 
+  // The layout-effect measure lands at t=0 of the transform transition; re-measure at its end.
+  const onTransitionEnd = (e: TransitionEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget || e.propertyName !== 'transform' || !root.current) return;
+    setChromeRect(chromeId, root.current.getBoundingClientRect());
+  };
+
   return (
-    <div ref={root} className="sheet" data-snap={snap}>
+    <div ref={root} className="sheet" data-snap={snap} onTransitionEnd={onTransitionEnd}>
       <button
         type="button"
         className="sheet__handle"
