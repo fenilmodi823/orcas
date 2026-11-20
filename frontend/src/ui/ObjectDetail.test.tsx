@@ -27,7 +27,7 @@ describe('ObjectDetail', () => {
     render(<ObjectDetail groups={GROUPS} />);
 
     expect(screen.getByText('Payload').parentElement?.classList.contains('telemetry-readout__value--text')).toBe(true);
-    expect(screen.getByText('25544').classList.contains('telemetry-readout__value--text')).toBe(false);
+    expect(screen.getByText('25544').parentElement?.classList.contains('telemetry-readout__value--text')).toBe(false);
   });
 
   it('shows the element-set epoch', () => {
