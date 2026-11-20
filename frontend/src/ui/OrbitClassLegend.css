@@ -74,8 +74,7 @@
   font: var(--t-13);
 }
 
-/* Touch: the 24 px dismiss button gets a 44 px hit area; the reopen button already has 32 + 2 x 6. */
+/* Touch: the 24 px dismiss button gets a 44 px hit area (the reopen button already has 32 + 2 x 6). */
 @media (pointer: coarse) {
   .orbit-class-legend__dismiss::after { content: ''; position: absolute; inset: -10px; }
-  .orbit-class-legend-reopen::after { inset: calc((32px - 44px) / 2); }
 }

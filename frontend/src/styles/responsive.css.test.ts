@@ -13,12 +13,9 @@ const product = cssFiles(src).filter((p) => /[/\\](simulation|ui|landing|styles)
 const read = (p: string) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
 
 describe('responsive foundation (Stage B.2)', () => {
-  it('rem breakpoints: no width media query in px, so zoom and font size move the tiers', () => {
-    for (const p of product) expect(read(p), p).not.toMatch(/@media[^{]*width:\s*\d+px/);
-  });
-  it('rem breakpoints: a 1280 px laptop at 200 % zoom (40rem) is in the phone tier', () => {
-    // 47.99rem is 767.84 px at 16 px; 1280 / 2 = 640 px is under it.
-    expect(640 / 16).toBeLessThan(47.99);
+  it('rem breakpoints: no media condition names width or height in px, so zoom and font size move the tiers', () => {
+    // At 200 % zoom a 1280 px laptop is 640 CSS px = 40rem: only a rem query puts it in the phone tier (< 48rem).
+    for (const p of product) expect(read(p), p).not.toMatch(/@media[^{]*(width|height)[^{]*\d+px/);
   });
   it('fills the dynamic viewport, never 100vh', () => {
     expect(read(join(src, 'simulation/SimulationView.css'))).toMatch(/\.simulation\s*\{[^}]*height:\s*100dvh/);
@@ -26,9 +23,28 @@ describe('responsive foundation (Stage B.2)', () => {
   it('lets the page reach the safe areas', () => {
     expect(read(resolve(process.cwd(), 'index.html'))).toMatch(/viewport-fit=cover/);
   });
-  it('gives touch screens 44 px targets in every control file', () => {
-    for (const f of ['ui/TimeTransport.css', 'simulation/CreditLine.css', 'ui/OrbitClassLegend.css', 'ui/ConjunctionWarning.css', 'ui/ObjectPanel.css']) {
-      expect(read(join(src, f)), f).toMatch(/@media \(pointer: coarse\)\s*\{[^@]*44px/);
+  // The first rule inside each file's coarse block: [selector fragment, file]. [^{}] cannot cross a brace.
+  const coarse: [string, string, string][] = [
+    ['ui/TimeTransport.css', 'time-transport__now', '44px'],
+    ['simulation/CreditLine.css', 'credit-line__toggle', '44px'],
+    ['ui/OrbitClassLegend.css', 'orbit-class-legend__dismiss::after', 'inset: -10px'],
+    ['ui/ConjunctionWarning.css', 'conjunction-warning__button', '44px'],
+    ['ui/SceneToggle.css', 'scene-toggle', '44px'],
+    ['ui/Breadcrumb.css', 'breadcrumb__link', '44px'],
+    ['ui/FilterChip.css', 'filter-chip', '44px'],
+    ['ui/TimeScrubber.css', 'time-scrubber__track', '44px'],
+    ['simulation/StatusWindow.css', 'status-window__chip', '44px'],
+  ];
+  const esc = (t: string) => t.replace(/[.:]/g, '\\$&');
+  it.each(coarse)('gives touch screens a 44 px target in %s (%s)', (f, sel, want) => {
+    const re = new RegExp('@media \\(pointer: coarse\\)\\s*\\{[^{}]*' + esc(sel) + '[^{}]*\\{[^}]*' + esc(want));
+    expect(read(join(src, f)), f).toMatch(re);
+  });
+  it('keeps the 32 px close buttons at 44 px with a hit area that is always on', () => {
+    for (const [f, sel] of [['ui/ObjectPanel.css', 'object-panel__close'], ['ui/TimeTransport.css', 'time-transport__icon']] as const) {
+      const css = read(join(src, f));
+      expect(css, f).toMatch(new RegExp('\\.' + sel + '\\s*\\{[^}]*width: 32px'));
+      expect(css, f).toMatch(new RegExp('\\.' + sel + '::before\\s*\\{[^}]*inset: -6px'));
     }
   });
 });
