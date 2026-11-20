@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useCatalog } from '../data/use-catalog.js';
 import type { CatalogOrigin } from '../data/use-catalog.js';
 import { useProvenance } from '../data/use-provenance.js';
@@ -18,14 +18,12 @@ import { MOON_MAP_CREDIT } from '../renderer/solar/moon-maps.js';
 import { isBodyId } from '../renderer/solar/bodies.js';
 import { TimeDock, type FilterOption } from '../ui/TimeDock.js';
 import { presentMs } from '../data/site-mode.js';
-import { OrbitClassLegend } from '../ui/OrbitClassLegend.js';
 import { DataProvenance } from '../ui/DataProvenance.js';
 import { DebrisToggle } from '../ui/DebrisToggle.js';
 import { HeatmapToggle } from '../ui/HeatmapToggle.js';
 import { ReplayControl, type ReplayHandle } from '../ui/ReplayControl.js';
 import { DensitySlider } from '../ui/DensitySlider.js';
 import { PanelErrorBoundary } from '../ui/PanelErrorBoundary.js';
-import { useChromeRect } from '../ui/use-chrome-rect.js';
 import { useViewStore } from '../state/view-store.js';
 import { useSelectionStore, type FilterClass } from '../state/selection-store.js';
 import { effectiveRate, useSimulationStore } from '../state/simulation-store.js';
@@ -34,6 +32,7 @@ import { SimulationWarning } from './SimulationWarning.js';
 import { WarningSlot } from './WarningSlot.js';
 import { SimulationSearch } from './SimulationSearch.js';
 import { CreditLine } from './CreditLine.js';
+import { BottomStack } from './BottomStack.js';
 import { SimulationHeader } from './SimulationHeader.js';
 import { SimulationPanels } from './SimulationPanels.js';
 import { useSelectedBody } from './use-selected-body.js';
@@ -105,11 +104,10 @@ function LiveSimulation({ snapshot, origin, replay, takeInitialView, viewRequest
   const provenance = useProvenance(snapshot, origin);
   const body = useSelectedBody();
   const panelOpen = scene.selectedObjectMeta !== null || body !== null;
-  const bottom = useRef<HTMLDivElement>(null);
-  useChromeRect(bottom, 'bottom');
+  const legendFolded = useViewStore((s) => s.orbitClassLegendDismissed);
 
   return (
-    <main className="simulation" data-object-panel={panelOpen ? '' : undefined}>
+    <main className="simulation" data-object-panel={panelOpen ? '' : undefined} data-legend-folded={legendFolded ? '' : undefined}>
       <LiveScene scene={scene} />
       <SimulationHeader scene={scene} provenance={provenance} stale={isStale(origin)} />
       <SimulationPanels scene={scene} provenance={provenance} />
@@ -121,30 +119,27 @@ function LiveSimulation({ snapshot, origin, replay, takeInitialView, viewRequest
       <PanelErrorBoundary label="Search">
         <SimulationSearch objects={scene.objects} />
       </PanelErrorBoundary>
-      {/* The bottom edge is one stack, so nothing covers the credit or the legend (UI audit B.30). */}
-      <div ref={bottom} className="simulation__bottom">
-        <div className="simulation__bottom-row">
-          <div className="simulation__dock">
-            <PanelErrorBoundary label="Time dock">
-              <SimulationDock scene={scene} provenance={provenance} replay={replay} takeInitialView={takeInitialView} viewRequest={viewRequest} />
-            </PanelErrorBoundary>
-          </div>
-          <PanelErrorBoundary label="Orbit class legend">
-            <OrbitClassLegend />
+      {/* The bottom edge: one centred column, the legend in its own corner (UI audit B.30, Stage B.2 Fix 2). */}
+      <BottomStack
+        dock={
+          <PanelErrorBoundary label="Time dock">
+            <SimulationDock scene={scene} provenance={provenance} replay={replay} takeInitialView={takeInitialView} viewRequest={viewRequest} />
           </PanelErrorBoundary>
-        </div>
-        {/* The credit is one line that still names every source (Fenil 2026-11-10,
+        }
+        /* The credit is one line that still names every source (Fenil 2026-11-10,
             Stage B §9.1 item 2). Attribution is a licence condition (RA-14 §2.3,
             RA14.D3; ESA's Gaia acknowledgement), so the full wording that used to
-            be on screen is the first item behind Sources, word for word. */}
-        <CreditLine
-          required={formatShortCredit(provenance)}
-          sources={[
-            `${formatCreditLine(provenance)} Stars: ${GAIA_ACKNOWLEDGEMENT}`,
-            EARTH_IMAGERY_CREDIT, PLANET_CREDIT, MOON_CREDIT, SPACECRAFT_CREDIT, PLANET_MAP_CREDIT, MOON_MAP_CREDIT, LAGRANGE_CREDIT,
-          ]}
-        />
-      </div>
+            be on screen is the first item behind Sources, word for word. */
+        credit={
+          <CreditLine
+            required={formatShortCredit(provenance)}
+            sources={[
+              `${formatCreditLine(provenance)} Stars: ${GAIA_ACKNOWLEDGEMENT}`,
+              EARTH_IMAGERY_CREDIT, PLANET_CREDIT, MOON_CREDIT, SPACECRAFT_CREDIT, PLANET_MAP_CREDIT, MOON_MAP_CREDIT, LAGRANGE_CREDIT,
+            ]}
+          />
+        }
+      />
     </main>
   );
 }

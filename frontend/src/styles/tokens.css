@@ -84,6 +84,10 @@
   --space-12: 48px;
   --space-16: 64px;
 
+  /* Layout (Stage B.2) */
+  --edge-inset: var(--space-4);
+  --legend-w: 12rem;
+
   /* Elevation */
   --elev-1: 0 2px 8px rgba(0, 0, 0, 0.35);
   --elev-2: 0 8px 32px rgba(0, 0, 0, 0.45);

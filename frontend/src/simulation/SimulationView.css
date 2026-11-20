@@ -73,39 +73,52 @@
   pointer-events: auto;
 }
 
-/* The bottom edge, one stack: the dock and the legend in a row, the credit
-   beneath them, so neither can cover it (UI audit B.30). Above the
-   scene-anchored tethers (11-12), which otherwise draw across the expanded
-   info panel; below the landing sequence (19+). */
+/* The bottom edge (Stage B.2 Fix 2). The dock and the credit share one
+   column centred on the viewport; it moves only as far as it must to clear
+   an open panel (left) or the legend (right), and shrinks only when the
+   space between them is narrower than the dock. centre-placement.ts is the
+   same rule in TS, for tests and the layout probe. Above the scene-anchored
+   tethers (11-12); below the landing sequence (19+). */
 .simulation__bottom {
   position: absolute;
-  left: var(--space-4);
-  right: var(--space-4);
-  bottom: var(--space-2);
-  display: grid;
-  gap: var(--space-2);
+  left: 0;
+  right: 0;
+  bottom: var(--edge-inset);
   z-index: 13;
   /* The gaps stay the scene's: drags pass through to the canvas. */
   pointer-events: none;
+  --reserve-l: var(--edge-inset);
+  --reserve-r: calc(var(--legend-w) + 2 * var(--edge-inset));
 }
 
-/* The dock takes what is left and shrinks first; the legend keeps its size and
-   sits beside it, so it can never be over "Now" (Stage B §5.1). */
-.simulation__bottom-row {
+.simulation[data-object-panel] .simulation__bottom {
+  --reserve-l: calc(var(--panel-w) + 2 * var(--edge-inset));
+}
+
+.simulation[data-legend-folded] .simulation__bottom {
+  --reserve-r: calc(var(--space-8) + 2 * var(--edge-inset));
+}
+
+.simulation__centre {
+  --centre-w: min(880px, calc(100% - var(--reserve-l) - var(--reserve-r)));
+  width: var(--centre-w);
+  margin-left: max(var(--reserve-l), min(calc(50% - var(--centre-w) / 2), calc(100% - var(--reserve-r) - var(--centre-w))));
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-3);
-  align-items: end;
+  gap: var(--space-2);
+  justify-items: center;
 }
 
 .simulation__dock {
-  width: min(880px, 100%);
-  justify-self: center;
+  width: 100%;
   pointer-events: auto;
 }
 
-.simulation__bottom-row .orbit-class-legend,
-.simulation__bottom-row .orbit-class-legend-reopen {
+/* Its own corner, the same distance from the right and the bottom edge. */
+.simulation__legend {
+  position: absolute;
+  right: var(--edge-inset);
+  bottom: var(--edge-inset);
+  z-index: 13;
   pointer-events: auto;
 }
 
@@ -131,13 +144,6 @@
   bottom: var(--space-4);
   width: min(var(--panel-w), calc(100% - 2 * var(--space-4)));
   z-index: 13;
-}
-
-/* With the panel open, the bottom stack centres in the scene that is left,
-   as NASA Eyes re-centres its time controls. Snapped, not animated:
-   animating left/width is banned (Rules.md §2). */
-.simulation[data-object-panel] .simulation__bottom {
-  left: calc(var(--panel-w) + 2 * var(--space-4));
 }
 
 /* The close-approach warning (conjunction-alert spec §3.3): top centre, below

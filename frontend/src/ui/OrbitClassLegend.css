@@ -1,6 +1,8 @@
 .orbit-class-legend {
   /* Sits in the bottom stack's row, not on the scene (Stage B §5.1); the dismiss button anchors to it. */
   position: relative;
+  width: var(--legend-w);
+  box-sizing: border-box;
   /* The right padding is the dismiss button's own column, so it never sits on a label. */
   padding: var(--space-3, 0.75rem) var(--space-8, 2rem) var(--space-3, 0.75rem) var(--space-4, 1rem);
 }
