@@ -18,7 +18,7 @@ describe('the bottom edge (Fix 2)', () => {
   it('puts the legend the same distance from the right and the bottom edge', () => {
     const legend = rule('.simulation__legend');
     expect(legend).toMatch(/right:\s*var\(--edge-inset\)/);
-    expect(legend).toMatch(/bottom:\s*var\(--edge-inset\)/);
+    expect(legend).toMatch(/bottom:\s*calc\(var\(--edge-inset\) \+ var\(--safe-b\)\)/);
   });
   it('reserves the open panel, the open legend and the folded legend', () => {
     expect(rule('.simulation[data-object-panel] .simulation__bottom')).toMatch(/--reserve-l:\s*calc\(var\(--panel-w\) \+ 2 \* var\(--edge-inset\)\)/);

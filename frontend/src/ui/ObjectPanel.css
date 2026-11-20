@@ -130,3 +130,8 @@
 :root[data-motion='reduce'] .object-panel__close {
   transition: none;
 }
+
+/* Touch: the 32 px close button's ::before already reaches 44 px (32 + 2 x 6); stated, not changed. */
+@media (pointer: coarse) {
+  .object-panel__close::before { inset: calc((32px - 44px) / 2); }
+}

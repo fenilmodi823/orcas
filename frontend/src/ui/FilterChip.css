@@ -47,3 +47,7 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+@media (pointer: coarse) {
+  .filter-chip { min-height: 44px; }
+}

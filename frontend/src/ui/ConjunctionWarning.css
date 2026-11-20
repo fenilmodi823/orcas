@@ -65,3 +65,8 @@
   white-space: nowrap;
   border: 0;
 }
+
+@media (pointer: coarse) {
+  .conjunction-warning__button,
+  .conjunction-warning__icon { min-height: 44px; min-width: 44px; }
+}

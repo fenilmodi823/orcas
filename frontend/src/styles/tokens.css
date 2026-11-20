@@ -88,6 +88,9 @@
   --edge-inset: var(--space-4);
   --legend-w: 12rem;
   --status-w: 26rem;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --sheet-peek-h: 12rem;
+  --sheet-full-h: 85dvh;
 
   /* Elevation */
   --elev-1: 0 2px 8px rgba(0, 0, 0, 0.35);

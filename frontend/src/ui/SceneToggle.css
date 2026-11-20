@@ -19,3 +19,7 @@
   border-radius: var(--radius-control);
   box-shadow: var(--focus-ring);
 }
+
+@media (pointer: coarse) {
+  .scene-toggle { min-height: 44px; }
+}

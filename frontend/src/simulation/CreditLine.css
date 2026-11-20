@@ -84,7 +84,7 @@
 }
 
 /* Phones: the sheet spans the bottom stack (16 px gutters) instead of hanging off the credit line, which sat off-screen to the left. */
-@media (max-width: 767px) {
+@media (max-width: 47.99rem) {
   .credit-line { position: static; }
   .credit-line__list { left: 0; right: 0; width: auto; max-width: none; }
 }
@@ -95,4 +95,9 @@
 
 .credit-line__list p + p {
   margin-top: var(--space-2);
+}
+
+@media (pointer: coarse) {
+  .credit-line__toggle,
+  .credit-line__link { min-height: 44px; }
 }

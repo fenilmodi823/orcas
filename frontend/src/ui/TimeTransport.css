@@ -110,3 +110,9 @@
 }
 
 .time-transport__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Touch: the icon buttons already reach 44 px through ::before (32 + 2 x 6); the text button grows. */
+@media (pointer: coarse) {
+  .time-transport__icon::before { inset: calc((32px - 44px) / 2); }
+  .time-transport__now { min-height: 44px; }
+}

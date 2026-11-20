@@ -50,3 +50,8 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+@media (pointer: coarse) {
+  .status-window__chip,
+  .status-window__close { min-height: 44px; min-width: 44px; }
+}
