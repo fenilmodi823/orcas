@@ -8,6 +8,6 @@
   .landing-sequence__brand[data-settled]::before {
     content: '';
     position: absolute;
-    inset: -8px;
+    inset: -8px -12px;
   }
 }

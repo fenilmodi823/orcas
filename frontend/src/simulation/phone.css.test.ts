@@ -34,8 +34,16 @@ describe('the phone layout (Stage B.2)', () => {
   it('gaps the trail, and clips it with an ellipsis on phones', () => {
     const css = read('simulation/SimulationView.css');
     expect(css).toMatch(/\.simulation__trail\s*\{[^}]*gap:\s*var\(--space-3\)/);
-    expect(phone(css)).toMatch(/\.breadcrumb__list\s*\{[^}]*overflow:\s*hidden/);
-    expect(phone(css)).toMatch(/\.breadcrumb__current\s*\{[^}]*text-overflow:\s*ellipsis/);
+    expect(phone(css)).toMatch(/\.breadcrumb\s*\{[^}]*overflow:\s*hidden;\s*padding:\s*3px;\s*margin:\s*-3px/);
+    expect(phone(css)).toMatch(/nth-last-child\(2\) \.breadcrumb__link\s*\{[^}]*text-overflow:\s*ellipsis/);
+  });
+  it('keeps the current crumb for screen readers only on phones, never display: none', () => {
+    const rule = phone(read('simulation/SimulationView.css')).match(/\.breadcrumb__item:last-child\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(rule).toMatch(/clip:\s*rect\(0 0 0 0\)/);
+    expect(rule).not.toMatch(/display:\s*none/);
+  });
+  it('gives the brand a 45 px wide hit area', () => {
+    expect(read('landing/LandingSequence.phone.css')).toMatch(/inset:\s*-8px -12px/);
   });
   it('sizes the brand to the measured mark', () => {
     expect(phone(read('simulation/SimulationView.css'))).toMatch(/--breadcrumb-left:[^;]*21px/);

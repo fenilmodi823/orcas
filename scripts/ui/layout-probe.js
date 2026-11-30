@@ -9,12 +9,15 @@
   // A control's hit size: its box plus an absolutely positioned ::before/::after that extends it (the 44 px pattern).
   const hit = (e) => {
     const r = e.getBoundingClientRect();
-    let pad = 0;
+    let padL = 0, padT = 0;
     for (const p of ['::before', '::after']) {
       const s = getComputedStyle(e, p);
-      if (s.content !== 'none' && s.position === 'absolute') pad = Math.max(pad, -parseFloat(s.top) || 0);
+      if (s.content !== 'none' && s.position === 'absolute') {
+        padL = Math.max(padL, -parseFloat(s.left) || 0);
+        padT = Math.max(padT, -parseFloat(s.top) || 0);
+      }
     }
-    return Math.min(r.width, r.height) + 2 * pad;
+    return Math.min(r.width + 2 * padL, r.height + 2 * padT);
   };
   const floor = coarse ? 44 : 24;
   const small = [...document.querySelectorAll('button, a[href], input, [role="button"]')]

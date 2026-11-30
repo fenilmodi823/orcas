@@ -154,21 +154,34 @@
   .simulation[data-legend-folded] .simulation__bottom {
     --reserve-r: var(--edge-inset);
   }
-  /* The trail clips at the header's right edge instead of running under the status chip. */
-  .simulation__trail .breadcrumb,
+  /* The trail clips at the header's right edge instead of running under the status chip.
+     The 3 px padding and matching margin keep the 2 px focus ring inside the clip. */
+  .simulation__trail .breadcrumb {
+    min-width: 0;
+    overflow: hidden;
+    padding: 3px;
+    margin: -3px;
+  }
   .simulation__trail .breadcrumb__list {
     min-width: 0;
-    overflow: hidden;
   }
+  /* The selection is named by the sheet on phones: the current crumb stays for
+     screen readers only. The last visible crumb ellipsizes, whatever its length. */
   .simulation__trail .breadcrumb__item:last-child {
-    min-width: 0;
+    position: absolute;
+    width: 1px;
+    height: 1px;
     overflow: hidden;
-    text-overflow: ellipsis;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
-  .simulation__trail .breadcrumb__current {
+  .simulation__trail .breadcrumb__item:nth-last-child(2),
+  .simulation__trail .breadcrumb__item:nth-last-child(2) .breadcrumb__link {
+    display: block;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
   /* The legend sits above the column, at the right inset. */
   .simulation__legend {
