@@ -9,6 +9,7 @@ import {
   type LandingPhase,
 } from './landing-timeline.js';
 import './LandingSequence.css';
+import './LandingSequence.phone.css';
 import { useCameraStatus } from '../renderer/camera/camera-status.js';
 import { useReducedMotion } from '../state/use-reduced-motion.js';
 

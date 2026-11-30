@@ -1,0 +1,6 @@
+@media (max-width: 47.99rem) {
+  .landing-sequence[data-phase='done'] .landing-sequence__word {
+    opacity: 0;
+    visibility: hidden;
+  }
+}

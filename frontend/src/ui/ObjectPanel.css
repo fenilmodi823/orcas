@@ -130,3 +130,7 @@
 :root[data-motion='reduce'] .object-panel__close {
   transition: none;
 }
+
+@media (max-width: 47.99rem) {
+  .sheet .object-panel { height: 100%; padding-top: var(--space-8); }
+}

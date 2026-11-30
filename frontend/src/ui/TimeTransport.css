@@ -114,3 +114,18 @@
 @media (pointer: coarse) {
   .time-transport__now { min-height: 44px; }
 }
+
+/* Narrow dock (phones, or a laptop with the panel and legend open): the time
+   on its own row, the controls under it, nothing cut (Stage B.2). */
+@container (max-width: 36rem) {
+  .time-transport {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: var(--space-1);
+  }
+  .time-clock {
+    order: -1;
+    flex-basis: 100%;
+    text-align: center;
+  }
+}

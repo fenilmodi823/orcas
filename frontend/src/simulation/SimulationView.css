@@ -130,3 +130,45 @@
   width: min(var(--panel-w), calc(100% - 2 * var(--space-4)));
   z-index: 13;
 }
+
+@media (max-width: 47.99rem) {
+  /* The mark alone, after the intro (the wordmark hides, LandingSequence.phone.css). */
+  .simulation {
+    --breadcrumb-left: calc(var(--space-6) + 40px + var(--space-3));
+  }
+  .simulation__header {
+    right: calc(8rem + 2 * var(--edge-inset));
+  }
+  /* The panel is a sheet: no left reserve, and framer's inline x must not make
+     the fixed sheet relative to this box. */
+  .simulation__panel {
+    position: static;
+    width: auto;
+    transform: none !important;
+  }
+  .simulation[data-object-panel] .simulation__bottom {
+    --reserve-l: var(--edge-inset);
+  }
+  .simulation__bottom {
+    --reserve-r: var(--edge-inset);
+  }
+  /* The legend sits above the column, at the right inset. */
+  .simulation__legend {
+    bottom: calc(var(--centre-h, 0px) + 2 * var(--edge-inset) + var(--safe-b));
+  }
+  /* At peek the sheet takes the bottom; the dock and the legend ride above it. */
+  .simulation[data-object-panel] .simulation__bottom,
+  .simulation[data-object-panel] .simulation__legend {
+    transform: translateY(calc(-1 * var(--sheet-peek-h)));
+  }
+  /* A full-height sheet covers them; the glass is 0.80 translucent with a
+     blur, so hide them outright rather than let them bleed through
+     (Fenil, 2026-11-17). Not animated: they return when the sheet leaves full. */
+  .simulation:has(.sheet[data-snap='full']) .simulation__bottom,
+  .simulation:has(.sheet[data-snap='full']) .simulation__legend,
+  .simulation:has(.status-window[data-open]) .simulation__bottom,
+  .simulation:has(.status-window[data-open]) .simulation__legend {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
