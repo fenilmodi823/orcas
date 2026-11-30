@@ -28,14 +28,17 @@ describe('the phone layout (Stage B.2)', () => {
     expect(p).toMatch(/\.simulation:has\(\.status-window\[data-open\]\) \.simulation__legend/);
     expect(p).toMatch(/visibility:\s*hidden;\s*pointer-events:\s*none/);
   });
+  it('hides the object panel, and the sheet inside it, while the status sheet is open (F1)', () => {
+    expect(phone(read('simulation/SimulationView.css'))).toMatch(/\.simulation:has\(\.status-window\[data-open\]\) \.simulation__panel[^{]*\{[^}]*visibility:\s*hidden;\s*pointer-events:\s*none/);
+  });
   it('keeps the phone column full width, folded legend or not', () => {
     expect(phone(read('simulation/SimulationView.css'))).toMatch(/\.simulation\[data-legend-folded\] \.simulation__bottom\s*\{[^}]*--reserve-r:\s*var\(--edge-inset\)/);
   });
   it('gaps the trail, and clips it with an ellipsis on phones', () => {
     const css = read('simulation/SimulationView.css');
     expect(css).toMatch(/\.simulation__trail\s*\{[^}]*gap:\s*var\(--space-3\)/);
-    expect(phone(css)).toMatch(/\.breadcrumb\s*\{[^}]*overflow:\s*hidden;\s*padding:\s*3px;\s*margin:\s*-3px/);
-    expect(phone(css)).toMatch(/nth-last-child\(2\) \.breadcrumb__link,[^{]*\{[^}]*text-overflow:\s*ellipsis/);
+    // The clip box itself is a base rule now (tiers.css.test.ts): phones only move the ellipsis to the crumb before the hidden current one.
+    expect(phone(css)).toMatch(/nth-last-child\(2\) \.breadcrumb__link\s*\{[^}]*text-overflow:\s*ellipsis/);
     // The ring is a box-shadow: an overflow on the li itself would clip it.
     expect(phone(css)).not.toMatch(/breadcrumb__item:nth-last-child\(2\)\s*(,[^{]*)?\{[^}]*overflow/);
     expect(phone(css)).not.toMatch(/nth-last-child\(2\) \.breadcrumb__link[^{]*\{[^}]*min-width/);

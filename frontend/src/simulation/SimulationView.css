@@ -52,6 +52,30 @@
   pointer-events: auto;
 }
 
+/* The trail clips at the header's right edge on every tier, instead of running
+   under the status window (Task 8, F2). The 3 px padding and matching margin
+   keep the 2 px focus ring inside the clip. */
+.simulation__trail .breadcrumb {
+  min-width: 0;
+  overflow: hidden;
+  padding: 3px;
+  margin: -3px;
+}
+.simulation__trail .breadcrumb__list,
+.simulation__trail .breadcrumb__item:last-child {
+  min-width: 0;
+}
+/* The ellipsis sits on the link or span, not the li: a focus ring is clipped only
+   by ancestors. No min-width here, so the coarse 44 px floor (Breadcrumb.css) holds. */
+.simulation__trail .breadcrumb__item:last-child .breadcrumb__link,
+.simulation__trail .breadcrumb__item:last-child .breadcrumb__current {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Reserved for Stage C's search (§5.8); drawn at 32 px, nothing in it yet. */
 .simulation__header-slot {
   width: var(--space-8);
@@ -154,19 +178,9 @@
   .simulation[data-legend-folded] .simulation__bottom {
     --reserve-r: var(--edge-inset);
   }
-  /* The trail clips at the header's right edge instead of running under the status chip.
-     The 3 px padding and matching margin keep the 2 px focus ring inside the clip. */
-  .simulation__trail .breadcrumb {
-    min-width: 0;
-    overflow: hidden;
-    padding: 3px;
-    margin: -3px;
-  }
-  .simulation__trail .breadcrumb__list {
-    min-width: 0;
-  }
   /* The selection is named by the sheet on phones: the current crumb stays for
-     screen readers only. The last visible crumb ellipsizes, whatever its length. */
+     screen readers only. The crumb before it is the last visible one, so it
+     takes the base rules' ellipsis (a lone crumb keeps them as it is). */
   .simulation__trail .breadcrumb__item:last-child:not(:only-child) {
     position: absolute;
     width: 1px;
@@ -175,15 +189,10 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-  /* The ellipsis sits on the link, not the li: a focus ring is clipped only by ancestors.
-     No min-width here, so the coarse 44 px floor (Breadcrumb.css) still holds. */
-  .simulation__trail .breadcrumb__item:nth-last-child(2),
-  .simulation__trail .breadcrumb__item:only-child {
+  .simulation__trail .breadcrumb__item:nth-last-child(2) {
     min-width: 0;
   }
-  .simulation__trail .breadcrumb__item:nth-last-child(2) .breadcrumb__link,
-  .simulation__trail .breadcrumb__item:only-child .breadcrumb__link,
-  .simulation__trail .breadcrumb__item:only-child .breadcrumb__current {
+  .simulation__trail .breadcrumb__item:nth-last-child(2) .breadcrumb__link {
     display: block;
     max-width: 100%;
     overflow: hidden;
@@ -209,7 +218,8 @@
   .simulation:has(.sheet[data-snap='full']) .simulation__bottom,
   .simulation:has(.sheet[data-snap='full']) .simulation__legend,
   .simulation:has(.status-window[data-open]) .simulation__bottom,
-  .simulation:has(.status-window[data-open]) .simulation__legend {
+  .simulation:has(.status-window[data-open]) .simulation__legend,
+  .simulation:has(.status-window[data-open]) .simulation__panel {
     visibility: hidden;
     pointer-events: none;
   }
@@ -223,8 +233,10 @@
   }
 }
 
-/* Short landscape: the status window is a full sheet (StatusWindow.css), so the dock and legend hide behind it. */
+/* Short landscape: the status window is a full sheet (StatusWindow.css), so the
+   dock, the legend and the object panel hide behind it (Task 8, F1). */
 @media (max-height: 30rem) {
+  .simulation:has(.status-window[data-open]) .simulation__panel,
   .simulation:has(.status-window[data-open]) .simulation__bottom,
   .simulation:has(.status-window[data-open]) .simulation__legend {
     visibility: hidden;

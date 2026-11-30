@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Conjunction } from '../data/conjunction-client.js';
@@ -20,5 +22,20 @@ describe('PassesTable', () => {
     const root = container.querySelector('.passes-table');
     expect(root?.classList.contains('glass-surface')).toBe(false);
     expect(root?.querySelectorAll('tbody tr')).toHaveLength(1);
+  });
+
+  // F3: a flex <caption> becomes an anonymous cell, squeezed into the Pair column.
+  it('keeps the caption a table caption: the flex row is an element inside it', () => {
+    const { container } = render(<PassesTable run={RUN} passes={[C]} wallNowMs={T0} onWatch={vi.fn()} onHide={vi.fn()} />);
+    const row = container.querySelector('caption > .passes-table__caption');
+    expect(row?.querySelector('button')?.textContent).toBe('Hide');
+    const css = readFileSync(resolve(process.cwd(), 'src/ui/PassesTable.css'), 'utf8');
+    expect(css).not.toMatch(/\.passes-table caption\s*\{[^}]*display/);
+    expect(css).toMatch(/\.passes-table__caption\s*\{[^}]*display:\s*flex/);
+  });
+
+  it('scrolls a table wider than the window inside it, instead of cutting the Watch column', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/ui/PassesTable.css'), 'utf8');
+    expect(css).toMatch(/^\.passes-table\s*\{[^}]*overflow-x:\s*auto/m);
   });
 });

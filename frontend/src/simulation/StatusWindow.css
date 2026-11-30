@@ -109,6 +109,16 @@
   }
 }
 
+/* Short screens: the open sheet starts below the header's trail (Task 8, F1).
+   After the block above, which it overrides at the same specificity. */
+@media (max-height: 30rem) {
+  .status-window[data-open] .status-window__surface {
+    top: var(--space-16);
+    bottom: var(--safe-b);
+    height: auto;
+  }
+}
+
 @media (min-width: 48rem) and (max-width: 63.99rem) {
   .status-window {
     --status-w: min(26rem, 44vw);

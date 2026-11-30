@@ -18,8 +18,10 @@ export function PassesTable({ run, passes, wallNowMs, onWatch, onHide }: PassesT
     <div className="passes-table">
       <table>
         <caption>
-          <span>{screenedCaption(run.windowStartMs, run.windowEndMs, run.completedAtMs, wallNowMs)}</span>
-          <button type="button" className="passes-table__button" onClick={onHide}>Hide</button>
+          <div className="passes-table__caption">
+            <span>{screenedCaption(run.windowStartMs, run.windowEndMs, run.completedAtMs, wallNowMs)}</span>
+            <button type="button" className="passes-table__button" onClick={onHide}>Hide</button>
+          </div>
         </caption>
         <thead>
           <tr>

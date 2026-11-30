@@ -20,6 +20,27 @@ describe('tablet and laptop tiers (Stage B.2)', () => {
     );
   });
 
+  it('hides the object panel behind an open status sheet on short screens, and starts the sheet below the header (F1)', () => {
+    expect(css).toMatch(/@media \(max-height: 30rem\)\s*\{[^@]*\.simulation:has\(\.status-window\[data-open\]\) \.simulation__panel[^{]*\{[^}]*visibility:\s*hidden;\s*pointer-events:\s*none/);
+    expect(status).toMatch(/@media \(max-height: 30rem\)\s*\{[^@]*\.status-window\[data-open\] \.status-window__surface\s*\{[^}]*top:\s*var\(--space-16\);\s*bottom:\s*var\(--safe-b\);\s*height:\s*auto/);
+    // It must come after the phone-or-short rule it overrides (same specificity).
+    expect(status.lastIndexOf('@media (max-height: 30rem)')).toBeGreaterThan(status.indexOf('@media (max-width: 47.99rem), (max-height: 30rem)'));
+  });
+
+  // F2: at 768 x 1024 the tablet trail drew past its box into the status window.
+  it('clips the trail with an ellipsis on every tier, not only on phones (F2)', () => {
+    const base = css.slice(0, css.indexOf('@media'));
+    expect(base).toMatch(/\.simulation__trail \.breadcrumb\s*\{[^}]*min-width:\s*0;\s*overflow:\s*hidden;\s*padding:\s*3px;\s*margin:\s*-3px/);
+    expect(base).toMatch(/\.simulation__trail \.breadcrumb__list[^{]*\{[^}]*min-width:\s*0/);
+    expect(base).toMatch(/\.simulation__trail \.breadcrumb__item:last-child\s*\{[^}]*min-width:\s*0/);
+    expect(base).toMatch(/\.breadcrumb__item:last-child \.breadcrumb__link,\s*\.simulation__trail \.breadcrumb__item:last-child \.breadcrumb__current\s*\{[^}]*display:\s*block;\s*max-width:\s*100%;\s*overflow:\s*hidden;\s*text-overflow:\s*ellipsis;\s*white-space:\s*nowrap/);
+    // The ring is a box-shadow: overflow on any li clips it, and a min-width on the link beats the coarse 44 px floor.
+    expect(base).not.toMatch(/\.breadcrumb__item[^{\s]*\s*(,[^{]*)?\{[^}]*overflow/);
+    expect(css).not.toMatch(/\.breadcrumb__link\s*(,[^{]*)?\{[^}]*min-width/);
+    // Hiding the current crumb stays phone-only.
+    expect(base).not.toMatch(/:last-child:not\(:only-child\)/);
+  });
+
   it('keeps every width and height media condition in rem', () => {
     for (const src of [css, status]) {
       expect(src).not.toMatch(/@media[^{]*\((?:min|max)-(?:width|height):\s*[\d.]+px/);

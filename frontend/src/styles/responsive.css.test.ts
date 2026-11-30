@@ -43,6 +43,9 @@ describe('responsive foundation (Stage B.2)', () => {
     const re = new RegExp('@media \\(pointer: coarse\\)\\s*\\{[^{}]*' + esc(sel) + '[^{}]*\\{[^}]*' + esc(want));
     expect(read(join(src, f)), f).toMatch(re);
   });
+  it('gives the ephemeris download 24 px with a fine pointer (WCAG 2.5.8, F4)', () => {
+    expect(read(join(src, 'ui/ExportEphemerisButton.css'))).toMatch(/^\.export-ephemeris\s*\{[^}]*min-height:\s*var\(--space-6\)/m);
+  });
   it('keeps the 32 px close buttons at 44 px with a hit area that is always on', () => {
     for (const [f, sel] of [['ui/ObjectPanel.css', 'object-panel__close'], ['ui/TimeTransport.css', 'time-transport__icon']] as const) {
       const css = read(join(src, f));
