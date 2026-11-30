@@ -20,12 +20,24 @@ describe('the phone layout (Stage B.2)', () => {
     expect(read('ui/TimeTransport.css')).toMatch(/@container \(max-width: 36rem\)\s*\{[^@]*\.time-clock\s*\{[^}]*flex-basis:\s*100%/);
   });
   it('hides the wordmark once the intro settles, keeping the mark', () => {
-    expect(phone(read('landing/LandingSequence.phone.css'))).toMatch(/\[data-phase='done'\] \.landing-sequence__word\s*\{[^}]*visibility:\s*hidden/);
+    expect(phone(read('landing/LandingSequence.phone.css'))).toMatch(/\[data-phase='done'\] \.landing-sequence__word\s*\{[^}]*display:\s*none/);
   });
   it('hides the dock, credit and legend behind a full-height sheet, so nothing bleeds through the frosted glass (Fenil, 2026-11-17)', () => {
     const p = phone(read('simulation/SimulationView.css'));
     expect(p).toMatch(/\.simulation:has\(\.sheet\[data-snap='full'\]\) \.simulation__bottom/);
     expect(p).toMatch(/\.simulation:has\(\.status-window\[data-open\]\) \.simulation__legend/);
     expect(p).toMatch(/visibility:\s*hidden;\s*pointer-events:\s*none/);
+  });
+  it('keeps the phone column full width, folded legend or not', () => {
+    expect(phone(read('simulation/SimulationView.css'))).toMatch(/\.simulation\[data-legend-folded\] \.simulation__bottom\s*\{[^}]*--reserve-r:\s*var\(--edge-inset\)/);
+  });
+  it('gaps the trail, and clips it with an ellipsis on phones', () => {
+    const css = read('simulation/SimulationView.css');
+    expect(css).toMatch(/\.simulation__trail\s*\{[^}]*gap:\s*var\(--space-3\)/);
+    expect(phone(css)).toMatch(/\.breadcrumb__list\s*\{[^}]*overflow:\s*hidden/);
+    expect(phone(css)).toMatch(/\.breadcrumb__current\s*\{[^}]*text-overflow:\s*ellipsis/);
+  });
+  it('sizes the brand to the measured mark', () => {
+    expect(phone(read('simulation/SimulationView.css'))).toMatch(/--breadcrumb-left:[^;]*21px/);
   });
 });

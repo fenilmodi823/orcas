@@ -1,6 +1,13 @@
 @media (max-width: 47.99rem) {
   .landing-sequence[data-phase='done'] .landing-sequence__word {
-    opacity: 0;
-    visibility: hidden;
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .landing-sequence__brand[data-settled]::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
   }
 }

@@ -112,7 +112,7 @@
 .time-transport__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (pointer: coarse) {
-  .time-transport__now { min-height: 44px; }
+  .time-transport__now { min-height: 44px; min-width: 44px; }
 }
 
 /* Narrow dock (phones, or a laptop with the panel and legend open): the time

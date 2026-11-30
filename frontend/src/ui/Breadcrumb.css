@@ -46,5 +46,5 @@
 }
 
 @media (pointer: coarse) {
-  .breadcrumb__link { min-height: 44px; }
+  .breadcrumb__link { min-height: 44px; min-width: 44px; }
 }

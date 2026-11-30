@@ -34,6 +34,9 @@ describe('responsive foundation (Stage B.2)', () => {
     ['ui/FilterChip.css', 'filter-chip', '44px'],
     ['ui/TimeScrubber.css', 'time-scrubber__track', '44px'],
     ['simulation/StatusWindow.css', 'status-window__chip', '44px'],
+    ['ui/ExportEphemerisButton.css', 'export-ephemeris', '44px'],
+    ['ui/TimeClock.css', 'time-clock', '44px'],
+    ['landing/LandingSequence.phone.css', 'landing-sequence__brand', 'inset: -8px'],
   ];
   const esc = (t: string) => t.replace(/[.:]/g, '\\$&');
   it.each(coarse)('gives touch screens a 44 px target in %s (%s)', (f, sel, want) => {

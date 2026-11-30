@@ -14,3 +14,7 @@
   outline: none;
   box-shadow: var(--focus-ring);
 }
+
+@media (pointer: coarse) {
+  .export-ephemeris { min-height: 44px; }
+}
