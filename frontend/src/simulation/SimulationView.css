@@ -167,7 +167,7 @@
   }
   /* The selection is named by the sheet on phones: the current crumb stays for
      screen readers only. The last visible crumb ellipsizes, whatever its length. */
-  .simulation__trail .breadcrumb__item:last-child {
+  .simulation__trail .breadcrumb__item:last-child:not(:only-child) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -175,13 +175,24 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
+  /* The ellipsis sits on the link, not the li: a focus ring is clipped only by ancestors.
+     No min-width here, so the coarse 44 px floor (Breadcrumb.css) still holds. */
   .simulation__trail .breadcrumb__item:nth-last-child(2),
-  .simulation__trail .breadcrumb__item:nth-last-child(2) .breadcrumb__link {
-    display: block;
+  .simulation__trail .breadcrumb__item:only-child {
     min-width: 0;
+  }
+  .simulation__trail .breadcrumb__item:nth-last-child(2) .breadcrumb__link,
+  .simulation__trail .breadcrumb__item:only-child .breadcrumb__link,
+  .simulation__trail .breadcrumb__item:only-child .breadcrumb__current {
+    display: block;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* Reserved for Stage C's search and empty until then: it would only squeeze the trail. */
+  .simulation__header-slot {
+    display: none;
   }
   /* The legend sits above the column, at the right inset. */
   .simulation__legend {
