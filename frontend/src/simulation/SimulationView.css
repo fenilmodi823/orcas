@@ -214,3 +214,20 @@
     pointer-events: none;
   }
 }
+
+/* Tablets: the panel and the status window share the width (Stage B.2). */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .simulation {
+    --panel-w: min(340px, 44vw);
+    --status-w: min(26rem, 44vw);
+  }
+}
+
+/* Short landscape: the status window is a full sheet (StatusWindow.css), so the dock and legend hide behind it. */
+@media (max-height: 30rem) {
+  .simulation:has(.status-window[data-open]) .simulation__bottom,
+  .simulation:has(.status-window[data-open]) .simulation__legend {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}

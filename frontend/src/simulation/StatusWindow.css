@@ -108,3 +108,9 @@
     cursor: pointer;
   }
 }
+
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .status-window {
+    --status-w: min(26rem, 44vw);
+  }
+}
