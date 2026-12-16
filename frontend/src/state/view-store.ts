@@ -40,6 +40,8 @@ interface ViewState {
   toggleDebris: () => void;
   toggleHeatmap: () => void;
   togglePanel: () => void;
+  /** Stage C: collapses/expands the selected object or body panel to its summary row. */
+  togglePanelCollapsed: () => void;
   toggleOrbitClassLegend: () => void;
   setOrbitClassLegendDismissed: (dismissed: boolean) => void;
 }
@@ -73,6 +75,7 @@ export const useViewStore = create<ViewState>((set) => ({
   toggleDebris: () => set((state) => ({ showDebris: !state.showDebris })),
   toggleHeatmap: () => set((state) => ({ showHeatmap: !state.showHeatmap })),
   togglePanel: () => set((state) => ({ panelCollapsed: !state.panelCollapsed })),
+  togglePanelCollapsed: () => set((state) => ({ panelCollapsed: !state.panelCollapsed })),
   toggleOrbitClassLegend: () => set((state) => ({ orbitClassLegendDismissed: !state.orbitClassLegendDismissed })),
   setOrbitClassLegendDismissed: (dismissed) => set({ orbitClassLegendDismissed: dismissed }),
 }));

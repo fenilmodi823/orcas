@@ -76,19 +76,16 @@
   white-space: nowrap;
 }
 
-/* Reserved for Stage C's search (§5.8); drawn at 32 px, nothing in it yet. */
+/* Stage C header search and Filters button (§5.8). */
 .simulation__header-slot {
-  width: var(--space-8);
-  height: var(--space-8);
+  display: flex;
+  align-items: center;
   flex: none;
+  pointer-events: auto;
 }
 
-/* The bottom edge (Stage B.2 Fix 2). The dock and the credit share one
-   column centred on the viewport; it moves only as far as it must to clear
-   an open panel (left) or the legend (right), and shrinks only when the
-   space between them is narrower than the dock. centre-placement.ts is the
-   same rule in TS, for tests and the layout probe. Above the scene-anchored
-   tethers (11-12); below the landing sequence (19+). */
+/* The bottom edge (Stage B.2 Fix 2): dock and credit share one centred column,
+   shifting only to clear an open panel (left) or legend (right). */
 .simulation__bottom {
   position: absolute;
   left: 0;
@@ -156,6 +153,10 @@
   z-index: 13;
 }
 
+.simulation__panel--compact {
+  bottom: auto;
+}
+
 @media (max-width: 47.99rem) {
   /* The mark alone (21px: the mark's drawn width at 28 px tall, measured 2026-11-30 (20.5 px)), after the intro (the wordmark hides, LandingSequence.phone.css). */
   .simulation {
@@ -199,9 +200,13 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* Reserved for Stage C's search and empty until then: it would only squeeze the trail. */
+  /* On phones, the header slot holds the 32 px search icon that opens a full sheet. */
   .simulation__header-slot {
-    display: none;
+    display: flex;
+  }
+  /* Elevate the header stacking context above object-sheet (15) and status-window (14) while the search sheet is open. */
+  .simulation__header:has(.header-search__sheet-wrap) {
+    z-index: 16;
   }
   /* The legend sits above the column, at the right inset. */
   .simulation__legend {
@@ -212,11 +217,10 @@
   .simulation[data-object-panel] .simulation__legend {
     transform: translateY(calc(-1 * var(--sheet-peek-h)));
   }
-  /* A full-height sheet covers them; the glass is 0.80 translucent with a
-     blur, so hide them outright rather than let them bleed through
-     (Fenil, 2026-11-17). Not animated: they return when the sheet leaves full. */
+  /* Hide dock, credit, legend and background sheets behind a full-height sheet so nothing bleeds through frosted glass. */
   .simulation:has(.sheet[data-snap='full']) .simulation__bottom,
   .simulation:has(.sheet[data-snap='full']) .simulation__legend,
+  .simulation:has(.header-search__sheet-wrap .sheet[data-snap='full']) .simulation__panel,
   .simulation:has(.status-window[data-open]) .simulation__bottom,
   .simulation:has(.status-window[data-open]) .simulation__legend,
   .simulation:has(.status-window[data-open]) .simulation__panel {
@@ -233,9 +237,9 @@
   }
 }
 
-/* Short landscape: the status window is a full sheet (StatusWindow.css), so the
-   dock, the legend and the object panel hide behind it (Task 8, F1). */
+/* Short landscape: hide background chrome behind full-height status or search sheets. */
 @media (max-height: 30rem) {
+  .simulation:has(.header-search__sheet-wrap .sheet[data-snap='full']) .status-window,
   .simulation:has(.status-window[data-open]) .simulation__panel,
   .simulation:has(.status-window[data-open]) .simulation__bottom,
   .simulation:has(.status-window[data-open]) .simulation__legend {

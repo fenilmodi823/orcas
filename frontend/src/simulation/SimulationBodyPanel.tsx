@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import type { CSSProperties } from 'react';
-import { X } from 'lucide-react';
+import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useHorizonsManifest } from '../data/use-horizons-manifest.js';
 import { useMoonSystemsVersion } from '../data/use-moon-systems.js';
 import { usePlanetEphemerisState } from '../data/use-planet-ephemeris.js';
@@ -15,7 +15,9 @@ import { formatTelemetryValue } from '../ui/telemetry-format.js';
 import { fitChars } from '../ui/readout-fit.js';
 import { ObjectDetail } from '../ui/ObjectDetail.js';
 import { useChromeRect } from '../ui/use-chrome-rect.js';
+import { useIsPhone } from '../ui/use-is-phone.js';
 import { useSelectionStore } from '../state/selection-store.js';
+import { useViewStore } from '../state/view-store.js';
 import { useSimulationClock } from './use-simulation-clock.js';
 import { bodyDetailGroups, bodyReadouts, cameraViewOptions } from './body-detail.js';
 import { moonPendingNote } from './moon-detail.js';
@@ -38,6 +40,10 @@ export function SimulationBodyPanel({ scene, body }: SimulationBodyPanelProps) {
   const currentTime = useSimulationClock(scene.loop);
   const ephemeris = usePlanetEphemerisState();
   const clearSelection = useSelectionStore((s) => s.clearSelection);
+  const panelCollapsed = useViewStore((s) => s.panelCollapsed);
+  const toggleCollapsed = useViewStore((s) => s.togglePanelCollapsed);
+  const isPhone = useIsPhone();
+  const collapsed = panelCollapsed && !isPhone;
   useMoonSystemsVersion(); // one re-render when a moon system lands or fails
   const manifest = useHorizonsManifest(body.horizons !== undefined);
   const view = useCameraStatus((s) => s.view);
@@ -57,12 +63,20 @@ export function SimulationBodyPanel({ scene, body }: SimulationBodyPanelProps) {
           <h2 className="object-panel__name">{body.name}</h2>
           <span className="object-panel__class">{bodySubtitle(body)}</span>
         </div>
+        <button
+          type="button"
+          className="object-panel__collapse"
+          onClick={toggleCollapsed}
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? 'Expand panel' : 'Collapse panel'}
+        >
+          {collapsed ? <ChevronDown aria-hidden size={16} /> : <ChevronUp aria-hidden size={16} />}
+        </button>
         <button type="button" className="object-panel__close" onClick={clearSelection} aria-label="Close panel (Esc)">
           <X aria-hidden size={16} />
         </button>
-        <span data-slot="collapse" aria-hidden />
       </header>
-      <CameraViews options={cameraViewOptions(body)} active={view} onSelect={requestView} />
+      {!collapsed && <CameraViews options={cameraViewOptions(body)} active={view} onSelect={requestView} />}
       <div className="object-panel__body" role="region" aria-live="polite" aria-label={`Selected body: ${body.name}`}>
         {readouts ? (
           <div
@@ -76,7 +90,7 @@ export function SimulationBodyPanel({ scene, body }: SimulationBodyPanelProps) {
         ) : (
           <p className="object-panel__pending">{body.kind === 'spacecraft' ? spacecraftPendingNote(body, ephemeris !== null, manifest) : moonPendingNote(body, ephemeris !== null)}</p>
         )}
-        <ObjectDetail groups={bodyDetailGroups(body, facts)} />
+        {!collapsed && <ObjectDetail groups={bodyDetailGroups(body, facts)} />}
       </div>
     </GlassSurface>
   );

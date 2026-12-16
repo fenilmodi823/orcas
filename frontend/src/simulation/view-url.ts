@@ -1,12 +1,14 @@
 import { RATE_LADDER_S_PER_S } from '../time/rate-ladder.js';
 import { parseUtcInput } from '../time/utc-input.js';
 import { isBodyId } from '../renderer/solar/bodies.js';
+import { isEmptyFilters, type ObjectFilters } from '../data/object-filters.js';
+import { filtersFromSearch, writeFilters } from './filter-url.js';
 
 /**
  * The view as a link, NASA Eyes' way (Reference - NASA Eyes §4.1: time and
  * rate live in the URL, so any view can be shared; LIVE clears them):
  * `?t=2026-10-05T00:00:00Z&rate=3600&object=25544`, or `object=jupiter` for a body (S5a). `rate=0` is paused, as in
- * NASA's URLs. Time is UTC (A.11).
+ * NASA's URLs. Time is UTC (A.11). Stage C adds filters and search query (`?q=`).
  */
 export interface ViewState {
   /** Simulated instant, or null when live (the link should open the present). */
@@ -15,11 +17,13 @@ export interface ViewState {
   readonly rate: number;
   readonly playing: boolean;
   readonly selected: string | null;
+  readonly filters?: ObjectFilters;
+  readonly query?: string;
 }
 
 /** A copy of `search` with the view written in; other parameters kept. */
 export function encodeViewState(search: URLSearchParams, state: ViewState): URLSearchParams {
-  const next = new URLSearchParams(search);
+  let next = new URLSearchParams(search);
   if (state.epochMs === null) {
     next.delete('t');
     next.delete('rate');
@@ -29,6 +33,12 @@ export function encodeViewState(search: URLSearchParams, state: ViewState): URLS
   }
   if (state.selected === null) next.delete('object');
   else next.set('object', state.selected);
+  if (state.filters !== undefined) next = writeFilters(next, state.filters);
+  if (state.query !== undefined) {
+    const trimmed = state.query.trim();
+    if (trimmed) next.set('q', trimmed);
+    else next.delete('q');
+  }
   return next;
 }
 
@@ -38,17 +48,23 @@ export function parseViewState(search: URLSearchParams): {
   rate: number | null;
   paused: boolean;
   selected: string | null;
+  filters?: ObjectFilters;
+  query?: string;
 } {
   const t = search.get('t');
   const rateText = search.get('rate');
   const rate = rateText === null ? NaN : Number(rateText);
   const onLadder = RATE_LADDER_S_PER_S.includes(Math.abs(rate));
   const object = search.get('object');
+  const filters = filtersFromSearch(search);
+  const query = search.get('q')?.trim() ?? '';
   return {
     epochMs: t === null ? null : parseUtcInput(t),
     rate: onLadder ? rate : null,
     paused: rate === 0,
     // NORAD catalogue numbers are decimal strings (P4.D15); a body is one of the ids it knows.
     selected: object !== null && (/^\d{1,9}$/.test(object) || isBodyId(object)) ? object : null,
+    ...(isEmptyFilters(filters) ? {} : { filters }),
+    ...(query ? { query } : {}),
   };
 }

@@ -30,7 +30,7 @@ interface TimeDockTimeProps {
   rangeStart: Date;
   rangeEnd: Date;
   conjunctionMarkers?: readonly Date[];
-  filters: readonly FilterOption[];
+  filters?: readonly FilterOption[];
   onTogglePlay: () => void;
   onStepRate: (direction: 1 | -1) => void;
   onSetTime: (epochMs: number) => void;
@@ -38,7 +38,7 @@ interface TimeDockTimeProps {
   notice?: string | null;
   onJumpToNow: () => void;
   onScrub: (time: Date) => void;
-  onToggleFilter: (orbitClass: FilterClass) => void;
+  onToggleFilter?: (orbitClass: FilterClass) => void;
   /** Layer controls and the full data-provenance block, shown under the
    * filters when the dock is expanded — Design.md §7: "filters and layers by
    * expanding the dock upward". Summoned, never on screen at rest. */
@@ -90,18 +90,20 @@ export function TimeDock(props: TimeDockProps) {
           >
             {props.mode === 'time' ? (
               <>
-                <div className="time-dock__filters">
-                  {props.filters.map((filter) => (
-                    <FilterChip
-                      key={filter.orbitClass}
-                      orbitClass={filter.orbitClass}
-                      label={filter.label}
-                      count={filter.count}
-                      active={filter.active}
-                      onToggle={() => props.onToggleFilter(filter.orbitClass)}
-                    />
-                  ))}
-                </div>
+                {props.filters && props.filters.length > 0 && props.onToggleFilter && (
+                  <div className="time-dock__filters">
+                    {props.filters.map((filter) => (
+                      <FilterChip
+                        key={filter.orbitClass}
+                        orbitClass={filter.orbitClass}
+                        label={filter.label}
+                        count={filter.count}
+                        active={filter.active}
+                        onToggle={() => props.onToggleFilter?.(filter.orbitClass)}
+                      />
+                    ))}
+                  </div>
+                )}
                 {props.layers && <div className="time-dock__layers">{props.layers}</div>}
               </>
             ) : (

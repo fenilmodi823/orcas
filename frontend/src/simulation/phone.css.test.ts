@@ -52,7 +52,10 @@ describe('the phone layout (Stage B.2)', () => {
     // The ring is a box-shadow: an overflow on the li itself would clip it.
     expect(phone(css)).not.toMatch(/breadcrumb__item:nth-last-child\(2\)\s*(,[^{]*)?\{[^}]*overflow/);
     expect(phone(css)).not.toMatch(/nth-last-child\(2\) \.breadcrumb__link[^{]*\{[^}]*min-width/);
-    expect(phone(css)).toMatch(/\.simulation__header-slot\s*\{[^}]*display:\s*none/);
+    expect(phone(css)).toMatch(/\.simulation__header-slot\s*\{[^}]*display:\s*flex/);
+    const searchCss = read('simulation/HeaderSearch.css');
+    expect(phone(searchCss)).toMatch(/\.header-search__desktop\s*\{[^}]*display:\s*none/);
+    expect(phone(searchCss)).toMatch(/\.header-search__mobile-btn\s*\{[^}]*display:\s*grid/);
   });
   it('keeps the current crumb for screen readers only on phones, never display: none', () => {
     const rule = phone(read('simulation/SimulationView.css')).match(/\.breadcrumb__item:last-child:not\(:only-child\)\s*\{[^}]*\}/)?.[0] ?? '';

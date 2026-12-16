@@ -134,4 +134,20 @@ describe('packFilterFlags — debris toggle (P4.D25)', () => {
     const flags = packFilterFlags(objects, new Set(['debris']), undefined, undefined, false);
     expect(Array.from(flags)).toEqual([0, 0, FLAG_VISIBLE]);
   });
+
+  it('predicate hides non-matching objects while keepVisible preserves the selected object (Review Focus 1)', () => {
+    const iss = { ...fakeObject(OrbitClass.LEO, ObjType.Payload), norad: '25544' as ObjectMeta['norad'] };
+    const other = { ...fakeObject(OrbitClass.LEO, ObjType.Payload), norad: '20580' as ObjectMeta['norad'] };
+    const geo = { ...fakeObject(OrbitClass.GEO, ObjType.Payload), norad: '41866' as ObjectMeta['norad'] };
+    const flags = packFilterFlags(
+      [iss, other, geo],
+      new Set(['geo']),
+      undefined,
+      undefined,
+      true,
+      (o) => o.orbitClass === OrbitClass.GEO,
+      '25544',
+    );
+    expect(Array.from(flags)).toEqual([FLAG_VISIBLE, 0, FLAG_VISIBLE]);
+  });
 });

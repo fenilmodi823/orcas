@@ -53,14 +53,22 @@ export function packFilterFlags(
   ranks?: Uint16Array,
   rankThreshold?: number,
   showDebris = true,
+  predicate?: (object: ObjectMeta) => boolean,
+  keepVisible?: string | null,
 ): Float32Array {
   const flags = new Float32Array(objects.length);
   for (let i = 0; i < objects.length; i++) {
-    const orbitClass = classifyOrbitClass(objects[i]);
+    const obj = objects[i];
+    if (keepVisible != null && obj.norad === keepVisible) {
+      flags[i] = FLAG_VISIBLE;
+      continue;
+    }
+    const orbitClass = classifyOrbitClass(obj);
     const debrisVisible = showDebris || orbitClass !== 'debris' || activeFilters.has('debris');
     const filterVisible = orbitClass === null || activeFilters.size === 0 || activeFilters.has(orbitClass);
     const densityVisible = ranks === undefined || rankThreshold === undefined || ranks[i] <= rankThreshold;
-    flags[i] = debrisVisible && filterVisible && densityVisible ? FLAG_VISIBLE : 0;
+    const predicateVisible = predicate === undefined || predicate(obj);
+    flags[i] = debrisVisible && filterVisible && densityVisible && predicateVisible ? FLAG_VISIBLE : 0;
   }
   return flags;
 }

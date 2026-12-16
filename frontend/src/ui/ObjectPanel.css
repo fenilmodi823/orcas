@@ -42,13 +42,12 @@
   color: var(--text-mid);
 }
 
-/* The empty slot Stage C fills with the collapse control: same 32px footprint as the close button. */
-.object-panel [data-slot="collapse"] {
-  flex: none;
-  width: 32px;
-  height: 32px;
+.object-panel__filtered {
+  font: var(--t-label);
+  color: var(--caution);
 }
 
+.object-panel__collapse,
 .object-panel__close {
   position: relative;
   flex: none;
@@ -64,17 +63,20 @@
   transition: color var(--dur-micro);
 }
 
-/* 44px hit area around the 32px drawn button. */
+/* 44px hit area around the 32px drawn buttons. */
+.object-panel__collapse::before,
 .object-panel__close::before {
   content: "";
   position: absolute;
   inset: -6px;
 }
 
+.object-panel__collapse:hover,
 .object-panel__close:hover {
   color: var(--text-hi);
 }
 
+.object-panel__collapse:focus-visible,
 .object-panel__close:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
@@ -123,14 +125,17 @@
 
 /* No JS (Hallmark Floor 7): the OS setting. With JS: the app's choice, which may override it. */
 @media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .object-panel__collapse,
   :root:not([data-motion='full']) .object-panel__close {
     transition: none;
   }
 }
+:root[data-motion='reduce'] .object-panel__collapse,
 :root[data-motion='reduce'] .object-panel__close {
   transition: none;
 }
 
 @media (max-width: 47.99rem) {
   .sheet .object-panel { height: 100%; padding-top: var(--space-8); }
+  .object-panel__collapse { display: none; }
 }

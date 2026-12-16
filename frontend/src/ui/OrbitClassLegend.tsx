@@ -1,16 +1,8 @@
 import { useEffect } from 'react';
-import { Circle, Diamond, Square, Triangle, X } from 'lucide-react';
 import { GlassSurface } from './GlassSurface.js';
 import { useViewStore } from '../state/view-store.js';
+import { ORBIT_CLASS_ROWS } from './orbit-class-rows.js';
 import './OrbitClassLegend.css';
-
-const ROWS: readonly { readonly key: string; readonly label: string; readonly Icon: typeof Circle; readonly colorVar: string }[] = [
-  { key: 'leo', label: 'LEO', Icon: Circle, colorVar: 'var(--leo)' },
-  { key: 'meo', label: 'MEO', Icon: Diamond, colorVar: 'var(--meo)' },
-  { key: 'geo', label: 'GEO', Icon: Square, colorVar: 'var(--geo)' },
-  { key: 'heo', label: 'HEO', Icon: Triangle, colorVar: 'var(--heo)' },
-  { key: 'debris', label: 'Debris', Icon: X, colorVar: 'var(--debris)' },
-];
 
 /**
  * The one persistent surface explaining the scene's object colours
@@ -59,7 +51,7 @@ export function OrbitClassLegend() {
         ✕
       </button>
       <ul className="orbit-class-legend__list">
-        {ROWS.map(({ key, label, Icon, colorVar }) => (
+        {ORBIT_CLASS_ROWS.map(({ key, label, Icon, colorVar }) => (
           <li key={key} className="orbit-class-legend__row">
             <Icon className="orbit-class-legend__icon" style={{ color: colorVar }} size={14} aria-hidden />
             <span className="orbit-class-legend__label">{label}</span>

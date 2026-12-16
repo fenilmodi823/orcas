@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { GlassSurface } from './GlassSurface.js';
 import { TelemetryReadout } from './TelemetryReadout.js';
 import { formatTelemetryValue } from './telemetry-format.js';
@@ -8,8 +8,12 @@ import { fitChars } from './readout-fit.js';
 import { ObjectDetail } from './ObjectDetail.js';
 import { objectMetaLine } from './object-meta.js';
 import type { DetailGroup } from './object-detail-model.js';
-import type { SelectableObject } from '../state/selection-store.js';
+import type { ObjectMeta } from '../data/catalog-types.js';
+import { isEmptyFilters, matchesFilters } from '../data/object-filters.js';
+import { useSelectionStore, type SelectableObject } from '../state/selection-store.js';
+import { useViewStore } from '../state/view-store.js';
 import { useChromeRect } from './use-chrome-rect.js';
+import { useIsPhone } from './use-is-phone.js';
 import './ObjectPanel.css';
 
 const ORBIT_CLASS_VAR: Record<SelectableObject['orbitClass'], string> = {
@@ -24,6 +28,8 @@ const ORBIT_CLASS_VAR: Record<SelectableObject['orbitClass'], string> = {
 export interface ObjectPanelProps {
   /** Who the object is — known from the catalogue alone. */
   object: Pick<SelectableObject, 'name' | 'noradId' | 'orbitClass'>;
+  /** Full metadata when available, so "Hidden by filters" evaluates every active filter dimension. */
+  objectMeta?: ObjectMeta;
   /** Live readouts, or null while its position has not been computed yet. */
   readouts: SelectableObject | null;
   groups: readonly DetailGroup[];
@@ -32,15 +38,18 @@ export interface ObjectPanelProps {
   actions?: ReactNode;
 }
 
-/**
- * The selected object's information panel, full height on the left — NASA
- * Eyes on the Solar System's layout (B.15, Reference - NASA Eyes §4.4) with
- * ORCAS's own field groups. A full-height panel has room for everything, so
- * there is no "More information" step: identity, live readouts and every
- * group show at once. Esc closes it, as Esc closed the dock's object mode.
- */
-export function ObjectPanel({ object, readouts, groups, onClose, actions }: ObjectPanelProps) {
+export function ObjectPanel({ object, objectMeta, readouts, groups, onClose, actions }: ObjectPanelProps) {
   const root = useRef<HTMLDivElement>(null);
+  const filters = useSelectionStore((s) => s.filters);
+  const panelCollapsed = useViewStore((s) => s.panelCollapsed);
+  const toggleCollapsed = useViewStore((s) => s.togglePanelCollapsed);
+  const isPhone = useIsPhone();
+  const collapsed = panelCollapsed && !isPhone;
+  const hiddenByFilters = !isEmptyFilters(filters) && (
+    objectMeta
+      ? !matchesFilters(objectMeta, filters)
+      : filters.classes.size > 0 && object.orbitClass !== 'unknown' && !filters.classes.has(object.orbitClass)
+  );
   useChromeRect(root, 'object-panel');
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -59,12 +68,20 @@ export function ObjectPanel({ object, readouts, groups, onClose, actions }: Obje
           <span className="object-panel__class">
             {objectMetaLine(object.orbitClass, object.noradId)}
           </span>
+          {hiddenByFilters && <span className="object-panel__filtered">Hidden by filters</span>}
         </div>
+        <button
+          type="button"
+          className="object-panel__collapse"
+          onClick={toggleCollapsed}
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? 'Expand panel' : 'Collapse panel'}
+        >
+          {collapsed ? <ChevronDown aria-hidden size={16} /> : <ChevronUp aria-hidden size={16} />}
+        </button>
         <button type="button" className="object-panel__close" onClick={onClose} aria-label="Close panel (Esc)">
           <X aria-hidden size={16} />
         </button>
-        {/* Stage C puts the collapse control here. */}
-        <span data-slot="collapse" aria-hidden />
       </header>
       {/* aria-live announces the selection and its telemetry (Design.md §9). */}
       <div className="object-panel__body" role="region" aria-live="polite" aria-label={`Selected object: ${object.name}`}>
@@ -84,8 +101,8 @@ export function ObjectPanel({ object, readouts, groups, onClose, actions }: Obje
         ) : (
           <p className="object-panel__pending">Computing position…</p>
         )}
-        <ObjectDetail groups={groups} />
-        {actions && <div className="object-panel__actions">{actions}</div>}
+        {!collapsed && <ObjectDetail groups={groups} />}
+        {!collapsed && actions && <div className="object-panel__actions">{actions}</div>}
       </div>
     </GlassSurface>
   );

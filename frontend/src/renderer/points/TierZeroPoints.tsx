@@ -6,6 +6,7 @@ import type { ObjectMeta } from '../../data/catalog-types.js';
 import type { FrameState } from '../../simulation/frame-state.js';
 import { useViewStore } from '../../state/view-store.js';
 import { useSelectionStore } from '../../state/selection-store.js';
+import { isEmptyFilters, matchesFilters } from '../../data/object-filters.js';
 import { createPointsGeometry, updateFlagsAttribute } from './points-geometry.js';
 import { PICK_LAYER } from './points-shader-core.js';
 import { createPointsMaterial } from './points-material.js';
@@ -94,15 +95,21 @@ export function TierZeroPoints({
     const points = pointsRef.current;
     if (!points) return;
 
-    const initialDensity = useViewStore.getState().density;
+    const view = useViewStore.getState();
+    const sel = useSelectionStore.getState();
+    const activeClasses = sel.filters.classes.size > 0 ? sel.filters.classes : view.activeFilters;
+    const showDebris = view.showDebris || sel.filters.types.has('debris') || sel.filters.classes.has('debris');
+    const predicate = isEmptyFilters(sel.filters) ? undefined : (o: ObjectMeta) => matchesFilters(o, sel.filters);
     const geometry = createPointsGeometry(
       objects,
       frameStateRef.current.positions,
       frameStateRef.current.flags,
-      useViewStore.getState().activeFilters,
+      activeClasses,
       ranks,
-      densityVisibleCount(objects, initialDensity) - 1,
-      useViewStore.getState().showDebris,
+      densityVisibleCount(objects, view.density) - 1,
+      showDebris,
+      predicate,
+      sel.selectedNorad,
     );
     const material = createPointsMaterial();
 
@@ -122,29 +129,44 @@ export function TierZeroPoints({
     // Vanilla Zustand subscribe, not the React hook — this runs outside
     // React's render cycle, matching this component's existing "Tier 3
     // never enters React state" discipline from M1.2/M1.3. aFlags is
-    // rewritten in place only when the filter set actually changes
-    // (brief: "filter re-evaluation on filter change only, never per
-    // frame"), never inside useFrame.
-    const unsubscribe = useViewStore.subscribe((state, previousState) => {
-      if (
-        state.activeFilters === previousState.activeFilters &&
-        state.density === previousState.density &&
-        state.showDebris === previousState.showDebris
-      ) {
-        return;
-      }
+    // rewritten in place only when filter or selection state actually changes
+    // (never inside useFrame or on clock ticks).
+    const repack = () => {
       const points = pointsRef.current;
       if (!points) return;
+      const view = useViewStore.getState();
+      const sel = useSelectionStore.getState();
+      const activeClasses = sel.filters.classes.size > 0 ? sel.filters.classes : view.activeFilters;
+      const showDebris = view.showDebris || sel.filters.types.has('debris') || sel.filters.classes.has('debris');
+      const predicate = isEmptyFilters(sel.filters) ? undefined : (o: ObjectMeta) => matchesFilters(o, sel.filters);
       updateFlagsAttribute(
         points.geometry,
         objects,
-        state.activeFilters,
+        activeClasses,
         ranks,
-        densityVisibleCount(objects, state.density) - 1,
-        state.showDebris,
+        densityVisibleCount(objects, view.density) - 1,
+        showDebris,
+        predicate,
+        sel.selectedNorad,
       );
+    };
+    const unsubView = useViewStore.subscribe((state, prev) => {
+      if (state.activeFilters === prev.activeFilters && state.density === prev.density && state.showDebris === prev.showDebris) return;
+      repack();
     });
-    return unsubscribe;
+    const unsubSelection = useSelectionStore.subscribe((state, prev) => {
+      const filtersChanged = state.filters !== prev.filters;
+      const view = useViewStore.getState();
+      const hasAnyFilter =
+        !isEmptyFilters(state.filters) || !view.showDebris || view.density < 100 || view.activeFilters.size > 0;
+      const selectionChangedWithFilters = state.selectedNorad !== prev.selectedNorad && hasAnyFilter;
+      if (!filtersChanged && !selectionChangedWithFilters) return;
+      repack();
+    });
+    return () => {
+      unsubView();
+      unsubSelection();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- objects is stable for the route's lifetime, same precedent as the mount effect above
   }, []);
 

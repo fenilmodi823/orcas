@@ -1,7 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ObjectPanel } from './ObjectPanel.js';
-import type { SelectableObject } from '../state/selection-store.js';
+import { EMPTY_FILTERS } from '../data/object-filters.js';
+import { useSelectionStore, type SelectableObject } from '../state/selection-store.js';
+import { useViewStore } from '../state/view-store.js';
 import type { DetailGroup } from './object-detail-model.js';
 
 const ISS: SelectableObject = {
@@ -74,5 +78,44 @@ describe('ObjectPanel', () => {
     const value = container.querySelector('.telemetry-readout__value');
     expect(value?.querySelector('.telemetry-readout__num')?.textContent).toBe('35785.4');
     expect(value?.querySelector('.telemetry-readout__unit')?.textContent).toBe('km');
+  });
+
+  afterEach(() => {
+    useSelectionStore.setState({ filters: EMPTY_FILTERS });
+    useViewStore.setState({ panelCollapsed: false });
+  });
+
+  it('shows "Hidden by filters" when active filters exclude the selected object, and clears when filters clear (Review Focus 1)', () => {
+    useSelectionStore.setState({ filters: { ...EMPTY_FILTERS, classes: new Set(['geo']) } });
+    render(<ObjectPanel object={ISS} readouts={ISS} groups={GROUPS} onClose={vi.fn()} />);
+    expect(screen.getByText('Hidden by filters')).toBeTruthy();
+
+    act(() => {
+      useSelectionStore.getState().setFilters(EMPTY_FILTERS);
+    });
+    expect(screen.queryByText('Hidden by filters')).toBeNull();
+  });
+
+  it('collapses to header + summary row and persists across selection changes (Stage C Task 6)', () => {
+    const { rerender } = render(<ObjectPanel object={ISS} readouts={ISS} groups={GROUPS} onClose={vi.fn()} />);
+    const btn = screen.getByRole('button', { name: 'Collapse panel' });
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.click(btn);
+    expect(screen.getByRole('button', { name: 'Expand panel' }).getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByRole('heading', { name: 'ISS (ZARYA)' })).toBeTruthy();
+    expect(screen.getByText('Altitude')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Identity' })).toBeNull();
+
+    // Changing selection preserves collapsed state (session preference).
+    const hst: SelectableObject = { ...ISS, id: '20580', name: 'HST', noradId: '20580' };
+    rerender(<ObjectPanel object={hst} readouts={hst} groups={GROUPS} onClose={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Expand panel' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Identity' })).toBeNull();
+  });
+
+  it('hides the collapse button under 48rem (phone sheet peek handles collapsing)', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/ui/ObjectPanel.css'), 'utf8');
+    expect(css).toMatch(/@media \(max-width:\s*47\.99rem\)[\s\S]*?\.object-panel__collapse\s*\{\s*display:\s*none;/);
   });
 });

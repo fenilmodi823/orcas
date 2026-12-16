@@ -11,10 +11,14 @@ describe('TelemetryReadout', () => {
     expect(screen.getByText('km', { exact: false })).toBeTruthy();
   });
 
-  it('renders small magnitudes in proper scientific notation, never e-notation', () => {
-    render(<TelemetryReadout label="P_c" value={0.0042} />);
+  it('renders small magnitudes in scientific notation with <sup> and no superscript code points (R3 B.33)', () => {
+    const { container } = render(<TelemetryReadout label="P_c" value={6.9323e-4} precision={4} />);
 
-    expect(screen.getByText('4.2 × 10⁻³', { exact: false })).toBeTruthy();
+    const num = container.querySelector('.telemetry-readout__num');
+    const sup = num?.querySelector('sup.telemetry-readout__exp');
+    expect(num?.textContent).toBe('6.9323 × 10−4');
+    expect(sup?.textContent).toBe('−4');
+    expect(container.textContent).not.toMatch(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]/);
   });
 
   it('passes through a pre-formatted string value unchanged', () => {

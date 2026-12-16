@@ -4,6 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Vector3 } from 'three';
 import type { FrameState } from '../../simulation/frame-state.js';
 import type { ObjectMeta } from '../../data/catalog-types.js';
+import { isEmptyFilters, matchesFilters, type ObjectFilters } from '../../data/object-filters.js';
 import { pinnedLabelNorad, useSelectionStore } from '../../state/selection-store.js';
 import { featuredIndices, FEATURED_OBJECT_IDS } from '../paths/featured-norads.js';
 import { LABEL_SLOT_COUNT as SLOT_COUNT, PIN_SLOT, SELECTION_SLOT } from './label-slots.js';
@@ -79,6 +80,11 @@ export function ObjectLabels({ frameStateRef, objects, byNorad, ranks, camRadius
   // inside useFrame below, and the React Compiler's hooks-immutability
   // rule forbids mutating a memoised value after render.
   const candidatesRef = useRef<MutableCandidate[]>(Array.from({ length: SLOT_COUNT }, makeCandidate));
+  const filterCacheRef = useRef<{ filters: ObjectFilters | null; objects: readonly ObjectMeta[] | null; allow: Uint8Array }>({
+    filters: null,
+    objects: null,
+    allow: new Uint8Array(SLOT_COUNT).fill(1),
+  });
 
   useFrame(() => {
     const epochMs = frameStateRef.current.epochMs;
@@ -101,17 +107,30 @@ export function ObjectLabels({ frameStateRef, objects, byNorad, ranks, camRadius
     for (let k = 0; k < SELECTION_SLOT; k++) if (slotIndex.current[k] === pinnedIndex) pinFeatured = true;
     slotIndex.current[PIN_SLOT] = pinnedIndex !== -1 && !pinFeatured && pinnedIndex !== selectedIndex ? pinnedIndex : -1;
 
+    // Cache featured-slot filter pass on filters & objects identity so useFrame never re-runs matchesFilters every frame.
+    if (filterCacheRef.current.filters !== state.filters || filterCacheRef.current.objects !== objects) {
+      const empty = isEmptyFilters(state.filters);
+      const allow = filterCacheRef.current.allow;
+      for (let k = 0; k < SELECTION_SLOT; k++) {
+        const idx = slotIndex.current[k];
+        allow[k] = empty || idx === -1 || matchesFilters(objects[idx], state.filters) ? 1 : 0;
+      }
+      filterCacheRef.current.filters = state.filters;
+      filterCacheRef.current.objects = objects;
+    }
+
     const positions = frameStateRef.current.positions;
     const widthPx = size.width;
     const heightPx = size.height;
     const candidates = candidatesRef.current;
+    const allow = filterCacheRef.current.allow;
     let selectedSlot = -1;
     let pinnedSlot = -1;
 
     for (let k = 0; k < SLOT_COUNT; k++) {
       const idx = slotIndex.current[k];
       const candidate = candidates[k];
-      if (idx === -1) {
+      if (idx === -1 || (k < SELECTION_SLOT && allow[k] === 0 && idx !== selectedIndex && idx !== pinnedIndex)) {
         candidate.visible = false;
         candidate.rank = EMPTY_RANK;
         continue;

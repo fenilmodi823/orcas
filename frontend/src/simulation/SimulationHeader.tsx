@@ -6,6 +6,7 @@ import { useSelectionStore } from '../state/selection-store.js';
 import { Breadcrumb, type Crumb } from '../ui/Breadcrumb.js';
 import { SceneToggle } from '../ui/SceneToggle.js';
 import { useChromeRect } from '../ui/use-chrome-rect.js';
+import { HeaderSearch } from './HeaderSearch.js';
 import { useSelectedBody } from './use-selected-body.js';
 
 interface SimulationHeaderProps {
@@ -41,7 +42,9 @@ export function SimulationHeader({ scene }: SimulationHeaderProps) {
         <SceneToggle />
         {crumbs.length > 0 && <Breadcrumb crumbs={crumbs} />}
       </div>
-      <span className="simulation__header-slot" data-slot="search" aria-hidden />
+      <div className="simulation__header-slot" data-slot="search">
+        <HeaderSearch objects={scene.objects} />
+      </div>
     </header>
   );
 }

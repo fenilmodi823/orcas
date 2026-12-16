@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useSimulationStore } from '../state/simulation-store.js';
+import { useSelectionStore } from '../state/selection-store.js';
+import { isEmptyFilters, type ObjectFilters } from '../data/object-filters.js';
 import { encodeViewState, type parseViewState } from './view-url.js';
 
 /** Safari throws after 100 `replaceState` calls in 30 s; the dock ticks at 4 Hz. */
@@ -18,15 +20,17 @@ export function useWriteViewUrl(state: {
   /** The store's `live`: a live view leaves time out, so the link opens now. */
   live: boolean;
   selected: string | null;
+  filters?: ObjectFilters;
+  query?: string;
 }): void {
   const lastWriteMsRef = useRef(Number.NEGATIVE_INFINITY);
   const lastSearchRef = useRef<string | null>(null);
-  const { epochMs, rate, playing, live, selected } = state;
+  const { epochMs, rate, playing, live, selected, filters, query } = state;
 
   useEffect(() => {
     const delayMs = Math.max(0, WRITE_INTERVAL_MS - (Date.now() - lastWriteMsRef.current));
     const timer = setTimeout(() => {
-      const view = { epochMs: live && playing ? null : epochMs, rate, playing, selected };
+      const view = { epochMs: live && playing ? null : epochMs, rate, playing, selected, filters, query };
       const search = encodeViewState(new URLSearchParams(window.location.search), view).toString();
       if (search === lastSearchRef.current) return;
       window.history.replaceState(null, '', search ? `?${search}` : window.location.pathname);
@@ -34,17 +38,16 @@ export function useWriteViewUrl(state: {
       lastWriteMsRef.current = Date.now();
     }, delayMs);
     return () => clearTimeout(timer);
-  }, [epochMs, rate, playing, live, selected]);
+  }, [epochMs, rate, playing, live, selected, filters, query]);
 }
 
 type InitialView = ReturnType<typeof parseViewState>;
 
 /**
- * Applies the link the page was opened with, once: the selection, then the
- * time (which pauses), then the rate — a link that carries a rate plays at it,
- * `rate=0` opens paused. `take` returns the view the first time and null after,
- * so a remount (a replay) never re-applies an old link. `requestId` moves when
- * a new pending view is waiting (Watch in the same replay).
+ * Applies the link the page was opened with, once: filters/query, the selection,
+ * then the time (which pauses), then the rate — a link that carries a rate plays
+ * at it, `rate=0` opens paused. `take` returns the view the first time and null
+ * after, so a remount (a replay) never re-applies an old link.
  */
 export function useApplyInitialView(
   take: () => InitialView | null,
@@ -55,6 +58,9 @@ export function useApplyInitialView(
   useEffect(() => {
     const view = take();
     if (!view) return;
+    const selStore = useSelectionStore.getState();
+    if (view.filters && !isEmptyFilters(view.filters)) selStore.setFilters(view.filters);
+    if (view.query) selStore.setSearchQuery(view.query);
     const store = useSimulationStore.getState();
     if (view.selected !== null) select(view.selected);
     if (view.epochMs !== null) {
