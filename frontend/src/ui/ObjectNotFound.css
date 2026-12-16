@@ -1,0 +1,52 @@
+.object-not-found {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.object-not-found__msg {
+  margin: 0;
+  font: var(--t-15);
+  color: var(--text-hi);
+}
+
+.object-not-found__id {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.object-not-found__clear {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-hi);
+  font: var(--t-label);
+  cursor: pointer;
+}
+
+.object-not-found__clear:hover {
+  border-color: var(--orca-cyan);
+  color: var(--orca-cyan);
+}
+
+.object-not-found__clear:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@media (pointer: coarse) {
+  .object-not-found__clear {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .sheet .object-not-found {
+    padding-top: var(--space-8);
+  }
+}

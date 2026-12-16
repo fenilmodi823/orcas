@@ -47,6 +47,9 @@ interface SelectionState {
   /** Stage C: live search query mirrored to `?q=` in the URL. */
   searchQuery: string;
   setSearchQuery: (query: string) => void;
+  /** Stage C (R3 B.33): `?object=` NORAD ID not present in the loaded catalogue. */
+  requestedObject: string | null;
+  setRequestedObject: (id: string | null) => void;
   /** Escape, a panel's close, the reset: nothing selected. */
   clearSelection: () => void;
 }
@@ -66,20 +69,24 @@ export const useSelectionStore = create<SelectionState>((set) => ({
   watchPair: null,
   filters: EMPTY_FILTERS,
   searchQuery: '',
+  requestedObject: null,
   // Watch's pair lives only while its followed object stays selected (spec §4).
   setSelected: (selectedNorad) =>
     set((s) => ({
       selectedNorad,
-      ...(selectedNorad === null ? {} : { selectedBody: null }),
+      ...(selectedNorad === null ? {} : { selectedBody: null, requestedObject: null }),
       ...(selectedNorad === s.watchPair?.follow ? {} : { watchPair: null }),
     })),
   setHover: (hoveredNorad) => set({ hoveredNorad }),
-  setSelectedBody: (selectedBody) => set(selectedBody === null ? { selectedBody } : { selectedBody, selectedNorad: null, watchPair: null }),
+  setSelectedBody: (selectedBody) =>
+    set(selectedBody === null ? { selectedBody } : { selectedBody, selectedNorad: null, watchPair: null, requestedObject: null }),
   setHoverBody: (hoveredBody) => set({ hoveredBody }),
   setWatchPair: (watchPair) => set({ watchPair }),
   setFilters: (filters) => set({ filters }),
   setSearchQuery: (searchQuery) => set({ searchQuery }),
-  clearSelection: () => set({ selectedNorad: null, selectedBody: null, watchPair: null }),
+  setRequestedObject: (requestedObject) =>
+    set(requestedObject === null ? { requestedObject } : { requestedObject, selectedNorad: null, selectedBody: null, watchPair: null }),
+  clearSelection: () => set({ selectedNorad: null, selectedBody: null, watchPair: null, requestedObject: null }),
 }));
 
 /** The label kept on during Watch: the counterpart, only while the followed object is still selected. */

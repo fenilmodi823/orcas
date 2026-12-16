@@ -98,7 +98,8 @@ function LiveSimulation({ snapshot, origin, replay, takeInitialView, viewRequest
   const scene = useLiveScene(snapshot.objects, snapshot.byNorad, replay.atMs ?? undefined);
   const provenance = useProvenance(snapshot, origin);
   const body = useSelectedBody();
-  const panelOpen = scene.selectedObjectMeta !== null || body !== null;
+  const requestedObject = useSelectionStore((s) => s.requestedObject);
+  const panelOpen = scene.selectedObjectMeta !== null || body !== null || (requestedObject !== null && scene.byNorad[requestedObject] === undefined);
   const legendFolded = useViewStore((s) => s.orbitClassLegendDismissed);
 
   return (
@@ -164,17 +165,19 @@ function SimulationDock({ scene, provenance, replay, takeInitialView, viewReques
   // Stop at the edge of the data and say so; typed times jump and pause (S1).
   const edge = useEdgeStop(currentTime.getTime(), playing, range, scrubTo);
   // The view lives in the address bar, as in NASA Eyes (S1).
-  const selected = useSelectionStore((s) => s.selectedNorad ?? s.selectedBody);
+  const selected = useSelectionStore((s) => s.selectedNorad ?? s.selectedBody ?? s.requestedObject);
   const objectFilters = useSelectionStore((s) => s.filters);
   const searchQuery = useSelectionStore((s) => s.searchQuery);
   const setSelected = useSelectionStore((s) => s.setSelected);
   const setSelectedBody = useSelectionStore((s) => s.setSelectedBody);
+  const setRequestedObject = useSelectionStore((s) => s.setRequestedObject);
   const select = useCallback(
     (id: string) => {
       if (isBodyId(id)) setSelectedBody(id);
       else if (scene.byNorad[id] !== undefined) setSelected(id as NoradId);
+      else setRequestedObject(id);
     },
-    [scene.byNorad, setSelected, setSelectedBody],
+    [scene.byNorad, setSelected, setSelectedBody, setRequestedObject],
   );
   useApplyInitialView(takeInitialView, { select, jumpTo: edge.jumpTo }, viewRequest);
   const live = useSimulationStore((s) => s.live);
