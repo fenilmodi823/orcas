@@ -49,3 +49,10 @@
 .readout-fit .telemetry-readout__value:not(.telemetry-readout__value--text) {
   font-size: max(12px, min(var(--num-lead-px), calc(100cqi / (var(--readout-chars, 7) * 0.6))));
 }
+
+.telemetry-readout__exp {
+  font: inherit;
+  font-size: 0.7em;
+  vertical-align: 0.5em;
+  line-height: 0;
+}
