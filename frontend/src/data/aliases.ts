@@ -1,0 +1,21 @@
+/** Common names and acronyms (Q45): either form finds the object. Keys are NORAD IDs or body IDs. */
+export const ALIASES: ReadonlyMap<string, readonly string[]> = new Map([
+  ['25544', ['ISS', 'International Space Station', 'Zarya']],
+  ['20580', ['Hubble', 'Hubble Space Telescope', 'HST']],
+  ['48274', ['Tiangong', 'Tianhe', 'China Space Station', 'CSS']],
+  ['25867', ['Chandra', 'Chandra X-ray Observatory', 'CXO']],
+  ['33053', ['Fermi', 'GLAST']],
+  ['37849', ['Suomi NPP', 'NPP']],
+  ['43013', ['NOAA 20', 'JPSS-1']],
+  ['43435', ['TESS']],
+  ['38358', ['NuSTAR']],
+  ['5', ['Vanguard 1', 'Vanguard']],
+  ['jwst', ['JWST', 'James Webb', 'Webb']],
+  ['lro', ['LRO']],
+  ['mro', ['MRO']],
+  ['mangalyaan', ['MOM', 'Mars Orbiter Mission', 'Mangalyaan']],
+  ['parker-solar-probe', ['Parker', 'PSP']],
+  ['osiris-rex', ['OSIRIS-REx', 'OSIRIS-APEX', 'Bennu']],
+  ['artemis-1', ['Artemis I', 'Orion']],
+  ['artemis-2', ['Artemis II', 'Orion Integrity']],
+]);
