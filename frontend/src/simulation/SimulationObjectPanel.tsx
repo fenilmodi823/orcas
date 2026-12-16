@@ -40,6 +40,7 @@ export function SimulationObjectPanel({ scene, meta, provenance }: SimulationObj
   return (
     <ObjectPanel
       object={identity}
+      objectMeta={meta}
       readouts={live}
       groups={groups}
       onClose={close}

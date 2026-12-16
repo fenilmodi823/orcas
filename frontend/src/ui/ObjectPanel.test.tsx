@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ObjectPanel } from './ObjectPanel.js';
-import type { SelectableObject } from '../state/selection-store.js';
+import { EMPTY_FILTERS } from '../data/object-filters.js';
+import { useSelectionStore, type SelectableObject } from '../state/selection-store.js';
 import type { DetailGroup } from './object-detail-model.js';
 
 const ISS: SelectableObject = {
@@ -74,5 +75,20 @@ describe('ObjectPanel', () => {
     const value = container.querySelector('.telemetry-readout__value');
     expect(value?.querySelector('.telemetry-readout__num')?.textContent).toBe('35785.4');
     expect(value?.querySelector('.telemetry-readout__unit')?.textContent).toBe('km');
+  });
+
+  afterEach(() => {
+    useSelectionStore.setState({ filters: EMPTY_FILTERS });
+  });
+
+  it('shows "Hidden by filters" when active filters exclude the selected object, and clears when filters clear (Review Focus 1)', () => {
+    useSelectionStore.setState({ filters: { ...EMPTY_FILTERS, classes: new Set(['geo']) } });
+    render(<ObjectPanel object={ISS} readouts={ISS} groups={GROUPS} onClose={vi.fn()} />);
+    expect(screen.getByText('Hidden by filters')).toBeTruthy();
+
+    act(() => {
+      useSelectionStore.getState().setFilters(EMPTY_FILTERS);
+    });
+    expect(screen.queryByText('Hidden by filters')).toBeNull();
   });
 });

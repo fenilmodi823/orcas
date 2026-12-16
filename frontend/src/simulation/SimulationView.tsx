@@ -182,6 +182,8 @@ function SimulationDock({ scene, provenance, replay, takeInitialView, viewReques
   const edge = useEdgeStop(currentTime.getTime(), playing, range, scrubTo);
   // The view lives in the address bar, as in NASA Eyes (S1).
   const selected = useSelectionStore((s) => s.selectedNorad ?? s.selectedBody);
+  const objectFilters = useSelectionStore((s) => s.filters);
+  const searchQuery = useSelectionStore((s) => s.searchQuery);
   const setSelected = useSelectionStore((s) => s.setSelected);
   const setSelectedBody = useSelectionStore((s) => s.setSelectedBody);
   const select = useCallback(
@@ -193,7 +195,7 @@ function SimulationDock({ scene, provenance, replay, takeInitialView, viewReques
   );
   useApplyInitialView(takeInitialView, { select, jumpTo: edge.jumpTo }, viewRequest);
   const live = useSimulationStore((s) => s.live);
-  useWriteViewUrl({ epochMs: currentTime.getTime(), rate, playing, live, selected });
+  useWriteViewUrl({ epochMs: currentTime.getTime(), rate, playing, live, selected, filters: objectFilters, query: searchQuery });
 
   return (
     <TimeDock

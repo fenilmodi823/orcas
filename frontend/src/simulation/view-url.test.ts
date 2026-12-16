@@ -47,4 +47,24 @@ describe('parseViewState', () => {
     expect(parseViewState(new URLSearchParams('object=pluto')).selected).toBeNull();
     expect(parseViewState(new URLSearchParams('object=Jupiter')).selected).toBeNull();
   });
+
+  it('round-trips filters and search query beside object and time (Stage C)', () => {
+    const parsed = parseViewState(new URLSearchParams('t=2026-10-05T00:00:00Z&object=25544&class=leo&perigee=300-800&q=iss'));
+    expect(parsed.selected).toBe('25544');
+    expect(parsed.query).toBe('iss');
+    expect([...(parsed.filters?.classes ?? [])]).toEqual(['leo']);
+    expect(parsed.filters?.perigeeKm).toEqual({ min: 300, max: 800 });
+
+    const encoded = encodeViewState(new URLSearchParams(), {
+      epochMs: T,
+      rate: 1,
+      playing: true,
+      selected: '25544',
+      filters: parsed.filters,
+      query: parsed.query,
+    });
+    expect(encoded.get('class')).toBe('leo');
+    expect(encoded.get('perigee')).toBe('300-800');
+    expect(encoded.get('q')).toBe('iss');
+  });
 });

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { NoradId } from '../data/catalog-types.js';
+import { EMPTY_FILTERS, type ObjectFilters } from '../data/object-filters.js';
 
 /** UI filter-chip/display taxonomy (Design.md's FilterChip vocabulary) —
  * distinct from the physical `OrbitClass` enum in catalog-types.ts: this
@@ -40,6 +41,12 @@ interface SelectionState {
   setHoverBody: (id: string | null) => void;
   watchPair: WatchPair | null;
   setWatchPair: (pair: WatchPair | null) => void;
+  /** Stage C (Q45): active catalogue filters; empty shows everything. */
+  filters: ObjectFilters;
+  setFilters: (filters: ObjectFilters) => void;
+  /** Stage C: live search query mirrored to `?q=` in the URL. */
+  searchQuery: string;
+  setSearchQuery: (query: string) => void;
   /** Escape, a panel's close, the reset: nothing selected. */
   clearSelection: () => void;
 }
@@ -57,6 +64,8 @@ export const useSelectionStore = create<SelectionState>((set) => ({
   selectedBody: null,
   hoveredBody: null,
   watchPair: null,
+  filters: EMPTY_FILTERS,
+  searchQuery: '',
   // Watch's pair lives only while its followed object stays selected (spec §4).
   setSelected: (selectedNorad) =>
     set((s) => ({
@@ -68,6 +77,8 @@ export const useSelectionStore = create<SelectionState>((set) => ({
   setSelectedBody: (selectedBody) => set(selectedBody === null ? { selectedBody } : { selectedBody, selectedNorad: null, watchPair: null }),
   setHoverBody: (hoveredBody) => set({ hoveredBody }),
   setWatchPair: (watchPair) => set({ watchPair }),
+  setFilters: (filters) => set({ filters }),
+  setSearchQuery: (searchQuery) => set({ searchQuery }),
   clearSelection: () => set({ selectedNorad: null, selectedBody: null, watchPair: null }),
 }));
 
