@@ -21,15 +21,9 @@ const ISS: ObjectMeta = {
   record: { MEAN_MOTION: 15.5, ECCENTRICITY: 0.0007, INCLINATION: 51.63 } as ObjectMeta['record'],
 };
 
-const PROVENANCE: CatalogProvenance = {
-  origin: 'static',
-  fetchedAtMs: Date.UTC(2026, 10, 17, 0, 0, 0),
+const PROVENANCE = {
   nowMs: Date.UTC(2026, 10, 17, 0, 0, 0),
-  objectCount: 1,
-  sources: ['celestrak'],
-  oldestEpochMs: Date.UTC(2026, 10, 17, 0, 0, 0),
-  newestEpochMs: Date.UTC(2026, 10, 17, 0, 0, 0),
-};
+} as unknown as CatalogProvenance;
 
 describe('SimulationObjectPanel on a paused ?t= link (Review Focus 5)', () => {
   afterEach(() => {

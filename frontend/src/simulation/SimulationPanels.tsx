@@ -6,6 +6,7 @@ import { ObjectNotFound } from '../ui/ObjectNotFound.js';
 import { PanelErrorBoundary } from '../ui/PanelErrorBoundary.js';
 import { useReducedMotion } from '../state/use-reduced-motion.js';
 import { useSelectionStore } from '../state/selection-store.js';
+import { useViewStore } from '../state/view-store.js';
 import { SimulationObjectPanel } from './SimulationObjectPanel.js';
 import { SimulationBodyPanel } from './SimulationBodyPanel.js';
 import { useSelectedBody } from './use-selected-body.js';
@@ -23,7 +24,9 @@ export function SimulationPanels({ scene, provenance }: { readonly scene: LiveSc
   const body = useSelectedBody();
   const requestedObject = useSelectionStore((s) => s.requestedObject);
   const clearSelection = useSelectionStore((s) => s.clearSelection);
+  const panelCollapsed = useViewStore((s) => s.panelCollapsed);
   const notFoundId = !meta && !body && requestedObject && scene.byNorad[requestedObject] === undefined ? requestedObject : null;
+  const compact = Boolean(notFoundId) || panelCollapsed;
   // Reduced motion fades the panel in place rather than sliding it (P4.D21).
   const panelOffset = reducedMotion ? { opacity: 0 } : { opacity: 0, x: -16 };
 
@@ -33,7 +36,7 @@ export function SimulationPanels({ scene, provenance }: { readonly scene: LiveSc
         {(meta || body || notFoundId) && (
           <motion.div
             key="object-panel"
-            className={notFoundId ? 'simulation__panel simulation__panel--compact' : 'simulation__panel'}
+            className={compact ? 'simulation__panel simulation__panel--compact' : 'simulation__panel'}
             initial={panelOffset}
             animate={{ opacity: 1, x: 0 }}
             exit={panelOffset}

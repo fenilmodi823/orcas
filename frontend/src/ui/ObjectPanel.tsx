@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { GlassSurface } from './GlassSurface.js';
 import { TelemetryReadout } from './TelemetryReadout.js';
 import { formatTelemetryValue } from './telemetry-format.js';
@@ -11,6 +11,7 @@ import type { DetailGroup } from './object-detail-model.js';
 import type { ObjectMeta } from '../data/catalog-types.js';
 import { isEmptyFilters, matchesFilters } from '../data/object-filters.js';
 import { useSelectionStore, type SelectableObject } from '../state/selection-store.js';
+import { useViewStore } from '../state/view-store.js';
 import { useChromeRect } from './use-chrome-rect.js';
 import './ObjectPanel.css';
 
@@ -39,6 +40,8 @@ export interface ObjectPanelProps {
 export function ObjectPanel({ object, objectMeta, readouts, groups, onClose, actions }: ObjectPanelProps) {
   const root = useRef<HTMLDivElement>(null);
   const filters = useSelectionStore((s) => s.filters);
+  const collapsed = useViewStore((s) => s.panelCollapsed);
+  const toggleCollapsed = useViewStore((s) => s.togglePanelCollapsed);
   const hiddenByFilters = !isEmptyFilters(filters) && (
     objectMeta
       ? !matchesFilters(objectMeta, filters)
@@ -64,11 +67,18 @@ export function ObjectPanel({ object, objectMeta, readouts, groups, onClose, act
           </span>
           {hiddenByFilters && <span className="object-panel__filtered">Hidden by filters</span>}
         </div>
+        <button
+          type="button"
+          className="object-panel__collapse"
+          onClick={toggleCollapsed}
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? 'Expand panel' : 'Collapse panel'}
+        >
+          {collapsed ? <ChevronDown aria-hidden size={16} /> : <ChevronUp aria-hidden size={16} />}
+        </button>
         <button type="button" className="object-panel__close" onClick={onClose} aria-label="Close panel (Esc)">
           <X aria-hidden size={16} />
         </button>
-        {/* Stage C puts the collapse control here. */}
-        <span data-slot="collapse" aria-hidden />
       </header>
       {/* aria-live announces the selection and its telemetry (Design.md §9). */}
       <div className="object-panel__body" role="region" aria-live="polite" aria-label={`Selected object: ${object.name}`}>
@@ -88,8 +98,8 @@ export function ObjectPanel({ object, objectMeta, readouts, groups, onClose, act
         ) : (
           <p className="object-panel__pending">Computing position…</p>
         )}
-        <ObjectDetail groups={groups} />
-        {actions && <div className="object-panel__actions">{actions}</div>}
+        {!collapsed && <ObjectDetail groups={groups} />}
+        {!collapsed && actions && <div className="object-panel__actions">{actions}</div>}
       </div>
     </GlassSurface>
   );

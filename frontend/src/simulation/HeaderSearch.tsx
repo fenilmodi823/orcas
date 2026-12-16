@@ -23,7 +23,7 @@ export interface HeaderSearchProps {
   readonly objects: readonly ObjectMeta[];
 }
 
-export function HeaderSearch({ objects }: HeaderSearchProps) {
+export function HeaderSearch({ objects = [] }: HeaderSearchProps) {
   const query = useSelectionStore((s) => s.searchQuery);
   const setQuery = useSelectionStore((s) => s.setSearchQuery);
   const filters = useSelectionStore((s) => s.filters);
