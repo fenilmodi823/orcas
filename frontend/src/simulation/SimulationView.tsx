@@ -16,7 +16,7 @@ import { SPACECRAFT_CREDIT } from '../renderer/solar/spacecraft.js';
 import { PLANET_MAP_CREDIT } from '../renderer/solar/planet-maps.js';
 import { MOON_MAP_CREDIT } from '../renderer/solar/moon-maps.js';
 import { isBodyId } from '../renderer/solar/bodies.js';
-import { TimeDock, type FilterOption } from '../ui/TimeDock.js';
+import { TimeDock } from '../ui/TimeDock.js';
 import { presentMs } from '../data/site-mode.js';
 import { DataProvenance } from '../ui/DataProvenance.js';
 import { DebrisToggle } from '../ui/DebrisToggle.js';
@@ -25,11 +25,10 @@ import { ReplayControl, type ReplayHandle } from '../ui/ReplayControl.js';
 import { DensitySlider } from '../ui/DensitySlider.js';
 import { PanelErrorBoundary } from '../ui/PanelErrorBoundary.js';
 import { useViewStore } from '../state/view-store.js';
-import { useSelectionStore, type FilterClass } from '../state/selection-store.js';
+import { useSelectionStore } from '../state/selection-store.js';
 import { effectiveRate, useSimulationStore } from '../state/simulation-store.js';
 import { useSimulationClock } from './use-simulation-clock.js';
 import { StatusWindow } from './StatusWindow.js';
-import { SimulationSearch } from './SimulationSearch.js';
 import { CreditLine } from './CreditLine.js';
 import { BottomStack } from './BottomStack.js';
 import { SimulationHeader } from './SimulationHeader.js';
@@ -42,9 +41,6 @@ import { useApplyInitialView, useWriteViewUrl } from './use-view-url.js';
 import { toReplayHandle } from './replay-handle.js';
 import { usePendingView, type PendingView } from './use-pending-view.js';
 import './SimulationView.css';
-
-const FILTER_LABELS: Record<FilterClass, string> = { leo: 'LEO', meo: 'MEO', geo: 'GEO', heo: 'HEO', debris: 'Debris' };
-const FILTER_ORDER: readonly FilterClass[] = ['leo', 'meo', 'geo', 'heo', 'debris'];
 
 /**
  * `/` — the product (M1.9). Design.md §7: at rest the scene owns the screen,
@@ -113,9 +109,6 @@ function LiveSimulation({ snapshot, origin, replay, takeInitialView, viewRequest
       <PanelErrorBoundary label="Status">
         <StatusWindow scene={scene} provenance={provenance} replay={replay} requestView={requestView} stale={isStale(origin)} />
       </PanelErrorBoundary>
-      <PanelErrorBoundary label="Search">
-        <SimulationSearch objects={scene.objects} />
-      </PanelErrorBoundary>
       {/* The bottom edge: one centred column, the legend in its own corner (UI audit B.30, Stage B.2 Fix 2). */}
       <BottomStack
         dock={
@@ -157,19 +150,9 @@ function SimulationDock({ scene, provenance, replay, takeInitialView, viewReques
   const rate = useSimulationStore((s) => effectiveRate(s));
   const togglePlaying = useSimulationStore((s) => s.togglePlaying);
   const stepRate = useSimulationStore((s) => s.stepRate);
-  const activeFilters = useViewStore((s) => s.activeFilters);
-  const toggleFilter = useViewStore((s) => s.toggleFilter);
 
   const counts = useMemo(() => countByOrbitClass(objects), [objects]);
   const range = useMemo(() => scrubRangeOf(objects), [objects]);
-  // The dock stays the clock while an object is selected; the object lives in
-  // the left panel (B.15), as in NASA Eyes.
-  const filters: FilterOption[] = FILTER_ORDER.map((orbitClass) => ({
-    orbitClass,
-    label: FILTER_LABELS[orbitClass],
-    count: counts[orbitClass],
-    active: activeFilters.has(orbitClass),
-  }));
   // The scrubber's end-stops are the union of every object's coverage
   // (brief §E.5): past them there is genuinely no data.
   const rangeStart = new Date(range?.startMs ?? currentTime.getTime());
@@ -205,7 +188,6 @@ function SimulationDock({ scene, provenance, replay, takeInitialView, viewReques
       currentTime={currentTime}
       rangeStart={rangeStart}
       rangeEnd={rangeEnd}
-      filters={filters}
       onTogglePlay={togglePlaying}
       onStepRate={stepRate}
       onSetTime={edge.jumpTo}
@@ -221,7 +203,6 @@ function SimulationDock({ scene, provenance, replay, takeInitialView, viewReques
         useSimulationStore.getState().leaveLive();
         scrubTo(time.getTime());
       }}
-      onToggleFilter={toggleFilter}
       layers={
         <>
           <DensitySlider />

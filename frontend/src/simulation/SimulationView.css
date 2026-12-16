@@ -76,11 +76,12 @@
   white-space: nowrap;
 }
 
-/* Reserved for Stage C's search (§5.8); drawn at 32 px, nothing in it yet. */
+/* Stage C header search and Filters button (§5.8). */
 .simulation__header-slot {
-  width: var(--space-8);
-  height: var(--space-8);
+  display: flex;
+  align-items: center;
   flex: none;
+  pointer-events: auto;
 }
 
 /* The bottom edge (Stage B.2 Fix 2). The dock and the credit share one
@@ -199,9 +200,9 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* Reserved for Stage C's search and empty until then: it would only squeeze the trail. */
+  /* On phones, the header slot holds the 32 px search icon that opens a full sheet. */
   .simulation__header-slot {
-    display: none;
+    display: flex;
   }
   /* The legend sits above the column, at the right inset. */
   .simulation__legend {

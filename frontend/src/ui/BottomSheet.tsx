@@ -7,6 +7,7 @@ import './BottomSheet.css';
 interface BottomSheetProps {
   readonly label: string;
   readonly chromeId: string;
+  readonly initialSnap?: SheetSnap;
   readonly children: ReactNode;
 }
 
@@ -18,8 +19,8 @@ interface BottomSheetProps {
  * peek. The drag moves the sheet by `transform` on the element, never React
  * state per pointer move.
  */
-export function BottomSheet({ label, chromeId, children }: BottomSheetProps) {
-  const [snap, setSnap] = useState<SheetSnap>('peek');
+export function BottomSheet({ label, chromeId, initialSnap = 'peek', children }: BottomSheetProps) {
+  const [snap, setSnap] = useState<SheetSnap>(initialSnap);
   const root = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; moved: boolean; ended: boolean } | null>(null);
   useChromeRect(root, chromeId, snap);

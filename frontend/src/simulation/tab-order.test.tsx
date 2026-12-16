@@ -21,7 +21,6 @@ vi.mock('./use-view-url.js', () => ({ useApplyInitialView: () => {}, useWriteVie
 vi.mock('./SimulationHeader.js', () => ({ SimulationHeader: mark('header') }));
 vi.mock('./SimulationPanels.js', () => ({ SimulationPanels: mark('panels') }));
 vi.mock('./StatusWindow.js', () => ({ StatusWindow: () => null }));
-vi.mock('./SimulationSearch.js', () => ({ SimulationSearch: () => null }));
 vi.mock('./CreditLine.js', () => ({ CreditLine: () => null }));
 vi.mock('../ui/TimeDock.js', () => ({ TimeDock: () => null }));
 vi.mock('../ui/OrbitClassLegend.js', () => ({ OrbitClassLegend: () => null }));
