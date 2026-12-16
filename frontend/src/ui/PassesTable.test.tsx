@@ -24,19 +24,20 @@ describe('PassesTable', () => {
     expect(root?.querySelectorAll('tbody tr')).toHaveLength(1);
   });
 
-  // F3: a flex <caption> becomes an anonymous cell, squeezed into the Pair column.
-  it('keeps the caption a table caption: the flex row is an element inside it', () => {
+  // I-1: Hide stays outside the horizontal scroll wrapper so it never scrolls off-screen,
+  // while a visually hidden <caption> keeps the table accessibly named.
+  it('keeps the caption bar and Hide outside the horizontal scroller, with an accessible table caption', () => {
     const { container } = render(<PassesTable run={RUN} passes={[C]} wallNowMs={T0} onWatch={vi.fn()} onHide={vi.fn()} />);
-    const row = container.querySelector('caption > .passes-table__caption');
-    expect(row?.querySelector('button')?.textContent).toBe('Hide');
-    const css = readFileSync(resolve(process.cwd(), 'src/ui/PassesTable.css'), 'utf8').replace(/\r\n/g, '\n');
-    expect(css).not.toMatch(/\.passes-table caption\s*\{[^}]*display/);
-    expect(css).toMatch(/\.passes-table__caption\s*\{[^}]*display:\s*flex/);
+    const scroll = container.querySelector('.passes-table__scroll');
+    const bar = container.querySelector('.passes-table > .passes-table__caption');
+    expect(bar?.querySelector('button')?.textContent).toBe('Hide');
+    expect(scroll?.contains(bar)).toBe(false);
+    expect(scroll?.querySelector('table > caption.passes-table__sr')?.textContent).toContain('Screened');
   });
 
-  it('scrolls a table wider than the window inside it, instead of cutting the Watch column', () => {
+  it('scrolls a table wider than the window inside .passes-table__scroll with a readable Pair column', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/ui/PassesTable.css'), 'utf8').replace(/\r\n/g, '\n');
-    expect(css).toMatch(/^\.passes-table\s*\{[^}]*overflow-x:\s*auto/m);
+    expect(css).toMatch(/^\.passes-table__scroll\s*\{[^}]*overflow-x:\s*auto/m);
     expect(css).toMatch(/\.passes-table td:first-child\s*\{[^}]*min-width:/);
   });
 });

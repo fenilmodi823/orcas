@@ -21,17 +21,17 @@ interface BottomSheetProps {
 export function BottomSheet({ label, chromeId, children }: BottomSheetProps) {
   const [snap, setSnap] = useState<SheetSnap>('peek');
   const root = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ y: number; moved: boolean } | null>(null);
+  const drag = useRef<{ y: number; moved: boolean; ended: boolean } | null>(null);
   useChromeRect(root, chromeId, snap);
 
   const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
-    drag.current = { y: e.clientY, moved: false };
+    drag.current = { y: e.clientY, moved: false, ended: false };
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
   const onPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
     const d = drag.current;
     const el = root.current;
-    if (!d || !el) return;
+    if (!d || d.ended || !el) return;
     const dy = e.clientY - d.y;
     if (Math.abs(dy) > 8) d.moved = true;
     el.style.setProperty('--drag-y', `${dy}px`);
@@ -39,9 +39,15 @@ export function BottomSheet({ label, chromeId, children }: BottomSheetProps) {
   const onPointerUp = (e: PointerEvent<HTMLButtonElement>) => {
     const d = drag.current;
     root.current?.style.removeProperty('--drag-y');
+    if (d) d.ended = true;
     if (d?.moved) setSnap((s) => snapAfterDrag(s, e.clientY - d.y));
     // Keep `moved` for the click that follows this pointerup, then forget it.
     setTimeout(() => { drag.current = null; }, 0);
+  };
+  const onCancelDrag = () => {
+    if (!drag.current || drag.current.ended) return;
+    root.current?.style.removeProperty('--drag-y');
+    drag.current = null;
   };
   const onClick = () => {
     if (drag.current?.moved) return;
@@ -64,6 +70,8 @@ export function BottomSheet({ label, chromeId, children }: BottomSheetProps) {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
+        onPointerCancel={onCancelDrag}
+        onLostPointerCapture={onCancelDrag}
         onClick={onClick}
       />
       {children}

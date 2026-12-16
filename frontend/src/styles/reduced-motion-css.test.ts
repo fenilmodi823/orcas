@@ -28,7 +28,10 @@ describe('reduced motion follows the in-app choice (data-motion on <html>)', () 
     const css = readFileSync(resolve(process.cwd(), 'src', f), 'utf8').replace(/\r\n/g, '\n');
     const selectors = mediaSelectors(css);
     expect(selectors.length).toBeGreaterThan(0);
-    for (const s of selectors) expect(s.startsWith(":root:not([data-motion='full'])")).toBe(true);
-    expect(css).toContain(":root[data-motion='reduce']");
+    for (const s of selectors) {
+      expect(s.startsWith(":root:not([data-motion='full'])")).toBe(true);
+      const paired = s.replace(":root:not([data-motion='full'])", ":root[data-motion='reduce']");
+      expect(css, `${f}: missing paired reduce selector for ${s}`).toContain(paired);
+    }
   });
 });

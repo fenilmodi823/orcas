@@ -1,26 +1,24 @@
 .passes-table {
   max-width: 100%;
-  overflow-x: auto; /* a table wider than the window scrolls inside it (Task 8, F3) */
   padding: var(--space-2) var(--space-3);
   color: var(--text-hi);
   font: var(--t-12);
 }
-.passes-table table { width: 100%; border-collapse: collapse; }
-.passes-table caption {
-  padding-bottom: var(--space-1);
-  color: var(--text-mid);
-  font: var(--t-12);
-  text-align: left;
-}
-/* The row lives inside the caption: a flex <caption> is no longer a caption, and its
-   anonymous cell lands in the Pair column (Task 8, F3). */
+/* Caption + Hide stay pinned to the visible window while only the table scrolls (review I-1). */
 .passes-table__caption {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding-inline: var(--space-1);
+  padding-bottom: var(--space-1);
+  color: var(--text-mid);
+  font: var(--t-12);
 }
+.passes-table__scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.passes-table table { width: 100%; border-collapse: collapse; }
 .passes-table th { color: var(--text-mid); font: var(--t-label); text-align: left; }
 .passes-table th,
 .passes-table td { padding: var(--space-1) var(--space-2); border-top: 1px solid var(--rule); }

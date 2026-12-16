@@ -51,4 +51,17 @@ describe('BottomSheet', () => {
     fireEvent.transitionEnd(sheet, { propertyName: 'transform' });
     expect(getChromeRect('sheet-rect')).toBe(moved);
   });
+  it('clears the drag offset and state when a touch gesture is cancelled', () => {
+    const { container } = render(<BottomSheet label="Selected object" chromeId="sheet-cancel">body</BottomSheet>);
+    const sheet = container.querySelector<HTMLElement>('.sheet')!;
+    const handle = container.querySelector<HTMLButtonElement>('.sheet__handle')!;
+    fireEvent.pointerDown(handle, { clientY: 500, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientY: 420, pointerId: 1 });
+    expect(sheet.style.getPropertyValue('--drag-y')).toBe('-80px');
+    fireEvent.pointerCancel(handle, { pointerId: 1 });
+    expect(sheet.style.getPropertyValue('--drag-y')).toBe('');
+    // A subsequent tap still toggles normally rather than being suppressed by stale drag state.
+    fireEvent.click(handle);
+    expect(sheet.getAttribute('data-snap')).toBe('full');
+  });
 });

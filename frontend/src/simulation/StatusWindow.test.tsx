@@ -46,13 +46,29 @@ describe('StatusWindow (Fix 3)', () => {
     expect(container.querySelector('.status-window > [aria-live="polite"]')).toBe(live);
     expect(live?.textContent).toBe('Close approach due');
   });
-  it('opens and closes from the chip (phones), and says so', () => {
+  it('opens and closes from the chip (phones), returning focus to the chip and intercepting Escape', () => {
     const { container } = render(<StatusWindow {...props} />);
-    const chip = container.querySelector<HTMLButtonElement>('.status-window__chip');
-    expect(chip?.getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(chip!);
+    const chip = container.querySelector<HTMLButtonElement>('.status-window__chip')!;
+    expect(chip.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(chip);
     expect(container.querySelector('.status-window')?.hasAttribute('data-open')).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Close orbit data and close approaches' }));
+    const closeBtn = screen.getByRole('button', { name: 'Close orbit data and close approaches' });
+    closeBtn.focus();
+    fireEvent.click(closeBtn);
     expect(container.querySelector('.status-window')?.hasAttribute('data-open')).toBe(false);
+    expect(document.activeElement).toBe(chip);
+
+    // Reopen and verify Escape closes the status sheet first without reaching bubble listeners underneath.
+    fireEvent.click(chip);
+    const bubbleEscape = vi.fn();
+    window.addEventListener('keydown', bubbleEscape);
+    try {
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(container.querySelector('.status-window')?.hasAttribute('data-open')).toBe(false);
+      expect(document.activeElement).toBe(chip);
+      expect(bubbleEscape).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('keydown', bubbleEscape);
+    }
   });
 });
