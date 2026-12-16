@@ -7,7 +7,7 @@ import { readCyanToken } from '../scene-colors.js';
 import { readOrbitClassColor } from '../paths/path-orbit-class-tint.js';
 
 const FRAGMENT_SHADER = /* glsl */ `
-precision mediump float;
+precision highp float;
 
 uniform float uFloorCoreRadiusPx;
 uniform float uDpr;

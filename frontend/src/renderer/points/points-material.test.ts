@@ -19,9 +19,11 @@ describe('the Tier 0 display material', () => {
   it('fades the core brightness with the shared LOD fades', () => {
     expect(POINTS_VERTEX_SHADER).toMatch(/vCoreBrightness = floored \* uFloorCoreBrightness \* fades;/);
   });
-  it('keeps the lit core at least FLOOR_CORE_RADIUS_PX device px at any zoom', () => {
+  it('keeps the lit core at least FLOOR_CORE_RADIUS_PX device px at any zoom without shader precision mismatch', () => {
     const m = createPointsMaterial();
     expect(m.fragmentShader).toContain('uniform float uDpr;');
+    expect(m.fragmentShader).not.toContain('precision mediump float;');
+    expect(m.fragmentShader).toContain('precision highp float;');
     expect(m.fragmentShader).toMatch(/max\(uFloorCoreRadiusPx, uFloorCoreRadiusPx \/ uDpr\)/);
   });
   it('never converts the pick pass, whose RGB is an entity id', () => {
