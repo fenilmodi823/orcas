@@ -30,7 +30,7 @@ describe('tablet and laptop tiers (Stage B.2)', () => {
   // F2: at 768 x 1024 the tablet trail drew past its box into the status window.
   it('clips the trail with an ellipsis on every tier, not only on phones (F2)', () => {
     const base = css.slice(0, css.indexOf('@media'));
-    expect(base).toMatch(/\.simulation__trail \.breadcrumb\s*\{[^}]*min-width:\s*0;\s*overflow:\s*hidden;\s*padding:\s*3px;\s*margin:\s*-3px/);
+    expect(base).toMatch(/\.simulation__trail \.breadcrumb\s*\{[^}]*min-width:\s*0;\s*overflow:\s*hidden;\s*padding:\s*var\(--space-1\);\s*margin:\s*calc\(-1 \* var\(--space-1\)\)/);
     expect(base).toMatch(/\.simulation__trail \.breadcrumb__list[^{]*\{[^}]*min-width:\s*0/);
     expect(base).toMatch(/\.simulation__trail \.breadcrumb__item:last-child\s*\{[^}]*min-width:\s*0/);
     expect(base).toMatch(/\.breadcrumb__item:last-child \.breadcrumb__link,\s*\.simulation__trail \.breadcrumb__item:last-child \.breadcrumb__current\s*\{[^}]*display:\s*block;\s*max-width:\s*100%;\s*overflow:\s*hidden;\s*text-overflow:\s*ellipsis;\s*white-space:\s*nowrap/);

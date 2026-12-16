@@ -43,8 +43,15 @@ describe('responsive foundation (Stage B.2)', () => {
     const re = new RegExp('@media \\(pointer: coarse\\)\\s*\\{[^{}]*' + esc(sel) + '[^{}]*\\{[^}]*' + esc(want));
     expect(read(join(src, f)), f).toMatch(re);
   });
-  it('gives the ephemeris download 24 px with a fine pointer (WCAG 2.5.8, F4)', () => {
+  it('gives the ephemeris download and sheet close 24 px with a fine pointer (WCAG 2.5.8)', () => {
     expect(read(join(src, 'ui/ExportEphemerisButton.css'))).toMatch(/^\.export-ephemeris\s*\{[^}]*min-height:\s*var\(--space-6\)/m);
+    expect(read(join(src, 'simulation/StatusWindow.css'))).toMatch(/^\.status-window__close\s*\{[^}]*min-width:\s*var\(--space-6\);\s*min-height:\s*var\(--space-6\)/m);
+    expect(read(join(src, 'landing/LandingSequence.phone.css'))).toMatch(/@media \(max-width: 47\.99rem\)\s*\{[\s\S]*?\.landing-sequence__brand\[data-settled\]::before\s*\{[^}]*inset:\s*0 -2px/);
+  });
+  it('wraps the quiet conjunction warning line so Go there never overflows the status window', () => {
+    const css = read(join(src, 'ui/ConjunctionWarning.css'));
+    expect(css).toMatch(/\.conjunction-warning__quiet\s*\{[^}]*flex-wrap:\s*wrap/);
+    expect(css).toMatch(/\.conjunction-warning__button,\s*\.conjunction-warning__icon\s*\{[^}]*flex-shrink:\s*0/);
   });
   it('keeps the 32 px close buttons at 44 px with a hit area that is always on', () => {
     for (const [f, sel] of [['ui/ObjectPanel.css', 'object-panel__close'], ['ui/TimeTransport.css', 'time-transport__icon']] as const) {

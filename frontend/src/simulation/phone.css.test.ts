@@ -2,8 +2,18 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const read = (f: string) => readFileSync(resolve(process.cwd(), 'src', f), 'utf8');
-const phone = (css: string) => css.slice(css.indexOf('@media (max-width: 47.99rem)'));
+const read = (f: string) => readFileSync(resolve(process.cwd(), 'src', f), 'utf8').replace(/\r\n/g, '\n');
+/** Extract only the `@media (max-width: 47.99rem) { ... }` block, never later media blocks. */
+function phone(css: string): string {
+  const start = css.indexOf('@media (max-width: 47.99rem)');
+  if (start < 0) return '';
+  let depth = 0;
+  for (let i = css.indexOf('{', start); i < css.length; i++) {
+    if (css[i] === '{') depth++;
+    else if (css[i] === '}' && --depth === 0) return css.slice(start, i + 1);
+  }
+  return css.slice(start);
+}
 
 describe('the phone layout (Stage B.2)', () => {
   it('keeps framer’s inline transform off the panel, so the fixed sheet is fixed to the viewport', () => {

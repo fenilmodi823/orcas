@@ -29,13 +29,13 @@ describe('PassesTable', () => {
     const { container } = render(<PassesTable run={RUN} passes={[C]} wallNowMs={T0} onWatch={vi.fn()} onHide={vi.fn()} />);
     const row = container.querySelector('caption > .passes-table__caption');
     expect(row?.querySelector('button')?.textContent).toBe('Hide');
-    const css = readFileSync(resolve(process.cwd(), 'src/ui/PassesTable.css'), 'utf8');
+    const css = readFileSync(resolve(process.cwd(), 'src/ui/PassesTable.css'), 'utf8').replace(/\r\n/g, '\n');
     expect(css).not.toMatch(/\.passes-table caption\s*\{[^}]*display/);
     expect(css).toMatch(/\.passes-table__caption\s*\{[^}]*display:\s*flex/);
   });
 
   it('scrolls a table wider than the window inside it, instead of cutting the Watch column', () => {
-    const css = readFileSync(resolve(process.cwd(), 'src/ui/PassesTable.css'), 'utf8');
+    const css = readFileSync(resolve(process.cwd(), 'src/ui/PassesTable.css'), 'utf8').replace(/\r\n/g, '\n');
     expect(css).toMatch(/^\.passes-table\s*\{[^}]*overflow-x:\s*auto/m);
   });
 });

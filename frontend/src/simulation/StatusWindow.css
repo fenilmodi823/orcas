@@ -42,6 +42,11 @@
   display: none;
 }
 
+.status-window__close {
+  min-width: var(--space-6);
+  min-height: var(--space-6);
+}
+
 .status-window__sr {
   position: absolute;
   width: 1px;

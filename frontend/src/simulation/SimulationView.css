@@ -53,13 +53,13 @@
 }
 
 /* The trail clips at the header's right edge on every tier, instead of running
-   under the status window (Task 8, F2). The 3 px padding and matching margin
-   keep the 2 px focus ring inside the clip. */
+   under the status window (Task 8, F2). The 4 px padding and matching margin
+   keep the 2 px focus ring inside the clip while staying on the 4 px scale. */
 .simulation__trail .breadcrumb {
   min-width: 0;
   overflow: hidden;
-  padding: 3px;
-  margin: -3px;
+  padding: var(--space-1);
+  margin: calc(-1 * var(--space-1));
 }
 .simulation__trail .breadcrumb__list,
 .simulation__trail .breadcrumb__item:last-child {

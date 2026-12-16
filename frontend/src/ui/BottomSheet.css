@@ -32,11 +32,11 @@
     display: block;
     position: absolute;
     top: 0;
-    left: 50%;
+    inset-inline: 0;
     z-index: 1;
     width: 44px;
     height: 44px;
-    margin-left: -22px;
+    margin-inline: auto;
     border: none;
     background: transparent;
     cursor: grab;
@@ -55,6 +55,12 @@
   .sheet__handle:focus-visible {
     outline: none;
     box-shadow: var(--focus-ring);
+  }
+}
+
+@media (max-width: 47.99rem) and (max-height: 30rem) {
+  :root {
+    --sheet-peek-h: 6rem;
   }
 }
 

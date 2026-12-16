@@ -2,6 +2,12 @@
   .landing-sequence[data-phase='done'] .landing-sequence__word {
     display: none;
   }
+  /* At 200 % zoom (fine pointer, < 48rem) the bare 21 px mark still meets WCAG 2.5.8 (24 px). */
+  .landing-sequence__brand[data-settled]::before {
+    content: '';
+    position: absolute;
+    inset: 0 -2px;
+  }
 }
 
 @media (pointer: coarse) {
