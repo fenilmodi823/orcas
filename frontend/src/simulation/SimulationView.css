@@ -239,10 +239,10 @@
 
 /* Short landscape: hide background chrome behind full-height status or search sheets. */
 @media (max-height: 30rem) {
+  .simulation:has(.header-search__sheet-wrap .sheet[data-snap='full']) .status-window,
   .simulation:has(.status-window[data-open]) .simulation__panel,
   .simulation:has(.status-window[data-open]) .simulation__bottom,
-  .simulation:has(.status-window[data-open]) .simulation__legend,
-  .simulation:has(.header-search__sheet-wrap .sheet[data-snap='full']) .status-window {
+  .simulation:has(.status-window[data-open]) .simulation__legend {
     visibility: hidden;
     pointer-events: none;
   }
