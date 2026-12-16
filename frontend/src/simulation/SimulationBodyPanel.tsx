@@ -15,6 +15,7 @@ import { formatTelemetryValue } from '../ui/telemetry-format.js';
 import { fitChars } from '../ui/readout-fit.js';
 import { ObjectDetail } from '../ui/ObjectDetail.js';
 import { useChromeRect } from '../ui/use-chrome-rect.js';
+import { useIsPhone } from '../ui/use-is-phone.js';
 import { useSelectionStore } from '../state/selection-store.js';
 import { useViewStore } from '../state/view-store.js';
 import { useSimulationClock } from './use-simulation-clock.js';
@@ -39,8 +40,10 @@ export function SimulationBodyPanel({ scene, body }: SimulationBodyPanelProps) {
   const currentTime = useSimulationClock(scene.loop);
   const ephemeris = usePlanetEphemerisState();
   const clearSelection = useSelectionStore((s) => s.clearSelection);
-  const collapsed = useViewStore((s) => s.panelCollapsed);
+  const panelCollapsed = useViewStore((s) => s.panelCollapsed);
   const toggleCollapsed = useViewStore((s) => s.togglePanelCollapsed);
+  const isPhone = useIsPhone();
+  const collapsed = panelCollapsed && !isPhone;
   useMoonSystemsVersion(); // one re-render when a moon system lands or fails
   const manifest = useHorizonsManifest(body.horizons !== undefined);
   const view = useCameraStatus((s) => s.view);

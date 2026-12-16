@@ -34,19 +34,28 @@ export function searchIndex(
 ): { results: SearchEntry[]; total: number } {
   const q = query.trim().toLowerCase();
   if (!q) return { results: [], total: 0 };
-  const scored: { e: SearchEntry; rank: number; score: number }[] = [];
+  const scored: { e: SearchEntry; rank: number; score: number; key: string }[] = [];
   for (const e of index) {
     if (e.keys.includes(q)) {
-      scored.push({ e, rank: 0, score: 0 });
+      scored.push({ e, rank: 0, score: 0, key: q });
       continue;
     }
-    if (e.keys.some((k) => k.startsWith(q))) {
-      scored.push({ e, rank: 1, score: 0 });
+    let bestPrefix: string | null = null;
+    for (const k of e.keys) {
+      if (!k.startsWith(q)) continue;
+      if (bestPrefix === null || k.length < bestPrefix.length || (k.length === bestPrefix.length && k < bestPrefix)) {
+        bestPrefix = k;
+      }
+    }
+    if (bestPrefix !== null) {
+      scored.push({ e, rank: 1, score: bestPrefix.length, key: bestPrefix });
       continue;
     }
-    const m = fuzzyMatch(query, e.name);
-    if (m.matched) scored.push({ e, rank: 2, score: -m.score });
+    const m = fuzzyMatch(q, e.name);
+    if (m.matched) scored.push({ e, rank: 2, score: -m.score, key: '' });
   }
-  scored.sort((a, b) => a.rank - b.rank || a.score - b.score || a.e.name.localeCompare(b.e.name));
+  scored.sort(
+    (a, b) => a.rank - b.rank || a.score - b.score || a.key.localeCompare(b.key) || a.e.name.localeCompare(b.e.name),
+  );
   return { results: scored.slice(0, limit).map((s) => s.e), total: scored.length };
 }

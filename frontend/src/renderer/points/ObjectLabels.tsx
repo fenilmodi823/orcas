@@ -80,8 +80,9 @@ export function ObjectLabels({ frameStateRef, objects, byNorad, ranks, camRadius
   // inside useFrame below, and the React Compiler's hooks-immutability
   // rule forbids mutating a memoised value after render.
   const candidatesRef = useRef<MutableCandidate[]>(Array.from({ length: SLOT_COUNT }, makeCandidate));
-  const filterCacheRef = useRef<{ filters: ObjectFilters | null; allow: Uint8Array }>({
+  const filterCacheRef = useRef<{ filters: ObjectFilters | null; objects: readonly ObjectMeta[] | null; allow: Uint8Array }>({
     filters: null,
+    objects: null,
     allow: new Uint8Array(SLOT_COUNT).fill(1),
   });
 
@@ -106,8 +107,8 @@ export function ObjectLabels({ frameStateRef, objects, byNorad, ranks, camRadius
     for (let k = 0; k < SELECTION_SLOT; k++) if (slotIndex.current[k] === pinnedIndex) pinFeatured = true;
     slotIndex.current[PIN_SLOT] = pinnedIndex !== -1 && !pinFeatured && pinnedIndex !== selectedIndex ? pinnedIndex : -1;
 
-    // Cache featured-slot filter pass on filters identity so useFrame never re-runs matchesFilters every frame.
-    if (filterCacheRef.current.filters !== state.filters) {
+    // Cache featured-slot filter pass on filters & objects identity so useFrame never re-runs matchesFilters every frame.
+    if (filterCacheRef.current.filters !== state.filters || filterCacheRef.current.objects !== objects) {
       const empty = isEmptyFilters(state.filters);
       const allow = filterCacheRef.current.allow;
       for (let k = 0; k < SELECTION_SLOT; k++) {
@@ -115,6 +116,7 @@ export function ObjectLabels({ frameStateRef, objects, byNorad, ranks, camRadius
         allow[k] = empty || idx === -1 || matchesFilters(objects[idx], state.filters) ? 1 : 0;
       }
       filterCacheRef.current.filters = state.filters;
+      filterCacheRef.current.objects = objects;
     }
 
     const positions = frameStateRef.current.positions;

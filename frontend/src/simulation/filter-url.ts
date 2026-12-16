@@ -15,6 +15,9 @@ function readRange(text: string | null): Range {
   if (!m) return { min: null, max: null };
   const min = m[1] === undefined ? null : Number(m[1]);
   const max = m[2] === undefined ? null : Number(m[2]);
+  if ((min !== null && !Number.isFinite(min)) || (max !== null && !Number.isFinite(max))) {
+    return { min: null, max: null };
+  }
   return min !== null && max !== null && min > max ? { min: null, max: null } : { min, max };
 }
 

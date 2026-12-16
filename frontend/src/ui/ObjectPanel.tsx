@@ -13,6 +13,7 @@ import { isEmptyFilters, matchesFilters } from '../data/object-filters.js';
 import { useSelectionStore, type SelectableObject } from '../state/selection-store.js';
 import { useViewStore } from '../state/view-store.js';
 import { useChromeRect } from './use-chrome-rect.js';
+import { useIsPhone } from './use-is-phone.js';
 import './ObjectPanel.css';
 
 const ORBIT_CLASS_VAR: Record<SelectableObject['orbitClass'], string> = {
@@ -40,8 +41,10 @@ export interface ObjectPanelProps {
 export function ObjectPanel({ object, objectMeta, readouts, groups, onClose, actions }: ObjectPanelProps) {
   const root = useRef<HTMLDivElement>(null);
   const filters = useSelectionStore((s) => s.filters);
-  const collapsed = useViewStore((s) => s.panelCollapsed);
+  const panelCollapsed = useViewStore((s) => s.panelCollapsed);
   const toggleCollapsed = useViewStore((s) => s.togglePanelCollapsed);
+  const isPhone = useIsPhone();
+  const collapsed = panelCollapsed && !isPhone;
   const hiddenByFilters = !isEmptyFilters(filters) && (
     objectMeta
       ? !matchesFilters(objectMeta, filters)

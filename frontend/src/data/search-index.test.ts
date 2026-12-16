@@ -2,14 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { buildSearchIndex, searchIndex } from './search-index.js';
 
 const iss = { norad: '25544', name: 'ISS (ZARYA)', objectId: '1998-067A' } as never;
+const duplex = { norad: '66906', name: 'DUPLEX', objectId: '1998-067XS' } as never;
 const hst = { norad: '20580', name: 'HST', objectId: '1990-037B' } as never;
 const css = { norad: '48274', name: 'CSS (TIANHE-1)', objectId: '2021-035A' } as never;
-const index = buildSearchIndex([iss, hst, css], [{ id: 'jwst', name: 'James Webb Space Telescope', detail: 'Spacecraft' }]);
+const index = buildSearchIndex([duplex, iss, hst, css], [{ id: 'jwst', name: 'James Webb Space Telescope', detail: 'Spacecraft' }]);
 const first = (q: string) => searchIndex(index, q).results[0]?.id;
 
 describe('search (Stage C, Q45)', () => {
-  it('finds the ISS by every form', () => {
-    for (const q of ['iss', 'ISS (ZARYA)', '25544', '1998-067A', '1998-067', 'Zarya', 'International Space Station']) {
+  it('finds the ISS by every form, outranking ISS deployments like 1998-067XS', () => {
+    for (const q of ['iss', 'ISS (ZARYA)', 'ISS (ZARYA) ', '25544', '1998-067A', '1998-067', 'Zarya', 'International Space Station']) {
       expect(first(q), q).toBe('25544');
     }
   });

@@ -1,5 +1,5 @@
 .filter-panel {
-  width: min(22rem, calc(100vw - 2 * var(--edge-inset)));
+  width: min(22rem, calc(100dvw - 2 * var(--edge-inset)));
   max-height: calc(100dvh - 6rem);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -98,7 +98,51 @@
 }
 
 .filter-panel__check input {
-  accent-color: var(--orca-cyan);
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--abyss);
+  cursor: pointer;
+}
+
+.filter-panel__check input[type='radio'] {
+  border-radius: 50%;
+}
+
+.filter-panel__check input::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+
+.filter-panel__check input:checked {
+  border-color: var(--orca-cyan);
+  background: var(--orca-cyan);
+}
+
+.filter-panel__check input[type='checkbox']:checked::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 5px;
+  height: 9px;
+  border: solid var(--void);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.filter-panel__check input[type='radio']:checked::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--void);
 }
 
 .filter-panel__check input:focus-visible {
@@ -159,8 +203,14 @@
 
 @media (pointer: coarse) {
   .filter-panel__clear,
-  .filter-panel__check,
   .filter-panel__inputs input {
     min-height: 44px;
+  }
+  .filter-panel__check {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .filter-panel__check input::before {
+    inset: -14px;
   }
 }

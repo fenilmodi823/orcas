@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BufferAttribute, BufferGeometry, PerspectiveCamera, type Points } from 'three';
+import { PerspectiveCamera, type Points } from 'three';
 import { ObjType, OrbitClass, type ObjectMeta } from '../../data/catalog-types.js';
 import { EMPTY_FILTERS } from '../../data/object-filters.js';
 import { useSelectionStore } from '../../state/selection-store.js';
@@ -59,14 +59,6 @@ describe('TierZeroPoints filter repack cadence (Review Focus 4)', () => {
       },
     };
     const pointsObjRef = { current: null as Points | null };
-    // Provide a fake THREE.Points-like element so the mount effect populates geometry & material.
-    const fakePoints = {
-      geometry: new BufferGeometry(),
-      material: null,
-      visible: true,
-      layers: { enable: vi.fn() },
-    } as unknown as Points;
-    fakePoints.geometry.setAttribute('position', new BufferAttribute(frameStateRef.current.positions, 3));
 
     render(
       <TierZeroPoints

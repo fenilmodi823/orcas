@@ -85,4 +85,34 @@ describe('HeaderSearch (Stage C, Q45)', () => {
     render(<HeaderSearch objects={OBJECTS} />);
     expect(screen.getByRole('button', { name: 'Filters, 2 on' })).toBeTruthy();
   });
+
+  it('closes the Filters popover when focusing search, and handles Escape from a result row without leaking', () => {
+    render(<HeaderSearch objects={OBJECTS} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    expect(screen.getByRole('region', { name: 'Catalogue filters' })).toBeTruthy();
+
+    const input = screen.getByRole('combobox', { name: 'Search objects' });
+    fireEvent.focus(input);
+    expect(screen.queryByRole('region', { name: 'Catalogue filters' })).toBeNull();
+
+    fireEvent.change(input, { target: { value: 'Hubble' } });
+    const row = screen.getAllByRole('option')[0].querySelector('button')!;
+    row.focus();
+    let leaked = false;
+    const onWin = (e: KeyboardEvent) => { if (e.key === 'Escape') leaked = true; };
+    window.addEventListener('keydown', onWin);
+    fireEvent.keyDown(row, { key: 'Escape' });
+    window.removeEventListener('keydown', onWin);
+    expect(leaked).toBe(false);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('restores focus to the mobile trigger when closing the search sheet', () => {
+    render(<HeaderSearch objects={OBJECTS} />);
+    const trigger = screen.getByRole('button', { name: 'Search and filters' });
+    fireEvent.click(trigger);
+    expect(screen.getByRole('button', { name: 'Close search and filters' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Close search and filters' }));
+    expect(document.activeElement).toBe(trigger);
+  });
 });

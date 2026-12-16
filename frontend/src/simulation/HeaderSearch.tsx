@@ -6,10 +6,10 @@ import { countActiveFilters } from '../data/object-filters.js';
 import { BODIES, bodySubtitle, isBodyId } from '../renderer/solar/bodies.js';
 import { useSelectionStore } from '../state/selection-store.js';
 import { useViewStore } from '../state/view-store.js';
-import { BottomSheet } from '../ui/BottomSheet.js';
 import { GlassSurface } from '../ui/GlassSurface.js';
 import { FilterPanel } from './FilterPanel.js';
 import { HeaderSearchResults } from './HeaderSearchResults.js';
+import { HeaderSearchSheet } from './HeaderSearchSheet.js';
 import './HeaderSearch.css';
 
 const RESULT_LIMIT = 50;
@@ -39,6 +39,7 @@ export function HeaderSearch({ objects = [] }: HeaderSearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const sheetInputRef = useRef<HTMLInputElement>(null);
   const filterBtnRef = useRef<HTMLButtonElement>(null);
+  const mobileBtnRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
 
   const index = useMemo(
@@ -59,9 +60,15 @@ export function HeaderSearch({ objects = [] }: HeaderSearchProps) {
     [setSelected, setSelectedBody],
   );
 
+  const closeSheet = useCallback(() => {
+    setSheetOpen(false);
+    mobileBtnRef.current?.focus();
+  }, []);
+
   const focusSearch = useCallback(() => {
-    const isPhone = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 47.99rem)').matches;
-    if (isPhone) {
+    const compact = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 63.99rem)').matches;
+    setFiltersOpen(false);
+    if (compact) {
       setSheetOpen(true);
       setTimeout(() => sheetInputRef.current?.focus(), 0);
     } else {
@@ -79,10 +86,13 @@ export function HeaderSearch({ objects = [] }: HeaderSearchProps) {
     });
   }, [focusSearch]);
 
+  const showDropdown = listOpen && query.trim().length > 0;
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === '/' && !isTypingTarget(event.target)) {
         event.preventDefault();
+        event.stopPropagation();
         focusSearch();
       } else if (event.key === 'Escape') {
         if (filtersOpen) {
@@ -91,25 +101,32 @@ export function HeaderSearch({ objects = [] }: HeaderSearchProps) {
           filterBtnRef.current?.focus();
         } else if (sheetOpen) {
           event.stopPropagation();
-          setSheetOpen(false);
+          closeSheet();
+        } else if (showDropdown && event.target !== inputRef.current && containerRef.current?.contains(event.target as Node)) {
+          event.stopPropagation();
+          setListOpen(false);
+          inputRef.current?.focus();
         }
       }
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [focusSearch, filtersOpen, sheetOpen]);
+  }, [focusSearch, filtersOpen, sheetOpen, showDropdown, closeSheet]);
 
   useEffect(() => {
-    if (!listOpen && !filtersOpen) return;
+    if (!listOpen && !filtersOpen && !sheetOpen) return;
     const onPointerDown = (event: PointerEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setListOpen(false);
         if (filtersOpen) setFiltersOpen(false);
+        if (sheetOpen && typeof window !== 'undefined' && window.matchMedia?.('(min-width: 48rem)').matches) {
+          setSheetOpen(false);
+        }
       }
     };
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [listOpen, filtersOpen]);
+  }, [listOpen, filtersOpen, sheetOpen]);
 
   const onInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown') {
@@ -130,7 +147,7 @@ export function HeaderSearch({ objects = [] }: HeaderSearchProps) {
   };
 
   const filterLabel = activeFilterCount > 0 ? `Filters, ${activeFilterCount} on` : 'Filters';
-  const showDropdown = listOpen && query.trim().length > 0;
+  const activeOptionId = showDropdown && results.length > 0 ? `${listId}-opt-${safeActiveIdx}` : undefined;
 
   return (
     <div ref={containerRef} className="header-search">
@@ -143,12 +160,13 @@ export function HeaderSearch({ objects = [] }: HeaderSearchProps) {
             role="combobox"
             className="header-search__input"
             aria-label="Search objects"
-            aria-expanded={showDropdown}
-            aria-controls={listId}
+            aria-expanded={showDropdown && results.length > 0}
+            aria-controls={showDropdown && results.length > 0 ? listId : undefined}
+            aria-activedescendant={activeOptionId}
             aria-autocomplete="list"
             placeholder="Search objects"
             value={query}
-            onFocus={() => setListOpen(true)}
+            onFocus={() => { setFiltersOpen(false); setListOpen(true); }}
             onChange={(e) => {
               setQuery(e.target.value);
               setActiveIdx(0);
@@ -195,44 +213,32 @@ export function HeaderSearch({ objects = [] }: HeaderSearchProps) {
       </div>
 
       <button
+        ref={mobileBtnRef}
         type="button"
         className="header-search__mobile-btn"
         aria-label={activeFilterCount > 0 ? `Search and filters (${activeFilterCount} on)` : 'Search and filters'}
+        aria-expanded={sheetOpen}
         data-active={activeFilterCount > 0 ? '' : undefined}
-        onClick={() => { setSheetOpen(true); setTimeout(() => sheetInputRef.current?.focus(), 0); }}
+        onClick={() => { setSheetOpen((v) => !v); setTimeout(() => sheetInputRef.current?.focus(), 0); }}
       >
         <Search size={16} aria-hidden />
       </button>
 
       {sheetOpen && (
-        <div className="header-search__sheet-wrap">
-          <BottomSheet label="Search and filters" chromeId="search-sheet" initialSnap="full">
-            <GlassSurface variant="floating" elevation={3} className="header-search__sheet">
-              <div className="header-search__sheet-head">
-                <div className="header-search__box header-search__box--full">
-                  <Search className="header-search__icon" size={14} aria-hidden />
-                  <input
-                    ref={sheetInputRef}
-                    type="text"
-                    className="header-search__input header-search__input--full"
-                    aria-label="Search objects (mobile)"
-                    placeholder="Search objects"
-                    value={query}
-                    onChange={(e) => { setQuery(e.target.value); setActiveIdx(0); }}
-                    onKeyDown={onInputKeyDown}
-                  />
-                </div>
-                <button type="button" className="header-search__sheet-close" aria-label="Close search and filters" onClick={() => setSheetOpen(false)}>
-                  <X size={16} aria-hidden />
-                </button>
-              </div>
-              <div className="header-search__sheet-body">
-                <HeaderSearchResults id={`${listId}-sheet`} query={query} results={results} total={total} activeIndex={safeActiveIdx} onHover={setActiveIdx} onSelect={selectEntry} />
-                <FilterPanel objects={objects} embedded />
-              </div>
-            </GlassSurface>
-          </BottomSheet>
-        </div>
+        <HeaderSearchSheet
+          listId={listId}
+          query={query}
+          results={results}
+          total={total}
+          activeIndex={safeActiveIdx}
+          objects={objects}
+          inputRef={sheetInputRef}
+          onQueryChange={(v) => { setQuery(v); setActiveIdx(0); }}
+          onKeyDown={onInputKeyDown}
+          onHover={setActiveIdx}
+          onSelect={selectEntry}
+          onClose={closeSheet}
+        />
       )}
     </div>
   );

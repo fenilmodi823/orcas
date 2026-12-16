@@ -37,7 +37,7 @@ export function HeaderSearchResults({
       )}
       <ul id={id} className="header-search__list" role="listbox" aria-label="Search results">
         {results.map((entry, i) => (
-          <li key={entry.id} role="option" aria-selected={i === activeIndex}>
+          <li key={entry.id} id={`${id}-opt-${i}`} role="option" aria-selected={i === activeIndex}>
             <button
               type="button"
               className="header-search__row"

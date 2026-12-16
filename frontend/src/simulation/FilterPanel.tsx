@@ -115,7 +115,7 @@ export function FilterPanel({ objects, embedded = false }: FilterPanelProps) {
             <p className="filter-panel__count">
               <span className="filter-panel__num">{shownCount.toLocaleString('en-GB')}</span> of{' '}
               <span className="filter-panel__num">{objects.length.toLocaleString('en-GB')}</span> objects
-              {empty && <span className="filter-panel__empty"> — Everything is shown</span>}
+              {empty && <span className="filter-panel__empty">. Everything is shown.</span>}
             </p>
           )}
         </div>

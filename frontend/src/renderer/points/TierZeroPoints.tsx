@@ -156,7 +156,10 @@ export function TierZeroPoints({
     });
     const unsubSelection = useSelectionStore.subscribe((state, prev) => {
       const filtersChanged = state.filters !== prev.filters;
-      const selectionChangedWithFilters = state.selectedNorad !== prev.selectedNorad && (!isEmptyFilters(state.filters) || !useViewStore.getState().showDebris);
+      const view = useViewStore.getState();
+      const hasAnyFilter =
+        !isEmptyFilters(state.filters) || !view.showDebris || view.density < 100 || view.activeFilters.size > 0;
+      const selectionChangedWithFilters = state.selectedNorad !== prev.selectedNorad && hasAnyFilter;
       if (!filtersChanged && !selectionChangedWithFilters) return;
       repack();
     });
