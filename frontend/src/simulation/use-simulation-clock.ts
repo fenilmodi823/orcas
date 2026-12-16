@@ -17,16 +17,19 @@ export function useSimulationClock(
   hz = 4,
 ): Date {
   const { frameStateRef, startEpochMs } = loop;
-  const [epochMs, setEpochMs] = useState<number | null>(null);
+  const [state, setState] = useState<{ epochMs: number; generation: number } | null>(null);
 
   useEffect(() => {
     const timer = setInterval(() => {
-      const next = frameStateRef.current.epochMs;
+      const { epochMs: next, generation } = frameStateRef.current;
       // 0 means the loop has not evaluated a frame yet; keep the last value.
-      if (next) setEpochMs(next);
+      // Tracking generation ensures a paused ?t= link re-renders once positions land (R3 B.33).
+      if (next) {
+        setState((s) => (s && s.epochMs === next && s.generation === generation ? s : { epochMs: next, generation }));
+      }
     }, 1000 / hz);
     return () => clearInterval(timer);
   }, [frameStateRef, hz]);
 
-  return new Date(epochMs ?? startEpochMs);
+  return new Date(state?.epochMs ?? startEpochMs);
 }
