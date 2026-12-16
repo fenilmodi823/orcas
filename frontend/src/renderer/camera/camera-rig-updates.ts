@@ -13,6 +13,11 @@ const ROLL_HL = 0.25;
 export const FREE_ORBIT_MIN_RADIUS_KM = R_EARTH_A_KM + 120;
 export const OBJECT_MIN_RADIUS_KM = PLACEHOLDER_RADIUS_KM * 1.8;
 
+/** Minimum object-mode camera radius, km: scales up with a modelled object's real extent (Stage E). */
+export function objectMinRadiusKm(frameRadiusKm?: number): number {
+  return Math.max(OBJECT_MIN_RADIUS_KM, (frameRadiusKm ?? PLACEHOLDER_RADIUS_KM) * 1.8);
+}
+
 /** freeOrbit: pivot at Earth's centre, `rig` damps toward `targetRig`. */
 export function updateFreeOrbitRig(rig: CameraRig, targetRig: CameraRig, refUp: Vector3, dt: number): void {
   rig.pivotKm.set(0, 0, 0);
@@ -33,6 +38,7 @@ export function updateObjectRig(
   refUp: Vector3,
   targetPositionKm: Vector3 | null,
   dt: number,
+  minRadiusKm = OBJECT_MIN_RADIUS_KM,
 ): void {
   if (targetPositionKm) {
     rig.pivotKm.copy(targetPositionKm);
@@ -40,7 +46,7 @@ export function updateObjectRig(
     refUpForObjectLvlh(targetPositionKm, refUp);
   }
   dampRigAngles(rig, targetRig, dt, AZ_HL, RADIUS_HL, ROLL_HL);
-  rig.radiusKm = Math.max(OBJECT_MIN_RADIUS_KM, rig.radiusKm);
+  rig.radiusKm = Math.max(minRadiusKm, rig.radiusKm);
 }
 
 /** NASA Eyes' slow orbit after arriving at a body: 0.0100 rad/s, measured (Reference - NASA Eyes §4.5). */
@@ -111,11 +117,18 @@ export function reexpressAroundObject(
 }
 
 /** Re-express the rigs for a grab: about the satellite when `satelliteKm` is known (returns true), else free orbit (false). */
-export function reexpressOnGrab(rig: CameraRig, targetRig: CameraRig, cameraPositionKm: Vector3, satelliteKm: Vector3 | null, refUp: Vector3): boolean {
+export function reexpressOnGrab(
+  rig: CameraRig,
+  targetRig: CameraRig,
+  cameraPositionKm: Vector3,
+  satelliteKm: Vector3 | null,
+  refUp: Vector3,
+  minRadiusKm = OBJECT_MIN_RADIUS_KM,
+): boolean {
   if (!satelliteKm) {
     reexpressAsFreeOrbit(rig, targetRig, cameraPositionKm, refUp);
     return false;
   }
-  reexpressAroundObject(rig, targetRig, cameraPositionKm, satelliteKm, refUp, OBJECT_MIN_RADIUS_KM);
+  reexpressAroundObject(rig, targetRig, cameraPositionKm, satelliteKm, refUp, minRadiusKm);
   return true;
 }

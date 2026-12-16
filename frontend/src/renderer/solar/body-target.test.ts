@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { iauPoleJ2000 } from '@orcas/physics';
-import { bodyById } from './bodies.js';
+import type { ModelManifest } from '../../data/model-manifest.js';
+import { BodyCamera } from '../camera/body-camera.js';
+import { arrivalDistanceKm } from '../camera/body-flight.js';
+import { createRig } from '../camera/camera-rig.js';
+import { modelFrameRadiusKm } from '../models/model-placement.js';
+import { bodyById, bodyFrameRadiusKm } from './bodies.js';
+import { SPACECRAFT_FRAME_RADIUS_KM } from './spacecraft.js';
 import { bodyTarget, ECLIPTIC_NORTH_J2000, homeOffsetKm, HOME_DISTANCE_KM } from './body-target.js';
 
 const AT_MS = Date.UTC(2026, 9, 6, 12);
@@ -42,5 +48,48 @@ describe('bodyTarget', () => {
     const sun = bodyById('sun');
     if (!sun) throw new Error('no Sun');
     expect(bodyTarget(sun, { current: null }).sunKm(AT_MS, new Vector3())).toBeNull();
+  });
+
+  it('frames a modelled spacecraft by its real extent and keeps SPACECRAFT_FRAME_RADIUS_KM for unmodelled ones (Review Focus 4)', () => {
+    const jwst = bodyById('jwst');
+    const psyche = bodyById('psyche');
+    if (!jwst || !psyche) throw new Error('missing spacecraft');
+    const manifest: ModelManifest = {
+      version: 1,
+      models: [{
+        key: { kind: 'spacecraft', id: 'jwst' },
+        file: '/models/jwst.glb',
+        sourceUrl: 'https://science.nasa.gov/3d-resources/james-webb-space-telescope-b/',
+        licence: 'NASA',
+        credit: 'NASA',
+        logo: 'none found',
+        realSizeM: 21.197,
+        realSizeCitation: 'https://science.nasa.gov/mission/webb/fact-sheet/',
+        nativeLongestM: 21,
+        poseAxis: [0, -1, 0],
+        trianglesBefore: 1000,
+        trianglesAfter: 1000,
+        drawCalls: 1,
+        bytesBefore: 1000,
+        bytesAfter: 1000,
+      }],
+    };
+    const expectedRadius = modelFrameRadiusKm({ realSizeM: 21.197 });
+    expect(bodyFrameRadiusKm(jwst, manifest)).toBeCloseTo(expectedRadius, 12);
+    expect(bodyFrameRadiusKm(psyche, manifest)).toBe(SPACECRAFT_FRAME_RADIUS_KM);
+
+    // Review Focus 4: flight from 1.5e8 km to JWST ends at JWST's real frame distance
+    const rig = createRig();
+    const targetRig = createRig();
+    rig.radiusKm = 1.5e8;
+    targetRig.radiusKm = 1.5e8;
+    const base = bodyTarget(jwst, { current: null }, manifest);
+    const jwstPos = new Vector3(1.5e6, 0, 0);
+    const cam = new BodyCamera();
+    cam.begin(
+      { ...base, positionKm: (_t, out) => out.copy(jwstPos) },
+      { rig, targetRig, refUp: new Vector3(0, 0, 1), epochMs: AT_MS, reducedMotion: true },
+    );
+    expect(rig.radiusKm).toBeCloseTo(arrivalDistanceKm(expectedRadius, rig.fovDeg), 9);
   });
 });

@@ -5,11 +5,14 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { hasPosition, type FrameState } from '../../simulation/frame-state.js';
 import { useSelectionStore } from '../../state/selection-store.js';
 import { usePlanetEphemeris } from '../../data/use-planet-ephemeris.js';
+import { getModelManifest, loadModelManifest } from '../../data/use-model-manifest.js';
 import { bodyById } from '../solar/bodies.js';
 import { bodyTarget } from '../solar/body-target.js';
 import { createCameraSystem, type CameraSystem } from './camera-system.js';
+import { objectFlyOpts } from './object-fly-opts.js';
+import type { FlyOpts } from './flight.js';
 import { dragToManualInput, wheelToManualInput } from './manual-input.js';
-import { useCameraTunables, WATCH_FRAMING_KM } from './camera-tunables.js';
+import { useCameraTunables } from './camera-tunables.js';
 import { useCameraStatus } from './camera-status.js';
 import { subscribeCameraViews } from './camera-views.js';
 import { useReducedMotion } from '../../state/use-reduced-motion.js';
@@ -50,7 +53,7 @@ export function useCameraController({
   const pendingTargetRef = useRef(-1);
   // The same for a body (S5a): a planet has no position until the DE421 bake loads.
   const pendingBodyRef = useRef<string | null>(null);
-  const flyOptsRef = useRef<(index: number) => { radiusKm: number } | undefined>(() => undefined);
+  const flyOptsRef = useRef<(index: number) => FlyOpts | undefined>(() => undefined);
   const followBodyRef = useRef<((id: string) => void) | null>(null);
   const ephemerisRef = usePlanetEphemeris();
   // dev-panel tunables read via a ref so the mount-effect listeners always
@@ -74,12 +77,8 @@ export function useCameraController({
     // event (which could fire before R3F's first useFrame tick) reaches flyTo.
     sys.update(0, frameStateRef.current);
 
-    // Watch stands back so the counterpart is in frame; a normal selection frames the object.
-    // One place for both the immediate and the pending (no position yet) flight.
-    const flyOptsFor = (index: number) => {
-      const pair = useSelectionStore.getState().watchPair;
-      return pair && byNorad[pair.follow] === index ? { radiusKm: WATCH_FRAMING_KM } : undefined;
-    };
+    void loadModelManifest();
+    const flyOptsFor = (index: number) => objectFlyOpts(index, byNorad);
     flyOptsRef.current = flyOptsFor;
 
     // selection → camera. Vanilla subscribe, outside React's render cycle.
@@ -104,7 +103,7 @@ export function useCameraController({
       pendingBodyRef.current = null;
       const body = bodyById(id);
       if (!body) return;
-      const target = bodyTarget(body, ephemerisRef);
+      const target = bodyTarget(body, ephemerisRef, getModelManifest());
       const epochMs = frameStateRef.current.epochMs;
       if (epochMs <= 0 || !target.positionKm(epochMs, new Vector3())) {
         pendingBodyRef.current = id;
