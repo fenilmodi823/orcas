@@ -1,0 +1,533 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "27424"
+      },
+      "file": "/models/aqua.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/aqua-c/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney)",
+      "credit": "NASA/Christopher R. Meaney",
+      "logo": "none found",
+      "realSizeM": 16.7,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/aqua",
+      "nativeLongestM": 17.78427,
+      "poseAxis": [
+        0,
+        0,
+        -1
+      ],
+      "trianglesBefore": 114369,
+      "trianglesAfter": 106662,
+      "drawCalls": 2,
+      "bytesBefore": 1321604,
+      "bytesAfter": 975612
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "28376"
+      },
+      "file": "/models/aura.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/aura-d/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney)",
+      "credit": "NASA/Christopher R. Meaney",
+      "logo": "none found",
+      "realSizeM": 17.03,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/aura",
+      "nativeLongestM": 18.639984,
+      "poseAxis": [
+        0,
+        0,
+        -1
+      ],
+      "trianglesBefore": 118551,
+      "trianglesAfter": 112774,
+      "drawCalls": 3,
+      "bytesBefore": 982112,
+      "bytesAfter": 978480
+    },
+    {
+      "key": {
+        "kind": "spacecraft",
+        "id": "cassini"
+      },
+      "file": "/models/cassini.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/cassini-huygens-a/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Brian E. Kumanchik)",
+      "credit": "NASA/Brian E. Kumanchik",
+      "logo": "none found",
+      "realSizeM": 17.98,
+      "realSizeCitation": "https://science.nasa.gov/mission/cassini/spacecraft/cassini-orbiter/magnetometer/",
+      "nativeLongestM": 17.982962,
+      "poseAxis": [
+        0,
+        1,
+        0
+      ],
+      "trianglesBefore": 25736,
+      "trianglesAfter": 25736,
+      "drawCalls": 11,
+      "bytesBefore": 1660492,
+      "bytesAfter": 328408
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "25867"
+      },
+      "file": "/models/chandra.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/chandra-x-ray-observatory/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Brian E. Kumanchik)",
+      "credit": "NASA/Brian E. Kumanchik",
+      "logo": "none found",
+      "realSizeM": 19.5,
+      "realSizeCitation": "https://chandra.harvard.edu/about/specs.html",
+      "nativeLongestM": 19.506997,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 30132,
+      "trianglesAfter": 30132,
+      "drawCalls": 6,
+      "bytesBefore": 998500,
+      "bytesAfter": 286580
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "33053"
+      },
+      "file": "/models/fermi.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/fermi-gamma-ray-large-area-space-telescope/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney)",
+      "credit": "NASA/Christopher R. Meaney",
+      "logo": "none found",
+      "realSizeM": 15,
+      "realSizeCitation": "https://svs.gsfc.nasa.gov/14881/",
+      "nativeLongestM": 62.307728,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 172788,
+      "trianglesAfter": 164662,
+      "drawCalls": 29,
+      "bytesBefore": 1379016,
+      "bytesAfter": 1675984
+    },
+    {
+      "key": {
+        "kind": "spacecraft",
+        "id": "galileo"
+      },
+      "file": "/models/galileo.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/galileo/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/JPL/Solar System Simulator)",
+      "credit": "NASA/JPL/Solar System Simulator",
+      "logo": "none found",
+      "realSizeM": 11,
+      "realSizeCitation": "https://science.nasa.gov/mission/galileo/",
+      "nativeLongestM": 232.128904,
+      "poseAxis": [
+        0,
+        1,
+        0
+      ],
+      "trianglesBefore": 13414,
+      "trianglesAfter": 13414,
+      "drawCalls": 4,
+      "bytesBefore": 248532,
+      "bytesAfter": 89468
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "43613"
+      },
+      "file": "/models/icesat-2.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/ice-clouds-and-land-elevation-satellite-2-icesat-2-a/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney)",
+      "credit": "NASA/Christopher R. Meaney",
+      "logo": "none found",
+      "realSizeM": 10,
+      "realSizeCitation": "https://icesat-2.gsfc.nasa.gov/sites/default/files/page_files/Fact%20Sheet_0828_2018_0.pdf",
+      "nativeLongestM": 7.561237,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 201656,
+      "trianglesAfter": 181460,
+      "drawCalls": 26,
+      "bytesBefore": 1499504,
+      "bytesAfter": 1425584
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "25544"
+      },
+      "file": "/models/iss.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/international-space-station-iss-b/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Michael D. Carbajal)",
+      "credit": "NASA/Michael D. Carbajal",
+      "logo": "none found",
+      "realSizeM": 109,
+      "realSizeCitation": "https://www.nasa.gov/international-space-station/space-station-facts-and-figures/",
+      "nativeLongestM": 45.544365,
+      "poseAxis": [
+        1,
+        0,
+        0
+      ],
+      "trianglesBefore": 174440,
+      "trianglesAfter": 130314,
+      "drawCalls": 36,
+      "bytesBefore": 476992,
+      "bytesAfter": 583288
+    },
+    {
+      "key": {
+        "kind": "spacecraft",
+        "id": "jwst"
+      },
+      "file": "/models/jwst.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/james-webb-space-telescope-b/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney)",
+      "credit": "NASA/Christopher R. Meaney",
+      "logo": "none found",
+      "realSizeM": 21.197,
+      "realSizeCitation": "https://science.nasa.gov/mission/webb/fact-sheet/",
+      "nativeLongestM": 20.996151,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 99239,
+      "trianglesAfter": 84741,
+      "drawCalls": 36,
+      "bytesBefore": 1004248,
+      "bytesAfter": 950964
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "39084"
+      },
+      "file": "/models/landsat-8.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/landsat-8/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney)",
+      "credit": "NASA/Christopher R. Meaney",
+      "logo": "none found",
+      "realSizeM": 9.8,
+      "realSizeCitation": "https://svs.gsfc.nasa.gov/11289/",
+      "nativeLongestM": 12.259474,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 85364,
+      "trianglesAfter": 81340,
+      "drawCalls": 33,
+      "bytesBefore": 780280,
+      "bytesAfter": 727980
+    },
+    {
+      "key": {
+        "kind": "spacecraft",
+        "id": "lro"
+      },
+      "file": "/models/lro.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/lunar-reconnaissance-orbiter-a/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney)",
+      "credit": "NASA/Christopher R. Meaney",
+      "logo": "none found",
+      "realSizeM": 4.27,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/lro",
+      "nativeLongestM": 33.277368,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 76349,
+      "trianglesAfter": 71296,
+      "drawCalls": 28,
+      "bytesBefore": 654500,
+      "bytesAfter": 753868
+    },
+    {
+      "key": {
+        "kind": "spacecraft",
+        "id": "maven"
+      },
+      "file": "/models/maven.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/mars-atmosphere-and-volatile-evolution-maven-b/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Brian E. Kumanchik)",
+      "credit": "NASA/Brian E. Kumanchik",
+      "logo": "none found",
+      "realSizeM": 11.43,
+      "realSizeCitation": "https://lasp.colorado.edu/maven/about/spacecraft/",
+      "nativeLongestM": 13.126106,
+      "poseAxis": [
+        0,
+        1,
+        0
+      ],
+      "trianglesBefore": 44915,
+      "trianglesAfter": 38232,
+      "drawCalls": 11,
+      "bytesBefore": 11696720,
+      "bytesAfter": 682948
+    },
+    {
+      "key": {
+        "kind": "spacecraft",
+        "id": "mro"
+      },
+      "file": "/models/mro.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/mars-reconnaissance-orbiter-mro-c/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Brian E. Kumanchik; NASA/Christian A. Lopez)",
+      "credit": "NASA/Brian E. Kumanchik; NASA/Christian A. Lopez",
+      "logo": "none found",
+      "realSizeM": 13.6,
+      "realSizeCitation": "https://mars.nasa.gov/internal_resources/819/",
+      "nativeLongestM": 13.180399,
+      "poseAxis": [
+        0,
+        1,
+        0
+      ],
+      "trianglesBefore": 14753,
+      "trianglesAfter": 14753,
+      "drawCalls": 7,
+      "bytesBefore": 1219800,
+      "bytesAfter": 222908
+    },
+    {
+      "key": {
+        "kind": "spacecraft",
+        "id": "osiris-rex"
+      },
+      "file": "/models/osiris-rex.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/origins-spectral-interpretation-resource-identification-and-security-regolith-explorer-osiris-rex/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney)",
+      "credit": "NASA/Christopher R. Meaney",
+      "logo": "none found",
+      "realSizeM": 6.2,
+      "realSizeCitation": "https://www.nasa.gov/wp-content/uploads/2016/06/osiris-rex_press_kit_0.pdf",
+      "nativeLongestM": 34.650702,
+      "poseAxis": [
+        0,
+        1,
+        0
+      ],
+      "trianglesBefore": 184407,
+      "trianglesAfter": 176238,
+      "drawCalls": 25,
+      "bytesBefore": 1281308,
+      "bytesAfter": 1103688
+    },
+    {
+      "key": {
+        "kind": "spacecraft",
+        "id": "parker-solar-probe"
+      },
+      "file": "/models/parker-solar-probe.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/parker-solar-probe/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Matthew J. Garcia)",
+      "credit": "NASA/Matthew J. Garcia",
+      "logo": "none found",
+      "realSizeM": 3,
+      "realSizeCitation": "https://parkersolarprobe.jhuapl.edu/Spacecraft/index.php",
+      "nativeLongestM": 6.611016,
+      "poseAxis": [
+        0,
+        0,
+        1
+      ],
+      "trianglesBefore": 39257,
+      "trianglesAfter": 39257,
+      "drawCalls": 15,
+      "bytesBefore": 443572,
+      "bytesAfter": 409256
+    },
+    {
+      "key": {
+        "kind": "spacecraft",
+        "id": "pioneer-10"
+      },
+      "file": "/models/pioneer-10.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/pioneer/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/JPL/Eyes on the Solar System)",
+      "credit": "NASA/JPL/Eyes on the Solar System",
+      "logo": "none found",
+      "realSizeM": 8.25,
+      "realSizeCitation": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1972-012A",
+      "nativeLongestM": 8.246823,
+      "poseAxis": [
+        0,
+        0,
+        1
+      ],
+      "trianglesBefore": 8189,
+      "trianglesAfter": 8189,
+      "drawCalls": 12,
+      "bytesBefore": 2049840,
+      "bytesAfter": 189836
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "66514"
+      },
+      "file": "/models/sentinel-6b.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/jason-continuity-of-service-sentinel-6/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Matthew J. Garcia; identical twin of Sentinel-6A)",
+      "credit": "NASA/Matthew J. Garcia",
+      "logo": "none found",
+      "realSizeM": 5.82,
+      "realSizeCitation": "https://science.nasa.gov/mission/sentinel-6b/scienceandspacecraft/",
+      "nativeLongestM": 5.132565,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 22866,
+      "trianglesAfter": 22866,
+      "drawCalls": 32,
+      "bytesBefore": 2108496,
+      "bytesAfter": 469244
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "37849"
+      },
+      "file": "/models/suomi-npp.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/suomi-national-polar-orbiting-partnership-suomi-npp/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Brian E. Kumanchik; NASA/Christian A. Lopez)",
+      "credit": "NASA/Brian E. Kumanchik; NASA/Christian A. Lopez",
+      "logo": "none found",
+      "realSizeM": 8.96,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/suomi-npp",
+      "nativeLongestM": 8.958872,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 4024,
+      "trianglesAfter": 4024,
+      "drawCalls": 6,
+      "bytesBefore": 2283576,
+      "bytesAfter": 165108
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "28485"
+      },
+      "file": "/models/swift.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/swift/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney)",
+      "credit": "NASA/Christopher R. Meaney",
+      "logo": "none found",
+      "realSizeM": 5.6,
+      "realSizeCitation": "https://science.nasa.gov/mission/swift/swift-boost-mission/cast/",
+      "nativeLongestM": 39.915409,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 38032,
+      "trianglesAfter": 38032,
+      "drawCalls": 36,
+      "bytesBefore": 211404,
+      "bytesAfter": 332828
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "43435"
+      },
+      "file": "/models/tess.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/transiting-exoplanet-survey-satellite-tess-a/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney)",
+      "credit": "NASA/Christopher R. Meaney",
+      "logo": "none found",
+      "realSizeM": 3.9,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/tess",
+      "nativeLongestM": 37.099998,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 18314,
+      "trianglesAfter": 18314,
+      "drawCalls": 14,
+      "bytesBefore": 206576,
+      "bytesAfter": 188304
+    },
+    {
+      "key": {
+        "kind": "spacecraft",
+        "id": "voyager-1"
+      },
+      "file": "/models/voyager.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/voyager-probe-b/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Michael D. Carbajal)",
+      "credit": "NASA/Michael D. Carbajal",
+      "logo": "removed",
+      "realSizeM": 16.9,
+      "realSizeCitation": "https://science.nasa.gov/mission/voyager/frequently-asked-questions/",
+      "nativeLongestM": 16.909066,
+      "poseAxis": [
+        0,
+        1,
+        0
+      ],
+      "trianglesBefore": 20390,
+      "trianglesAfter": 20390,
+      "drawCalls": 4,
+      "bytesBefore": 1720864,
+      "bytesAfter": 325076
+    },
+    {
+      "key": {
+        "kind": "spacecraft",
+        "id": "voyager-2"
+      },
+      "file": "/models/voyager.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/voyager-probe-b/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Michael D. Carbajal; identical twin per https://science.nasa.gov/mission/voyager/spacecraft/)",
+      "credit": "NASA/Michael D. Carbajal",
+      "logo": "removed",
+      "realSizeM": 16.9,
+      "realSizeCitation": "https://science.nasa.gov/mission/voyager/spacecraft/",
+      "nativeLongestM": 16.909066,
+      "poseAxis": [
+        0,
+        1,
+        0
+      ],
+      "trianglesBefore": 20390,
+      "trianglesAfter": 20390,
+      "drawCalls": 4,
+      "bytesBefore": 1720864,
+      "bytesAfter": 325076
+    }
+  ]
+}
