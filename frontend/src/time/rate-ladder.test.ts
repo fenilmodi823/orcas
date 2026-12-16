@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RATE_LADDER_S_PER_S, formatRate, stepRate } from './rate-ladder.js';
+import { RATE_LADDER_S_PER_S, formatRate, formatRateSpoken, stepRate } from './rate-ladder.js';
 
 describe('RATE_LADDER_S_PER_S (NASA Eyes on the Solar System, measured 2026-10-03)', () => {
   it('runs from real time to 3 years per second, strictly rising', () => {
@@ -52,5 +52,14 @@ describe('formatRate', () => {
   it('signs a reverse rate with a true minus sign', () => {
     expect(formatRate(-1)).toBe('−1 s/s');
     expect(formatRate(-21_600)).toBe('−6 h/s');
+  });
+});
+
+describe('formatRateSpoken (for assistive technology)', () => {
+  it('says the unit in words', () => {
+    expect(formatRateSpoken(3)).toBe('3 seconds per second');
+    expect(formatRateSpoken(3600)).toBe('1 hour per second');
+    expect(formatRateSpoken(-86_400)).toBe('minus 1 day per second');
+    expect(formatRateSpoken(1)).toBe('Real time');
   });
 });

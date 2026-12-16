@@ -78,3 +78,11 @@
   background: var(--critical);
   transform: translateX(-1px);
 }
+
+/* Touch: grab area 44 px, the negative margin keeps the dock's layout exactly as before. */
+@media (pointer: coarse) {
+  .time-scrubber__track {
+    height: 44px;
+    margin: calc((var(--space-1) - 44px) / 2) 0;
+  }
+}

@@ -49,3 +49,18 @@ export function formatRate(signedRate: number): string {
   const [unit, size] = UNITS.find(([, s]) => magnitude >= s && magnitude % s === 0) ?? ['s', 1];
   return `${signedRate < 0 ? '−' : ''}${magnitude / size} ${unit}/s`;
 }
+
+const SPOKEN: Record<string, readonly [string, string]> = {
+  s: ['second', 'seconds'], min: ['minute', 'minutes'], h: ['hour', 'hours'], d: ['day', 'days'],
+  wk: ['week', 'weeks'], mo: ['month', 'months'], yr: ['year', 'years'],
+};
+
+/** The rate for assistive technology: "3 seconds per second", "1 hour per second", "Real time". */
+export function formatRateSpoken(signedRate: number): string {
+  if (signedRate === 1) return 'Real time';
+  const magnitude = Math.abs(signedRate);
+  const [unit, size] = UNITS.find(([, s]) => magnitude >= s && magnitude % s === 0) ?? ['s', 1];
+  const n = magnitude / size;
+  const [one, many] = SPOKEN[unit] ?? ['second', 'seconds'];
+  return `${signedRate < 0 ? 'minus ' : ''}${n} ${n === 1 ? one : many} per second`;
+}

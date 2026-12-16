@@ -8,6 +8,9 @@ describe('meta lines are phrases (Stage B §4.3)', () => {
   it('does not call debris a satellite', () => {
     expect(objectMetaLine('debris', '25544')).toBe('Debris, NORAD 25544');
   });
+  it('says "Unknown type" for an object it cannot place, never Debris', () => {
+    expect(objectMetaLine('unknown', '99999')).toBe('Unknown type, NORAD 99999');
+  });
   it('keeps a six-digit id as text', () => {
     expect(objectMetaLine('geo', '100123')).toBe('GEO satellite, NORAD 100123');
   });

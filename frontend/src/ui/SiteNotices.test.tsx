@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resetSiteMode, setDataAsOf } from '../data/site-mode.js';
 import { SiteNotices } from './SiteNotices.js';
@@ -6,12 +6,6 @@ import { SiteNotices } from './SiteNotices.js';
 const AS_OF = Date.parse('2026-10-27T06:29:07Z');
 const DAY = 86_400_000;
 
-const KEY = 'orcas.desktop-notice-dismissed';
-const NOTE = 'Best experienced on a desktop browser';
-
-function stubWidth(small: boolean) {
-  vi.stubGlobal('matchMedia', (query: string) => ({ matches: small, media: query }));
-}
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -47,40 +41,8 @@ describe('SiteNotices', () => {
 });
 
 describe('DesktopNotice', () => {
-  it.each([['locally', ''], ['on the static site', 'static']])('shows on a small screen %s and dismisses', (_n, mode) => {
-    if (mode) vi.stubEnv('VITE_DATA_MODE', mode);
-    stubWidth(true);
-    render(<SiteNotices nowMs={AS_OF} />);
-    expect(screen.getByText(new RegExp(NOTE))).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
-    expect(screen.queryByText(new RegExp(NOTE))).toBeNull();
-    expect(localStorage.getItem(KEY)).toBe('1');
-  });
-
-  it('never shows once dismissed', () => {
-    stubWidth(true);
-    localStorage.setItem(KEY, '1');
-    render(<SiteNotices nowMs={AS_OF} />);
-    expect(screen.queryByText(new RegExp(NOTE))).toBeNull();
-  });
-
-  it('still shows and dismisses for the session when storage throws', () => {
-    stubWidth(true);
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
-    render(<SiteNotices nowMs={AS_OF} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
-    expect(screen.queryByText(new RegExp(NOTE))).toBeNull();
-  });
-
-  it('never shows at desktop width', () => {
-    stubWidth(false);
-    render(<SiteNotices nowMs={AS_OF} />);
-    expect(screen.queryByText(new RegExp(NOTE))).toBeNull();
+  it('has no "best on desktop" notice: phones have a layout (Stage B.2)', () => {
+    render(<SiteNotices nowMs={Date.now()} />);
+    expect(screen.queryByText(/desktop browser/)).toBeNull();
   });
 });

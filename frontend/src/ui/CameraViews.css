@@ -6,7 +6,7 @@
 }
 
 .camera-views__option {
-  height: 32px;
+  min-height: 32px;
   font: var(--t-13);
   color: var(--text-mid);
   background: transparent;
@@ -33,8 +33,16 @@
   box-shadow: var(--focus-ring);
 }
 
+/* No JS (Hallmark Floor 7): the OS setting. With JS: the app's choice, which may override it. */
 @media (prefers-reduced-motion: reduce) {
-  .camera-views__option {
+  :root:not([data-motion='full']) .camera-views__option {
     transition: none;
   }
+}
+:root[data-motion='reduce'] .camera-views__option {
+  transition: none;
+}
+
+@media (pointer: coarse) {
+  .camera-views__option { min-height: 44px; min-width: 44px; }
 }

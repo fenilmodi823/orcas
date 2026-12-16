@@ -10,6 +10,7 @@ const FRAGMENT_SHADER = /* glsl */ `
 precision mediump float;
 
 uniform float uFloorCoreRadiusPx;
+uniform float uDpr;
 
 varying float vBrightness;
 varying float vCoreBrightness;
@@ -25,9 +26,11 @@ void main() {
   float core = exp(-d * d * 4.0);
   float halo = smoothstep(1.0, 0.0, d) * 0.12;
   float alpha = clamp(core + halo, 0.0, 1.0) * vBrightness;
-  // Stage B §5.9: gl_PointCoord spans vDrawPx CSS px, so the lit core's
-  // radius in point-coord units is uFloorCoreRadiusPx / vDrawPx.
-  float lit = (1.0 - step(uFloorCoreRadiusPx / vDrawPx, length(fromCenter))) * vCoreBrightness;
+  // Stage B §5.9: gl_PointCoord spans vDrawPx CSS px. The core's radius is
+  // FLOOR_CORE_RADIUS_PX CSS px, but never under that many device px, so it
+  // survives browser zoom below 100% (dpr < 1) and is unchanged at dpr >= 1.
+  float coreCssPx = max(uFloorCoreRadiusPx, uFloorCoreRadiusPx / uDpr);
+  float lit = (1.0 - step(coreCssPx / vDrawPx, length(fromCenter))) * vCoreBrightness;
   alpha = max(alpha, lit);
   if (alpha < 0.003) discard;
   gl_FragColor = vec4(vTint, alpha);
@@ -56,7 +59,8 @@ export const MIN_POINT_PX = 3;
 export const PICK_MIN_PX = 12;
 /** Alpha a floored dot's lit core never drops below (Stage B §5.9). Measured live 2026-11-11 at
  * 2026-11-04 00:00 UTC: 0.6 lifts the lone-dot peak median to (47, 95, 153), the target; 0.8 grew the
- * opening view's saturated ring pixels by 61% (0.6: 31%); 0 (colour fix alone) gave (43, 77, 123). */
+ * opening view's saturated ring pixels by 61% (0.6: 31%); 0 (colour fix alone) gave (43, 77, 123).
+ * 0.6's +31 % ring saturation exceeds §5.9 B (<= 10 %); overridden, approved by Fenil, Questions R3 B.33 (2026-11-17). */
 export const FLOOR_CORE_BRIGHTNESS = 0.6;
 /** Radius of that lit core, CSS px: 1.5 px across always holds a pixel centre (Stage B §5.9). */
 export const FLOOR_CORE_RADIUS_PX = 0.75;

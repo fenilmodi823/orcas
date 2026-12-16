@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const css = readFileSync(resolve(process.cwd(), 'src/simulation/CreditLine.css'), 'utf8');
+const css = readFileSync(resolve(process.cwd(), 'src/simulation/CreditLine.css'), 'utf8').replace(/\r\n/g, '\n');
 const rule = (selector: string) => {
   const start = css.indexOf(`${selector} {`);
   return start < 0 ? '' : css.slice(start, css.indexOf('}', start));

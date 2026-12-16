@@ -4,7 +4,6 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  font-stretch: 88%;
 }
 
 .object-panel__header {
@@ -122,8 +121,16 @@
   border-top: 1px solid var(--rule);
 }
 
+/* No JS (Hallmark Floor 7): the OS setting. With JS: the app's choice, which may override it. */
 @media (prefers-reduced-motion: reduce) {
-  .object-panel__close {
+  :root:not([data-motion='full']) .object-panel__close {
     transition: none;
   }
+}
+:root[data-motion='reduce'] .object-panel__close {
+  transition: none;
+}
+
+@media (max-width: 47.99rem) {
+  .sheet .object-panel { height: 100%; padding-top: var(--space-8); }
 }

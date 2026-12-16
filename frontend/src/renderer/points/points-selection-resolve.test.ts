@@ -83,6 +83,16 @@ describe('resolveSelectableObject', () => {
     expect(resolved!.orbitClass).toBe('debris');
   });
 
+  it("labels an object it cannot classify 'unknown', never 'debris'", () => {
+    const objects = [fakeObject({ type: ObjType.Payload, orbitClass: OrbitClass.Unknown })];
+    const frameState = {
+      positions: new Float32Array([WGS84_EQUATORIAL_RADIUS_KM + 100, 0, 0]),
+      velocities: new Float32Array([0, 1, 0]),
+    };
+    const resolved = resolveSelectableObject('25544' as never, objects, { '25544': 0 }, frameState);
+    expect(resolved!.orbitClass).toBe('unknown');
+  });
+
   it('returns null while the object has no computed position yet', () => {
     // A FrameState slot the loop has never written is all zeros, and the
     // Earth's centre read as an altitude is -6356.8 km (seen live on a cold

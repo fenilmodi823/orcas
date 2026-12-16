@@ -32,10 +32,10 @@ export function OrbitClassLegend() {
 
   const setDismissed = useViewStore((state) => state.setOrbitClassLegendDismissed);
 
-  // Under 1100 px the legend folds to its 32 px button (Stage B §5.1): at mount and whenever the
+  // Under 1100 px (68.75rem at 16 px; rem so zoom moves it) the legend folds to its 32 px button (Stage B §5.1): at mount and whenever the
   // window narrows. A setter, so StrictMode's double mount cannot undo it. Never unfolds on widening.
   useEffect(() => {
-    const query = window.matchMedia?.('(max-width: 1099px)');
+    const query = window.matchMedia?.('(max-width: 68.75rem)');
     if (!query) return;
     if (query.matches) setDismissed(true);
     const onChange = (event: { matches: boolean }) => {

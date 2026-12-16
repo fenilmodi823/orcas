@@ -93,7 +93,7 @@ describe('LandingSequence', () => {
     expect(backdrop.hasAttribute('data-dismissed')).toBe(true);
   });
 
-  it('pings twelve decorative dots', () => {
+  it('renders twelve decorative dots', () => {
     const { container } = render(<LandingSequence />);
 
     expect(container.querySelectorAll('.landing-sequence__ping')).toHaveLength(2);

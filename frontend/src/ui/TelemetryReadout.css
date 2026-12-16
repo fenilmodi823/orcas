@@ -2,6 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .telemetry-readout__label {
@@ -10,6 +11,12 @@
 }
 
 .telemetry-readout__value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.25em;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font: var(--t-num-lead);
   font-variant-numeric: tabular-nums;
   color: var(--text-hi);
@@ -26,4 +33,19 @@
   /* --text-lo cannot clear 4.5:1 at this size on any glass tier against the
      worst-case backdrop (Design.md §9) — --text-mid can, everywhere. */
   color: var(--text-mid);
+}
+
+/* A fitted row (Stage B.2 Fix 1): each cell is a size container, and every
+   number in the row takes the size that fits the row's widest value. The
+   number never breaks; the unit wraps under it when the cell is full. */
+.readout-fit > .telemetry-readout {
+  container-type: inline-size;
+}
+
+.readout-fit .telemetry-readout__num {
+  white-space: nowrap;
+}
+
+.readout-fit .telemetry-readout__value:not(.telemetry-readout__value--text) {
+  font-size: max(12px, min(var(--num-lead-px), calc(100cqi / (var(--readout-chars, 7) * 0.6))));
 }

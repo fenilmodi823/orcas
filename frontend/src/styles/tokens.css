@@ -65,7 +65,7 @@
   --glass-shadow: 0 12px 48px rgba(0, 0, 0, 0.45); /* 5 · elevation */
 
   /* Radii — one per nesting level (Stage B §4.1) */
-  --radius-xs: 6px; /* still used by HeatmapToggle, SearchPanel (Task 3 decides) */
+  --radius-xs: 6px; /* still used by HeatmapToggle, SearchPanel */
   --radius-md: 10px; /* still used by DesignLab, CreditLine */
   --radius-control: 6px;
   --radius-cell: 10px;
@@ -84,6 +84,14 @@
   --space-12: 48px;
   --space-16: 64px;
 
+  /* Layout (Stage B.2) */
+  --edge-inset: var(--space-4);
+  --legend-w: 12rem;
+  --status-w: 26rem;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --sheet-peek-h: 12rem;
+  --sheet-full-h: 85dvh;
+
   /* Elevation */
   --elev-1: 0 2px 8px rgba(0, 0, 0, 0.35);
   --elev-2: 0 8px 32px rgba(0, 0, 0, 0.45);
@@ -101,7 +109,8 @@
   --t-17: 600 17px/24px var(--font-text);
   --t-19: 600 19px/26px var(--font-text);
   --t-22: 600 22px/28px var(--font-text);
-  --t-num-lead: 700 22px/28px var(--font-mono);
+  --num-lead-px: 22px;
+  --t-num-lead: 700 var(--num-lead-px)/28px var(--font-mono);
   --t-num: 700 15px/20px var(--font-mono);
   --t-num-sm: 500 13px/18px var(--font-mono);
   --rule: rgba(234, 240, 250, 0.14);

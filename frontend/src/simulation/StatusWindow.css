@@ -1,0 +1,131 @@
+/* The top-right instrument window (Stage B.2 Fix 3): equal top and right
+   insets, one surface, two sections divided by one hairline. */
+.status-window {
+  position: absolute;
+  top: var(--edge-inset);
+  right: var(--edge-inset);
+  width: min(var(--status-w), calc(100% - 2 * var(--edge-inset)));
+  z-index: 14;
+  pointer-events: auto;
+}
+
+.status-window__surface {
+  display: flex;
+  flex-direction: column;
+  max-height: var(--status-max-h, calc(100dvh - 2 * var(--edge-inset)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.status-window__data,
+.status-window__passes {
+  padding: var(--space-3) var(--space-4);
+}
+
+.status-window__data {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.status-window__passes {
+  border-top: 1px solid var(--rule);
+}
+
+/* A due pass: a rule in --critical beside the section, with the badge and text it already carries. */
+.status-window[data-critical] .status-window__passes {
+  box-shadow: inset 2px 0 0 var(--critical);
+}
+
+/* Phones and short screens only (Task 6). */
+.status-window__chip,
+.status-window__close {
+  display: none;
+}
+
+.status-window__close {
+  min-width: var(--space-6);
+  min-height: var(--space-6);
+}
+
+.status-window__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  .status-window__chip,
+  .status-window__close { min-height: 44px; min-width: 44px; }
+}
+
+@media (max-width: 47.99rem), (max-height: 30rem) {
+  .status-window {
+    top: var(--space-6);
+    width: auto;
+    max-width: 8rem;
+  }
+  .status-window__chip {
+    display: grid;
+    justify-items: end;
+    padding: var(--space-1) var(--space-2);
+    border: none;
+    border-radius: var(--radius-control);
+    background: var(--glass-fill);
+    color: var(--text-mid);
+    font: var(--t-12);
+    font-family: var(--font-text);
+    cursor: pointer;
+  }
+  .status-window__chip-value {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-hi);
+  }
+  .status-window[data-critical] .status-window__chip-label {
+    color: var(--critical);
+  }
+  .status-window__chip:focus-visible,
+  .status-window__close:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+  .status-window__surface {
+    display: none;
+  }
+  .status-window[data-open] .status-window__surface {
+    display: flex;
+    position: fixed;
+    inset: auto var(--space-2) var(--safe-b) var(--space-2);
+    height: var(--sheet-full-h);
+    max-height: none;
+    z-index: 16;
+  }
+  .status-window[data-open] .status-window__close {
+    display: grid;
+    place-items: center;
+    align-self: flex-end;
+    border: none;
+    background: transparent;
+    color: var(--text-mid);
+    cursor: pointer;
+  }
+}
+
+/* Short screens: the open sheet starts below the header's trail (Task 8, F1).
+   After the block above, which it overrides at the same specificity. */
+@media (max-height: 30rem) {
+  .status-window[data-open] .status-window__surface {
+    top: var(--space-16);
+    bottom: var(--safe-b);
+    height: auto;
+  }
+}
+
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .status-window {
+    --status-w: min(26rem, 44vw);
+  }
+}

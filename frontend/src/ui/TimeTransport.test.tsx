@@ -65,8 +65,28 @@ describe('TimeTransport', () => {
       onToggleExpanded: vi.fn(),
     };
     const { rerender } = render(<TimeTransport {...props} rate={1} />);
-    expect(screen.getByText('Real time')).toBeTruthy();
+    expect(screen.getAllByText('Real time')[0]).toBeTruthy();
     rerender(<TimeTransport {...props} rate={-21_600} />);
     expect(screen.getByText('−6 h/s')).toBeTruthy();
+  });
+
+  it('announces the speed in words, and hides the symbols from assistive technology', () => {
+    const { container } = render(
+      <TimeTransport
+        playing
+        rate={3}
+        currentTime={new Date('2009-02-10T16:56:00Z')}
+        expanded={false}
+        onTogglePlay={vi.fn()}
+        onStepRate={vi.fn()}
+        onSetTime={vi.fn()}
+        onJumpToNow={vi.fn()}
+        onToggleExpanded={vi.fn()}
+      />,
+    );
+    const live = container.querySelector('[aria-live="polite"]')!;
+    const spoken = Array.from(live.children).filter((c) => c.getAttribute('aria-hidden') !== 'true');
+    expect(spoken.map((c) => c.textContent)).toEqual(['3 seconds per second']);
+    expect(live.querySelector('[aria-hidden="true"]')?.textContent).toBe('3 s/s');
   });
 });

@@ -23,8 +23,8 @@ export function TelemetryReadout({ label, value, unit, precision = 2, wide = fal
     <div className={wide ? 'telemetry-readout telemetry-readout--wide' : 'telemetry-readout'}>
       <span className="telemetry-readout__label">{label}</span>
       <span className={text ? 'telemetry-readout__value telemetry-readout__value--text' : 'telemetry-readout__value'}>
-        {display}
-        {unit && <span className="telemetry-readout__unit"> {unit}</span>}
+        <span className="telemetry-readout__num">{display}</span>
+        {unit && <>{' '}<span className="telemetry-readout__unit">{unit}</span></>}
       </span>
     </div>
   );

@@ -5,16 +5,8 @@
 .simulation {
   position: relative;
   width: 100%;
-  height: 100vh;
+  height: 100dvh;
   --panel-w: 340px;
-  /* FALLBACK only, before the first measure: the collapsed stack's height. The open passes
-     table caps itself to the measured 'bottom' chrome rect (--passes-max-h), which grows with
-     the open legend. 8 px inset + 32 px credit
-     (24 px control + 2 x 4 px padding) + 8 px gap + 84 px collapsed dock (8 + 32 + 8
-     transport, 24 + 12 scrubber). The open passes table stops above it. */
-  --bottom-stack-h: calc(
-    var(--space-2) + var(--space-8) + var(--space-2) + 84px
-  );
   /* The brand mark spans 24–130.3 px (measured 2026-10-06 at 1440 × 900); the breadcrumb sits one --space-6 past it. */
   --breadcrumb-left: calc(130px + var(--space-6));
 }
@@ -24,7 +16,7 @@
   /* On the logo's line: its 28 px mark is at top --space-6, so the centre is y = 38. */
   top: var(--space-6);
   left: var(--breadcrumb-left);
-  right: var(--space-4);
+  right: calc(var(--status-w) + 2 * var(--edge-inset));
   height: 28px;
   /* The empty middle passes drags to the scene; the children opt back in. */
   pointer-events: none;
@@ -55,8 +47,33 @@
   display: flex;
   align-items: center;
   min-width: 0;
+  gap: var(--space-3);
   margin-right: auto;
   pointer-events: auto;
+}
+
+/* The trail clips at the header's right edge on every tier, instead of running
+   under the status window (Task 8, F2). The 4 px padding and matching margin
+   keep the 2 px focus ring inside the clip while staying on the 4 px scale. */
+.simulation__trail .breadcrumb {
+  min-width: 0;
+  overflow: hidden;
+  padding: var(--space-1);
+  margin: calc(-1 * var(--space-1));
+}
+.simulation__trail .breadcrumb__list,
+.simulation__trail .breadcrumb__item:last-child {
+  min-width: 0;
+}
+/* The ellipsis sits on the link or span, not the li: a focus ring is clipped only
+   by ancestors. No min-width here, so the coarse 44 px floor (Breadcrumb.css) holds. */
+.simulation__trail .breadcrumb__item:last-child .breadcrumb__link,
+.simulation__trail .breadcrumb__item:last-child .breadcrumb__current {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Reserved for Stage C's search (§5.8); drawn at 32 px, nothing in it yet. */
@@ -66,46 +83,52 @@
   flex: none;
 }
 
-.simulation__epoch {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  pointer-events: auto;
-}
-
-/* The bottom edge, one stack: the dock and the legend in a row, the credit
-   beneath them, so neither can cover it (UI audit B.30). Above the
-   scene-anchored tethers (11-12), which otherwise draw across the expanded
-   info panel; below the landing sequence (19+). */
+/* The bottom edge (Stage B.2 Fix 2). The dock and the credit share one
+   column centred on the viewport; it moves only as far as it must to clear
+   an open panel (left) or the legend (right), and shrinks only when the
+   space between them is narrower than the dock. centre-placement.ts is the
+   same rule in TS, for tests and the layout probe. Above the scene-anchored
+   tethers (11-12); below the landing sequence (19+). */
 .simulation__bottom {
   position: absolute;
-  left: var(--space-4);
-  right: var(--space-4);
-  bottom: var(--space-2);
-  display: grid;
-  gap: var(--space-2);
+  left: 0;
+  right: 0;
+  bottom: calc(var(--edge-inset) + var(--safe-b));
   z-index: 13;
   /* The gaps stay the scene's: drags pass through to the canvas. */
   pointer-events: none;
+  --reserve-l: var(--edge-inset);
+  --reserve-r: calc(var(--legend-w) + 2 * var(--edge-inset));
 }
 
-/* The dock takes what is left and shrinks first; the legend keeps its size and
-   sits beside it, so it can never be over "Now" (Stage B §5.1). */
-.simulation__bottom-row {
+.simulation[data-object-panel] .simulation__bottom {
+  --reserve-l: calc(var(--panel-w) + 2 * var(--edge-inset));
+}
+
+.simulation[data-legend-folded] .simulation__bottom {
+  --reserve-r: calc(var(--space-8) + 2 * var(--edge-inset));
+}
+
+.simulation__centre {
+  --centre-w: min(880px, calc(100% - var(--reserve-l) - var(--reserve-r)));
+  width: var(--centre-w);
+  margin-left: max(var(--reserve-l), min(calc(50% - var(--centre-w) / 2), calc(100% - var(--reserve-r) - var(--centre-w))));
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-3);
-  align-items: end;
+  gap: var(--space-2);
+  justify-items: center;
 }
 
 .simulation__dock {
-  width: min(880px, 100%);
-  justify-self: center;
+  width: 100%;
   pointer-events: auto;
 }
 
-.simulation__bottom-row .orbit-class-legend,
-.simulation__bottom-row .orbit-class-legend-reopen {
+/* Its own corner, the same distance from the right and the bottom edge. */
+.simulation__legend {
+  position: absolute;
+  right: var(--edge-inset);
+  bottom: calc(var(--edge-inset) + var(--safe-b));
+  z-index: 13;
   pointer-events: auto;
 }
 
@@ -133,42 +156,90 @@
   z-index: 13;
 }
 
-/* With the panel open, the bottom stack centres in the scene that is left,
-   as NASA Eyes re-centres its time controls. Snapped, not animated:
-   animating left/width is banned (Rules.md §2). */
-.simulation[data-object-panel] .simulation__bottom {
-  left: calc(var(--panel-w) + 2 * var(--space-4));
-}
-
-/* The close-approach warning (conjunction-alert spec §3.3): top centre, below
-   the breadcrumb and the epoch pill, re-centred beside an open object panel. */
-.simulation__warning {
-  position: absolute;
-  top: var(--warning-top, 56px);
-  right: var(--space-4);
-  width: min(560px, calc(100% - 2 * var(--space-4)));
-  display: flex;
-  justify-content: flex-end;
-}
-
-.simulation[data-object-panel] .simulation__warning {
-  width: min(560px, calc(100% - var(--panel-w) - 3 * var(--space-4)));
-}
-
-/* Phones (the desktop notice's width): the epoch's notices wrap under the
-   centred warning, which then covered Dismiss. Keep the notices on top and
-   start the warning below the first of them. */
-@media (max-width: 767px) {
+@media (max-width: 47.99rem) {
+  /* The mark alone (21px: the mark's drawn width at 28 px tall, measured 2026-11-30 (20.5 px)), after the intro (the wordmark hides, LandingSequence.phone.css). */
+  .simulation {
+    --breadcrumb-left: calc(var(--space-6) + 21px + var(--space-3));
+  }
   .simulation__header {
-    height: auto;
-    min-height: 28px;
-    flex-wrap: wrap;
-    row-gap: 0;
+    right: calc(8rem + 2 * var(--edge-inset));
   }
-  .simulation__epoch {
-    align-items: flex-start;
+  /* The panel is a sheet: no left reserve, and framer's inline x must not make
+     the fixed sheet relative to this box. */
+  .simulation__panel {
+    position: static;
+    width: auto;
+    transform: none !important;
   }
-  .simulation__warning {
-    top: var(--warning-top, calc(56px + var(--space-8)));
+  .simulation[data-object-panel] .simulation__bottom {
+    --reserve-l: var(--edge-inset);
+  }
+  .simulation__bottom,
+  .simulation[data-legend-folded] .simulation__bottom {
+    --reserve-r: var(--edge-inset);
+  }
+  /* The selection is named by the sheet on phones: the current crumb stays for
+     screen readers only. The crumb before it is the last visible one, so it
+     takes the base rules' ellipsis (a lone crumb keeps them as it is). */
+  .simulation__trail .breadcrumb__item:last-child:not(:only-child) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .simulation__trail .breadcrumb__item:nth-last-child(2) {
+    min-width: 0;
+  }
+  .simulation__trail .breadcrumb__item:nth-last-child(2) .breadcrumb__link {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Reserved for Stage C's search and empty until then: it would only squeeze the trail. */
+  .simulation__header-slot {
+    display: none;
+  }
+  /* The legend sits above the column, at the right inset. */
+  .simulation__legend {
+    bottom: calc(var(--centre-h, 0px) + 2 * var(--edge-inset) + var(--safe-b));
+  }
+  /* At peek the sheet takes the bottom; the dock and the legend ride above it. */
+  .simulation[data-object-panel] .simulation__bottom,
+  .simulation[data-object-panel] .simulation__legend {
+    transform: translateY(calc(-1 * var(--sheet-peek-h)));
+  }
+  /* A full-height sheet covers them; the glass is 0.80 translucent with a
+     blur, so hide them outright rather than let them bleed through
+     (Fenil, 2026-11-17). Not animated: they return when the sheet leaves full. */
+  .simulation:has(.sheet[data-snap='full']) .simulation__bottom,
+  .simulation:has(.sheet[data-snap='full']) .simulation__legend,
+  .simulation:has(.status-window[data-open]) .simulation__bottom,
+  .simulation:has(.status-window[data-open]) .simulation__legend,
+  .simulation:has(.status-window[data-open]) .simulation__panel {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* Tablets: the panel and the status window share the width (Stage B.2). */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .simulation {
+    --panel-w: min(340px, 44vw);
+    --status-w: min(26rem, 44vw);
+  }
+}
+
+/* Short landscape: the status window is a full sheet (StatusWindow.css), so the
+   dock, the legend and the object panel hide behind it (Task 8, F1). */
+@media (max-height: 30rem) {
+  .simulation:has(.status-window[data-open]) .simulation__panel,
+  .simulation:has(.status-window[data-open]) .simulation__bottom,
+  .simulation:has(.status-window[data-open]) .simulation__legend {
+    visibility: hidden;
+    pointer-events: none;
   }
 }

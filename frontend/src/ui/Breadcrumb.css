@@ -44,3 +44,7 @@
 .breadcrumb__current {
   color: var(--text-hi);
 }
+
+@media (pointer: coarse) {
+  .breadcrumb__link { min-height: 44px; min-width: 44px; }
+}

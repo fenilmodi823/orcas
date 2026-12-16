@@ -1,13 +1,11 @@
 .passes-table {
   max-width: 100%;
-  max-height: var(--passes-max-h, calc(100dvh - 56px - var(--bottom-stack-h)));
-  overflow-y: auto;
   padding: var(--space-2) var(--space-3);
   color: var(--text-hi);
   font: var(--t-12);
 }
-.passes-table table { width: 100%; border-collapse: collapse; }
-.passes-table caption {
+/* Caption + Hide stay pinned to the visible window while only the table scrolls (review I-1). */
+.passes-table__caption {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -15,8 +13,12 @@
   padding-bottom: var(--space-1);
   color: var(--text-mid);
   font: var(--t-12);
-  text-align: left;
 }
+.passes-table__scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.passes-table table { width: 100%; border-collapse: collapse; }
 .passes-table th { color: var(--text-mid); font: var(--t-label); text-align: left; }
 .passes-table th,
 .passes-table td { padding: var(--space-1) var(--space-2); border-top: 1px solid var(--rule); }
@@ -40,4 +42,8 @@
 }
 .passes-table__button:hover { background: var(--rule); }
 .passes-table__button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-@media (prefers-reduced-motion: reduce) { .passes-table__button { transition: none; } }
+/* No JS (Hallmark Floor 7): the OS setting. With JS: the app's choice, which may override it. */
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion='full']) .passes-table__button { transition: none; } }
+:root[data-motion='reduce'] .passes-table__button { transition: none; }
+.passes-table td { overflow-wrap: break-word; }
+.passes-table td:first-child { min-width: 10rem; }

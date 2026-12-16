@@ -207,14 +207,14 @@ export function LiveScene({ scene, canvasChildren }: { scene: LiveSceneState; ca
       <ObjectTether
         ref={selectedTetherRef}
         name={selectedMeta?.name ?? ''}
-        orbitClass={selectedMeta ? (classifyOrbitClass(selectedMeta) ?? 'debris') : 'debris'}
+        orbitClass={selectedMeta ? (classifyOrbitClass(selectedMeta) ?? 'unknown') : 'unknown'}
         altitudeKm={resolvedSelected?.altitudeKm ?? 0}
         selected
       />
       <ObjectTether
         ref={tetherRef}
         name={resolvedHovered?.name ?? ''}
-        orbitClass={resolvedHovered?.orbitClass ?? 'debris'}
+        orbitClass={resolvedHovered?.orbitClass ?? 'unknown'}
         altitudeKm={resolvedHovered?.altitudeKm ?? 0}
       />
       <SceneLabels

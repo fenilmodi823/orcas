@@ -8,11 +8,15 @@ import type { NoradId } from '../data/catalog-types.js';
  * points-filters.ts. */
 export type FilterClass = 'leo' | 'meo' | 'geo' | 'heo' | 'debris';
 
+/** What a selected object can be labelled as: a filter class, or 'unknown' when
+ * `classifyOrbitClass` cannot place it. 'unknown' is never a filter chip. */
+export type DisplayClass = FilterClass | 'unknown';
+
 export interface SelectableObject {
   id: string;
   name: string;
   noradId: string;
-  orbitClass: FilterClass;
+  orbitClass: DisplayClass;
   altitudeKm: number;
   velocityKmS: number;
   inclinationDeg: number;

@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import type { CatalogProvenance } from '../data/catalog-provenance.js';
 import type { LiveSceneState } from '../renderer/live/use-live-scene.js';
+import { BottomSheet } from '../ui/BottomSheet.js';
 import { PanelErrorBoundary } from '../ui/PanelErrorBoundary.js';
 import { useReducedMotion } from '../state/use-reduced-motion.js';
 import { SimulationObjectPanel } from './SimulationObjectPanel.js';
@@ -33,11 +34,13 @@ export function SimulationPanels({ scene, provenance }: { readonly scene: LiveSc
             transition={PANEL_SPRING}
           >
             <PanelErrorBoundary label="Object panel">
-              {meta ? (
-                <SimulationObjectPanel scene={scene} meta={meta} provenance={provenance} />
-              ) : (
-                body && <SimulationBodyPanel scene={scene} body={body} />
-              )}
+              <BottomSheet key={meta ? `object-${meta.norad}` : `body-${body?.id ?? ''}`} label="Selected object" chromeId="object-sheet">
+                {meta ? (
+                  <SimulationObjectPanel scene={scene} meta={meta} provenance={provenance} />
+                ) : (
+                  body && <SimulationBodyPanel scene={scene} body={body} />
+                )}
+              </BottomSheet>
             </PanelErrorBoundary>
           </motion.div>
         )}

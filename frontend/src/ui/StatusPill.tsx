@@ -1,4 +1,3 @@
-import { useReducedMotion } from '../state/use-reduced-motion.js';
 import { epochWords } from './epoch-words.js';
 import './StatusPill.css';
 
@@ -19,12 +18,10 @@ export interface StatusPillProps {
  */
 export function StatusPill({ epoch, stale = false, nowMs }: StatusPillProps) {
   const { label, value, age } = epochWords(epoch, nowMs, stale);
-  const reducedMotion = useReducedMotion();
   return (
     <div
       className="status-pill"
       data-stale={stale ? '' : undefined}
-      data-reduced-motion={reducedMotion ? '' : undefined}
       role="status"
       aria-label={`${label} ${value}${age ? `, ${age}` : ''}`}
     >

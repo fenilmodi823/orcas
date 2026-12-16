@@ -87,14 +87,45 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* No JS (Hallmark Floor 7): the OS setting. With JS: the app's choice, which may override it. */
 @media (prefers-reduced-motion: reduce) {
-  .time-transport__icon,
-  .time-transport__now {
+  :root:not([data-motion='full']) .time-transport__icon,
+  :root:not([data-motion='full']) .time-transport__now {
     transition: none;
   }
 
-  .time-transport__icon:active,
-  .time-transport__now:active {
+  :root:not([data-motion='full']) .time-transport__icon:active,
+  :root:not([data-motion='full']) .time-transport__now:active {
     transform: none;
+  }
+}
+:root[data-motion='reduce'] .time-transport__icon,
+:root[data-motion='reduce'] .time-transport__now {
+  transition: none;
+}
+
+:root[data-motion='reduce'] .time-transport__icon:active,
+:root[data-motion='reduce'] .time-transport__now:active {
+  transform: none;
+}
+
+.time-transport__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (pointer: coarse) {
+  .time-transport__now { min-height: 44px; min-width: 44px; }
+}
+
+/* Narrow dock (phones, or a laptop with the panel and legend open): the time
+   on its own row, the controls under it, nothing cut (Stage B.2). */
+@container (max-width: 36rem) {
+  .time-transport {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: var(--space-1);
+  }
+  .time-clock {
+    order: -1;
+    flex-basis: 100%;
+    text-align: center;
   }
 }
