@@ -37,5 +37,6 @@ describe('PassesTable', () => {
   it('scrolls a table wider than the window inside it, instead of cutting the Watch column', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/ui/PassesTable.css'), 'utf8').replace(/\r\n/g, '\n');
     expect(css).toMatch(/^\.passes-table\s*\{[^}]*overflow-x:\s*auto/m);
+    expect(css).toMatch(/\.passes-table td:first-child\s*\{[^}]*min-width:/);
   });
 });

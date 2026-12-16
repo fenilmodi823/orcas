@@ -6,7 +6,7 @@
 }
 
 .camera-views__option {
-  height: 32px;
+  min-height: 32px;
   font: var(--t-13);
   color: var(--text-mid);
   background: transparent;
@@ -41,4 +41,8 @@
 }
 :root[data-motion='reduce'] .camera-views__option {
   transition: none;
+}
+
+@media (pointer: coarse) {
+  .camera-views__option { min-height: 44px; min-width: 44px; }
 }
