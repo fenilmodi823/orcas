@@ -97,6 +97,11 @@ export function etSecondsFromUtcMs(utcMs: number): number {
   return utcMs / 1000 + TT_MINUS_UTC_S - J2000_LABEL_S;
 }
 
+/** Inverse of `etSecondsFromUtcMs`: UTC ms for an ET instant (seconds TDB past J2000). */
+export function utcMsFromEtSeconds(etS: number): number {
+  return (etS + J2000_LABEL_S - TT_MINUS_UTC_S) * 1000;
+}
+
 /** As `bodyPositionKm`, with the velocity too. Output: km and km/s, ICRF, relative to the Solar System barycentre. */
 export function bodyStateKm(
   ephemeris: PlanetEphemeris,

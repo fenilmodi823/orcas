@@ -15,6 +15,8 @@ const D = new Float64Array(2 * MAX_WINDOW);
 export type Span = readonly [startEtS: number, endEtS: number];
 
 export interface HorizonsIndex {
+  /** Underlying parsed ephemeris, for off-frame queries such as closest-approach searches (S6c2). */
+  readonly ephemeris?: HorizonsEphemeris;
   /** Every target the file carries, NAIF ids. */
   readonly targets: readonly number[];
   /**
@@ -118,6 +120,7 @@ export function createHorizonsIndex(ephemeris: HorizonsEphemeris): HorizonsIndex
   const timelines = new Map<number, Timeline>();
   for (const [target, list] of ephemeris.segments) timelines.set(target, timeline(target, list));
   return {
+    ephemeris,
     targets: [...timelines.keys()],
     stateInto(target, etS, out) {
       const t = timelines.get(target);
