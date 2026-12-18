@@ -35,10 +35,13 @@ describe('validateManifest', () => {
   ])('rejects an empty %s', (_, over) => {
     expect(validateManifest({ version: 1, models: [row(over)] }).length).toBeGreaterThan(0);
   });
-  it('rejects a breach of each budget', () => {
+  it('rejects a breach of each budget including negative or NaN counts', () => {
     expect(validateManifest({ version: 1, models: [row({ trianglesAfter: MODEL_BUDGET.triangles + 1 })] })).not.toEqual([]);
+    expect(validateManifest({ version: 1, models: [row({ trianglesAfter: -1 })] })).not.toEqual([]);
     expect(validateManifest({ version: 1, models: [row({ drawCalls: 41 })] })).not.toEqual([]);
+    expect(validateManifest({ version: 1, models: [row({ drawCalls: Number.NaN })] })).not.toEqual([]);
     expect(validateManifest({ version: 1, models: [row({ bytesAfter: 3_000_001 })] })).not.toEqual([]);
+    expect(validateManifest({ version: 1, models: [row({ bytesAfter: -10 })] })).not.toEqual([]);
     const many = Array.from({ length: 8 }, (_, i) => row({ key: { kind: 'norad', norad: String(i) }, bytesAfter: 2_600_000 }));
     expect(validateManifest({ version: 1, models: many }).join(' ')).toMatch(/total/);
   });

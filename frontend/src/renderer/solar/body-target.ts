@@ -27,6 +27,7 @@ export function bodyTarget(
   return {
     key: body.id,
     equatorialRadiusKm: bodyFrameRadiusKm(body, manifest),
+    minRadiusScale: body.kind === 'spacecraft' ? 1.8 : undefined,
     positionKm: (epochMs, out) => bodyPositionKm(body, epochMs, ephemeris.current, out),
     poleJ2000: (epochMs, out) => {
       const p = iauPoleJ2000(body.poleNaifId, new Date(epochMs));

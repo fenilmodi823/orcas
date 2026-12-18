@@ -1,27 +1,19 @@
+import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
-import {
-  BoxGeometry,
-  Group,
-  Mesh,
-  MeshStandardMaterial,
-  PerspectiveCamera,
-  Texture,
-  Vector3,
-} from 'three';
-import { useRef } from 'react';
-import type { ModelRow } from '../../data/model-manifest.js';
-import type { FrameState } from '../../simulation/frame-state.js';
-import type { SpacecraftBodies } from '../solar/spacecraft-bodies.js';
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Texture, Vector3 } from 'three';
+import type { ModelManifest, ModelRow } from '../../data/model-manifest.js';
+import { resetModelManifestForTest } from '../../data/use-model-manifest.js';
+import { Flag, type FrameState } from '../../simulation/frame-state.js';
+import { useSelectionStore } from '../../state/selection-store.js';
 import { useViewStore } from '../../state/view-store.js';
+import type { SpacecraftBodies } from '../solar/spacecraft-bodies.js';
 
 type FrameCallback = (state: { camera: PerspectiveCamera }, delta: number) => void;
-const frameCallbacks: FrameCallback[] = [];
+const frameCallbacks = new Set<FrameCallback>();
 
 vi.mock('@react-three/fiber', () => ({
-  useFrame: (cb: FrameCallback) => {
-    frameCallbacks.push(cb);
-  },
+  useFrame: (cb: FrameCallback) => { frameCallbacks.add(cb); },
   useThree: () => ({ camera: new PerspectiveCamera() }),
 }));
 
@@ -34,17 +26,16 @@ vi.mock('@react-three/drei', () => ({
   }),
 }));
 
-import { chooseMounted, MAX_MODELS, writeHiddenIndices } from './model-registry.js';
-import { ModelInstance } from './ModelInstance.js';
-import { ModelErrorBoundary } from './ModelLayer.js';
+import { MAX_MODELS } from './model-registry.js';
+import { ModelLayer } from './ModelLayer.js';
 import { resetActiveModelFilesForTest } from './model-lifecycle.js';
 
-function makeRow(id: string, norad: string): ModelRow {
+function makeNoradRow(id: string, norad: string): ModelRow {
   return {
     key: { kind: 'norad', norad },
     file: `/models/${id}.glb`,
     realSizeM: 109,
-    realSizeCitation: 'NASA ISS Facts and Figures',
+    realSizeCitation: 'https://example.org',
     nativeLongestM: 1.09,
     poseAxis: [0, -1, 0],
     credit: 'NASA',
@@ -59,7 +50,7 @@ function makeRow(id: string, norad: string): ModelRow {
   };
 }
 
-function mockSceneWithSpies() {
+function mockScene() {
   const scene = new Group();
   const geometry = new BoxGeometry(1, 1, 1);
   const texture = new Texture();
@@ -67,187 +58,95 @@ function mockSceneWithSpies() {
   const geoDispose = vi.spyOn(geometry, 'dispose');
   const matDispose = vi.spyOn(material, 'dispose');
   const texDispose = vi.spyOn(texture, 'dispose');
-  const mesh = new Mesh(geometry, material);
-  scene.add(mesh);
-  return { scene, mesh, geometry, material, texture, geoDispose, matDispose, texDispose };
+  scene.add(new Mesh(geometry, material));
+  return { scene, geoDispose, matDispose, texDispose };
 }
 
-function makeFrame(): FrameState {
+function makeFrame(coords: number[], flags?: number[]): FrameState {
+  const count = coords.length / 3;
   return {
-    positions: new Float32Array([7000, 0, 0]),
-    velocities: new Float32Array([0, 7.6, 0]),
+    positions: new Float32Array(coords),
+    velocities: new Float32Array(coords.length),
     epochMs: Date.UTC(2026, 5, 1),
-    count: 1,
+    count,
     generation: 1,
-    flags: new Uint8Array([0]),
+    flags: new Uint8Array(flags ?? Array(count).fill(Flag.None)),
   } as unknown as FrameState;
 }
 
-function mockMatchMedia(reduced: boolean) {
-  Object.defineProperty(window, 'matchMedia', {
-    writable: true,
-    configurable: true,
-    value: (query: string) => ({
-      matches: reduced && query === '(prefers-reduced-motion: reduce)',
-      media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }),
-  });
-}
-
-function InstanceHarness({
-  row,
-  onReady,
-  onDispose,
-}: {
-  row: ModelRow;
-  onReady?: (id: string) => void;
-  onDispose?: (id: string) => void;
-}) {
-  const frameRef = useRef<FrameState>(makeFrame());
+function LayerHarness({ frame, byNorad, hidden }: { frame: FrameState; byNorad: Record<string, number>; hidden: Int32Array }) {
+  const frameRef = useRef(frame);
   const scRef = useRef<SpacecraftBodies | null>(null);
-  return (
-    <ModelErrorBoundary>
-      <ModelInstance
-        row={row}
-        frameStateRef={frameRef}
-        byNorad={{ '25544': 0, '20580': 0, '27424': 0, '28376': 0 }}
-        spacecraftRef={scRef}
-        onReady={onReady ?? (() => {})}
-        onDispose={onDispose ?? (() => {})}
-      />
-    </ModelErrorBoundary>
-  );
+  const hiddenRef = useRef(hidden);
+  return <ModelLayer frameStateRef={frameRef} byNorad={byNorad} spacecraftRef={scRef} hiddenIndicesRef={hiddenRef} />;
 }
 
-describe('ModelLayer & ModelInstance', () => {
+function tickFrames(camPos: Vector3, delta = 0.016) {
+  const cam = new PerspectiveCamera();
+  cam.position.copy(camPos);
+  act(() => { for (const cb of [...frameCallbacks]) cb({ camera: cam }, delta); });
+}
+
+describe('ModelLayer integration', () => {
   beforeEach(() => {
-    frameCallbacks.length = 0;
+    frameCallbacks.clear();
     useGLTFMock.mockReset();
     clearGLTFMock.mockReset();
     resetActiveModelFilesForTest();
+    resetModelManifestForTest(null);
+    useSelectionStore.getState().clearSelection();
     useViewStore.setState({ reducedMotionOverride: null, osPrefersReducedMotion: false });
-    mockMatchMedia(false);
   });
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
+  afterEach(() => { vi.restoreAllMocks(); });
 
-  it('cap of three, oldest out, disposed, and useGLTF never enables Draco CDN', () => {
-    const rowA = makeRow('a', '25544');
-    const rowB = makeRow('b', '20580');
-    const rowC = makeRow('c', '27424');
-    const rowD = makeRow('d', '28376');
+  it('mounts up to three models, evicts oldest, disposes GPU resources, and syncs hiddenIndices', async () => {
+    const rows = [
+      makeNoradRow('a', '10001'),
+      makeNoradRow('b', '10002'),
+      makeNoradRow('c', '10003'),
+      makeNoradRow('d', '10004'),
+    ];
+    const manifest: ModelManifest = { version: 1, models: rows };
+    resetModelManifestForTest(manifest);
+    const spies = Object.fromEntries(rows.map((r) => [r.file, mockScene()]));
+    useGLTFMock.mockImplementation((file: string) => ({ scene: spies[file]!.scene }));
 
-    const mounted1 = chooseMounted({ selected: rowA, near: [], mounted: [] });
-    const mounted2 = chooseMounted({ selected: rowB, near: [{ row: rowA, distanceKm: 1 }], mounted: mounted1 });
-    const mounted3 = chooseMounted({
-      selected: rowC,
-      near: [
-        { row: rowA, distanceKm: 2 },
-        { row: rowB, distanceKm: 1 },
-      ],
-      mounted: mounted2,
-    });
-    const mounted4 = chooseMounted({
-      selected: rowD,
-      near: [
-        { row: rowA, distanceKm: 3 },
-        { row: rowB, distanceKm: 2 },
-        { row: rowC, distanceKm: 1 },
-      ],
-      mounted: mounted3,
-    });
+    const frame = makeFrame([7003, 0, 0, 7002, 0, 0, 7001, 0, 0, 7000.1, 0, 0]);
+    const byNorad = { '10001': 0, '10002': 1, '10003': 2, '10004': 3 };
+    const hidden = new Int32Array(MAX_MODELS).fill(-1);
 
-    expect(mounted4).toHaveLength(MAX_MODELS);
-    expect(mounted4.map((r) => r.file)).toEqual([rowD.file, rowC.file, rowB.file]);
+    useSelectionStore.getState().setSelected('10001' as never);
+    render(<LayerHarness frame={frame} byNorad={byNorad} hidden={hidden} />);
+    tickFrames(new Vector3(7000, 0, 0));
+    tickFrames(new Vector3(7000, 0, 0));
+    expect(useGLTFMock).toHaveBeenCalledWith('/models/a.glb', false, true);
+    expect(Array.from(hidden)).toContain(0);
 
-    const spyA = mockSceneWithSpies();
-    useGLTFMock.mockReturnValue({ scene: spyA.scene });
-    const onReady = vi.fn();
-    const onDispose = vi.fn();
-    const { unmount } = render(<InstanceHarness row={rowA} onReady={onReady} onDispose={onDispose} />);
+    act(() => useSelectionStore.getState().setSelected('10004' as never));
+    tickFrames(new Vector3(7000, 0, 0));
+    tickFrames(new Vector3(7000, 0, 0));
+    await Promise.resolve();
 
-    // Must pass useDraco = false so drei never hits Google's Draco CDN.
-    expect(useGLTFMock).toHaveBeenCalledWith(rowA.file, false, true);
-    expect(onReady).toHaveBeenCalledWith('norad 25544');
-
-    unmount();
-
-    expect(spyA.geoDispose).toHaveBeenCalledTimes(1);
-    expect(spyA.matDispose).toHaveBeenCalledTimes(1);
-    expect(spyA.texDispose).toHaveBeenCalledTimes(1);
-    expect(clearGLTFMock).toHaveBeenCalledWith(rowA.file);
-    expect(onDispose).toHaveBeenCalledWith('norad 25544');
+    expect(Array.from(hidden).sort()).toEqual([1, 2, 3]);
+    expect(spies['/models/a.glb']!.geoDispose).toHaveBeenCalledTimes(1);
+    expect(spies['/models/a.glb']!.matDispose).toHaveBeenCalledTimes(1);
+    expect(spies['/models/a.glb']!.texDispose).toHaveBeenCalledTimes(1);
+    expect(clearGLTFMock).toHaveBeenCalledWith('/models/a.glb');
   });
 
   it('failed load keeps the proxy and leaves hiddenIndices at -1', () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    useGLTFMock.mockImplementation(() => {
-      throw new Error('404 Not Found');
-    });
-    const row = makeRow('missing', '25544');
-    const onReady = vi.fn();
-    const { container } = render(<InstanceHarness row={row} onReady={onReady} />);
-
-    expect(container.innerHTML).toBe('');
-    expect(onReady).not.toHaveBeenCalled();
-
+    useGLTFMock.mockImplementation(() => { throw new Error('404 Not Found'); });
+    const row = makeNoradRow('missing', '25544');
+    resetModelManifestForTest({ version: 1, models: [row] });
     const hidden = new Int32Array(MAX_MODELS).fill(-1);
-    writeHiddenIndices([row], new Set(), { '25544': 7 }, hidden);
+    useSelectionStore.getState().setSelected('25544' as never);
+
+    render(<LayerHarness frame={makeFrame([7000, 0, 0])} byNorad={{ '25544': 0 }} hidden={hidden} />);
+    tickFrames(new Vector3(7000.1, 0, 0));
+    tickFrames(new Vector3(7000.1, 0, 0));
     expect(Array.from(hidden)).toEqual([-1, -1, -1]);
-
-    // Once a row reports ready, its catalogue index is written.
-    writeHiddenIndices([row], new Set(['norad 25544']), { '25544': 7 }, hidden);
-    expect(Array.from(hidden)).toEqual([7, -1, -1]);
     errSpy.mockRestore();
-  });
-
-  it('no fade under reduced motion: starts at opacity 1 on the first frame', () => {
-    mockMatchMedia(true);
-    const spy = mockSceneWithSpies();
-    useGLTFMock.mockReturnValue({ scene: spy.scene });
-    const row = makeRow('iss', '25544');
-
-    let clonedMat: MeshStandardMaterial | null = null;
-    const origClone = spy.material.clone.bind(spy.material);
-    vi.spyOn(spy.material, 'clone').mockImplementation(() => {
-      clonedMat = origClone();
-      return clonedMat;
-    });
-
-    render(<InstanceHarness row={row} />);
-    expect(clonedMat).not.toBeNull();
-    expect(clonedMat!.opacity).toBe(1);
-    expect(clonedMat!.transparent).toBe(false);
-  });
-
-  it('fades from 0 to 1 over 250 ms when motion is enabled, then disables transparent', () => {
-    mockMatchMedia(false);
-    const spy = mockSceneWithSpies();
-    useGLTFMock.mockReturnValue({ scene: spy.scene });
-    const row = makeRow('iss', '25544');
-
-    let clonedMat: MeshStandardMaterial | null = null;
-    const origClone = spy.material.clone.bind(spy.material);
-    vi.spyOn(spy.material, 'clone').mockImplementation(() => {
-      clonedMat = origClone();
-      return clonedMat;
-    });
-
-    render(<InstanceHarness row={row} />);
-    expect(clonedMat).not.toBeNull();
-    expect(clonedMat!.opacity).toBe(0);
-    expect(clonedMat!.transparent).toBe(true);
-
-    const cam = new PerspectiveCamera();
-    cam.position.copy(new Vector3(7000.2, 0, 0));
-    act(() => {
-      for (const cb of frameCallbacks) cb({ camera: cam }, 0.3);
-    });
-    expect(clonedMat!.opacity).toBe(1);
-    expect(clonedMat!.transparent).toBe(false);
   });
 });

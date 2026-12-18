@@ -5,7 +5,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { hasPosition, type FrameState } from '../../simulation/frame-state.js';
 import { useSelectionStore } from '../../state/selection-store.js';
 import { usePlanetEphemeris } from '../../data/use-planet-ephemeris.js';
-import { getModelManifest, loadModelManifest } from '../../data/use-model-manifest.js';
+import { getModelManifest, isModelManifestSettled, loadModelManifest } from '../../data/use-model-manifest.js';
 import { bodyById } from '../solar/bodies.js';
 import { bodyTarget } from '../solar/body-target.js';
 import { createCameraSystem, type CameraSystem } from './camera-system.js';
@@ -86,7 +86,7 @@ export function useCameraController({
       pendingTargetRef.current = -1;
       pendingBodyRef.current = null;
       const index = norad === null ? undefined : byNorad[norad];
-      if (index !== undefined && !hasPosition(frameStateRef.current, index)) {
+      if (index !== undefined && (!isModelManifestSettled() || !hasPosition(frameStateRef.current, index))) {
         pendingTargetRef.current = index;
         return;
       }
@@ -105,7 +105,7 @@ export function useCameraController({
       if (!body) return;
       const target = bodyTarget(body, ephemerisRef, getModelManifest());
       const epochMs = frameStateRef.current.epochMs;
-      if (epochMs <= 0 || !target.positionKm(epochMs, new Vector3())) {
+      if ((body.kind === 'spacecraft' && !isModelManifestSettled()) || epochMs <= 0 || !target.positionKm(epochMs, new Vector3())) {
         pendingBodyRef.current = id;
         return;
       }
@@ -231,7 +231,7 @@ export function useCameraController({
     const sys = sysRef.current;
     if (!sys) return;
     const pending = pendingTargetRef.current;
-    if (pending >= 0 && hasPosition(frameStateRef.current, pending)) {
+    if (pending >= 0 && isModelManifestSettled() && hasPosition(frameStateRef.current, pending)) {
       pendingTargetRef.current = -1;
       sys.flyTo(pending, flyOptsRef.current(pending)).catch(() => undefined);
     }

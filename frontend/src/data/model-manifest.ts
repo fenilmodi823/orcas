@@ -67,14 +67,14 @@ export function validateManifest(m: ModelManifest): string[] {
     if (!Number.isFinite(mag) || Math.abs(mag - 1) > 1e-6) {
       issues.push(`${label}: poseAxis length ${mag} is not unit`);
     }
-    if (r.trianglesAfter > MODEL_BUDGET.triangles) {
-      issues.push(`${label}: trianglesAfter ${r.trianglesAfter} > ${MODEL_BUDGET.triangles}`);
+    if (!Number.isFinite(r.trianglesAfter) || r.trianglesAfter < 0 || r.trianglesAfter > MODEL_BUDGET.triangles) {
+      issues.push(`${label}: trianglesAfter ${r.trianglesAfter} out of range 0..${MODEL_BUDGET.triangles}`);
     }
-    if (r.drawCalls > MODEL_BUDGET.drawCalls) {
-      issues.push(`${label}: drawCalls ${r.drawCalls} > ${MODEL_BUDGET.drawCalls}`);
+    if (!Number.isFinite(r.drawCalls) || r.drawCalls < 0 || r.drawCalls > MODEL_BUDGET.drawCalls) {
+      issues.push(`${label}: drawCalls ${r.drawCalls} out of range 0..${MODEL_BUDGET.drawCalls}`);
     }
-    if (r.bytesAfter > MODEL_BUDGET.bytesEach) {
-      issues.push(`${label}: bytesAfter ${r.bytesAfter} > ${MODEL_BUDGET.bytesEach}`);
+    if (!Number.isFinite(r.bytesAfter) || r.bytesAfter < 0 || r.bytesAfter > MODEL_BUDGET.bytesEach) {
+      issues.push(`${label}: bytesAfter ${r.bytesAfter} out of range 0..${MODEL_BUDGET.bytesEach}`);
     }
     totalBytes += r.bytesAfter;
   }

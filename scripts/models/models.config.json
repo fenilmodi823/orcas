@@ -38,7 +38,7 @@
     "credit": "NASA/Brian E. Kumanchik",
     "logo": "none found",
     "realSizeM": 17.98,
-    "realSizeCitation": "https://science.nasa.gov/mission/cassini/spacecraft/cassini-orbiter/magnetometer/",
+    "realSizeCitation": "https://science.nasa.gov/mission/cassini/spacecraft/cassini-orbiter/magnetometer/ (11 m MAG boom + opposite 10 m RPWS antennas; 17.98 m span in NASA/JPL 1:1 m Eyes model)",
     "poseAxis": [0, 1, 0],
     "simplifyRatio": 1
   },
@@ -211,7 +211,7 @@
     "credit": "NASA/JPL/Eyes on the Solar System",
     "logo": "none found",
     "realSizeM": 8.25,
-    "realSizeCitation": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1972-012A",
+    "realSizeCitation": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1972-012A (6.6 m MAG boom + opposite 3 m RTG trusses at 120 deg; 8.25 m span in NASA/JPL 1:1 m Eyes model)",
     "poseAxis": [0, 0, 1],
     "simplifyRatio": 1
   },
@@ -238,7 +238,7 @@
     "credit": "NASA/Brian E. Kumanchik; NASA/Christian A. Lopez",
     "logo": "none found",
     "realSizeM": 8.96,
-    "realSizeCitation": "https://www.eoportal.org/satellite-missions/suomi-npp",
+    "realSizeCitation": "https://www.eoportal.org/satellite-missions/suomi-npp (4.2 m BCP-2000 bus + ~8 m single-wing deployed solar array; 8.96 m span in NASA 1:1 m model)",
     "poseAxis": [0, -1, 0],
     "simplifyRatio": 1,
     "maxTexturePx": 1024

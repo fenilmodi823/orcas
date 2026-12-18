@@ -44,6 +44,10 @@ export function resetActiveModelFilesForTest(): void {
   activeFileCounts.clear();
 }
 
+export function activeModelFileCountForTest(file: string): number {
+  return activeFileCounts.get(file) ?? 0;
+}
+
 export function readDurationMs(name: string, fallbackMs: number): number {
   if (typeof document === 'undefined' || typeof getComputedStyle !== 'function') return fallbackMs;
   const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -155,9 +159,11 @@ function collectMaterialTextures(mat: Material, out: Set<Texture>): void {
 }
 
 /**
- * Dispose cloned materials immediately. When no other mounted instance uses the
- * same `.glb` file, dispose the source scene's geometries, materials, and
- * textures and evict the loader cache entry.
+ * Dispose cloned materials immediately. Decrements the file refcount synchronously,
+ * then defers source geometry/material/texture disposal and loader cache eviction
+ * to a microtask so React StrictMode double-mounts and direct sibling swaps
+ * (e.g. voyager-1 -> voyager-2 sharing voyager.glb) within the same commit flush
+ * re-retain the file before its shared GPU buffers are freed.
  */
 export function releasePreparedModel(prepared: PreparedModel, clearCache: (file: string) => void): void {
   for (const entry of prepared.materials) entry.material.dispose();
@@ -169,22 +175,27 @@ export function releasePreparedModel(prepared: PreparedModel, clearCache: (file:
   }
   activeFileCounts.delete(prepared.file);
 
-  const textures = new Set<Texture>();
-  const geometries = new Set<{ dispose: () => void }>();
-  const sourceMaterials = new Set<Material>();
+  const { file, source } = prepared;
+  queueMicrotask(() => {
+    if ((activeFileCounts.get(file) ?? 0) > 0) return;
 
-  prepared.source.traverse((node) => {
-    if (!(node instanceof Mesh)) return;
-    if (node.geometry) geometries.add(node.geometry);
-    const list = Array.isArray(node.material) ? node.material : node.material ? [node.material] : [];
-    for (const mat of list) {
-      sourceMaterials.add(mat);
-      collectMaterialTextures(mat, textures);
-    }
+    const textures = new Set<Texture>();
+    const geometries = new Set<{ dispose: () => void }>();
+    const sourceMaterials = new Set<Material>();
+
+    source.traverse((node) => {
+      if (!(node instanceof Mesh)) return;
+      if (node.geometry) geometries.add(node.geometry);
+      const list = Array.isArray(node.material) ? node.material : node.material ? [node.material] : [];
+      for (const mat of list) {
+        sourceMaterials.add(mat);
+        collectMaterialTextures(mat, textures);
+      }
+    });
+
+    for (const tex of textures) tex.dispose();
+    for (const mat of sourceMaterials) mat.dispose();
+    for (const geo of geometries) geo.dispose();
+    clearCache(file);
   });
-
-  for (const tex of textures) tex.dispose();
-  for (const mat of sourceMaterials) mat.dispose();
-  for (const geo of geometries) geo.dispose();
-  clearCache(prepared.file);
 }

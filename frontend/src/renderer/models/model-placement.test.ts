@@ -33,6 +33,13 @@ describe('model placement (Stage E Task 2)', () => {
     expect(axis.z).toBeCloseTo(0, 9);
   });
 
+  it('handles anti-parallel vectors without NaN', () => {
+    const q = nadirPose(new Vector3(0, 7000, 0), [0, 1, 0], new Quaternion());
+    const axis = new Vector3(0, 1, 0).applyQuaternion(q);
+    expect(Number.isFinite(axis.x) && Number.isFinite(axis.y) && Number.isFinite(axis.z)).toBe(true);
+    expect(axis.y).toBeCloseTo(-1, 6);
+  });
+
   it('camera-relative offset is small even 40,000 km out (Review Focus 3)', () => {
     const off = cameraRelative(new Vector3(42164, 0, 0), new Vector3(42164.05, 0, 0), new Vector3());
     expect(Math.abs(off.x + 0.05)).toBeLessThan(1e-9);

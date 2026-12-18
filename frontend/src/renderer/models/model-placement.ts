@@ -17,7 +17,7 @@ export function modelFrameRadiusKm(row: Pick<ModelRow, 'realSizeM'>): number {
 
 /** Earth orbiters: the pose axis points at Earth's centre (posKm is J2000). */
 export function nadirPose(posKm: Vector3, poseAxis: PoseAxis, out: Quaternion): Quaternion {
-  _from.set(poseAxis[0], poseAxis[1], poseAxis[2]);
+  _from.set(poseAxis[0], poseAxis[1], poseAxis[2]).normalize();
   refUpForObjectLvlh(posKm, _to);
   _to.multiplyScalar(-1);
   return out.setFromUnitVectors(_from, _to);
@@ -25,7 +25,7 @@ export function nadirPose(posKm: Vector3, poseAxis: PoseAxis, out: Quaternion): 
 
 /** Probes: the pose axis points from the craft to Earth (both geocentric km). */
 export function antennaToEarthPose(craftKm: Vector3, poseAxis: PoseAxis, out: Quaternion): Quaternion {
-  _from.set(poseAxis[0], poseAxis[1], poseAxis[2]);
+  _from.set(poseAxis[0], poseAxis[1], poseAxis[2]).normalize();
   if (craftKm.lengthSq() === 0) return out.identity();
   _to.copy(craftKm).negate().normalize();
   return out.setFromUnitVectors(_from, _to);

@@ -1,10 +1,10 @@
-import { Component, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Component, Suspense, useCallback, useRef, useState } from 'react';
 import type { MutableRefObject, ReactNode } from 'react';
 import { Vector3 } from 'three';
 import { useFrame } from '@react-three/fiber';
 import { modelKeyId, type ModelRow } from '../../data/model-manifest.js';
-import { loadModelManifest, useModelManifest } from '../../data/use-model-manifest.js';
-import type { FrameState } from '../../simulation/frame-state.js';
+import { useModelManifest } from '../../data/use-model-manifest.js';
+import { Flag, hasPosition, type FrameState } from '../../simulation/frame-state.js';
 import { useSelectionStore } from '../../state/selection-store.js';
 import { SPACECRAFT } from '../solar/spacecraft.js';
 import type { SpacecraftBodies } from '../solar/spacecraft-bodies.js';
@@ -44,8 +44,10 @@ export class ModelErrorBoundary extends Component<ErrorBoundaryProps, ErrorBound
 
 function sameMountedSet(a: readonly ModelRow[], b: readonly ModelRow[]): boolean {
   if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) {
-    if (modelKeyId(a[i]!.key) !== modelKeyId(b[i]!.key)) return false;
+  if (a.length === 0) return true;
+  const ids = new Set(a.map((r) => modelKeyId(r.key)));
+  for (const row of b) {
+    if (!ids.has(modelKeyId(row.key))) return false;
   }
   return true;
 }
@@ -74,10 +76,6 @@ export function ModelLayer({
   const mountedRef = useRef<readonly ModelRow[]>([]);
   const readyIdsRef = useRef<Set<string>>(new Set());
   const nearRef = useRef<NearModel[]>([]);
-
-  useEffect(() => {
-    void loadModelManifest();
-  }, []);
 
   const handleReady = useCallback((id: string) => {
     readyIdsRef.current.add(id);
@@ -111,7 +109,7 @@ export function ModelLayer({
       let hasPos = false;
       if (row.key.kind === 'norad') {
         const idx = byNorad[row.key.norad];
-        if (idx !== undefined && idx < frame.count && frame.flags[idx] === 0) {
+        if (idx !== undefined && idx < frame.count && (frame.flags[idx] & Flag.Stale) === 0 && hasPosition(frame, idx)) {
           _pos.set(frame.positions[idx * 3] ?? 0, frame.positions[idx * 3 + 1] ?? 0, frame.positions[idx * 3 + 2] ?? 0);
           hasPos = Number.isFinite(_pos.x);
         }

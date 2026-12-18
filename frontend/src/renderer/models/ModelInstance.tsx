@@ -5,7 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { sunlitFraction, sunPositionJ2000Km } from '@orcas/physics';
 import { modelKeyId, type ModelRow } from '../../data/model-manifest.js';
-import type { FrameState } from '../../simulation/frame-state.js';
+import { Flag, hasPosition, type FrameState } from '../../simulation/frame-state.js';
 import { useReducedMotion } from '../../state/use-reduced-motion.js';
 import { readColorToken } from '../scene-colors.js';
 import { TIER1_ECLIPSE_FLOOR } from '../instanced/tier1-write.js';
@@ -20,6 +20,7 @@ import {
   readDurationMs,
   releasePreparedModel,
   retainModelFile,
+  type PreparedModel,
 } from './model-lifecycle.js';
 
 const SPACECRAFT_INDEX: ReadonlyMap<string, number> = new Map(SPACECRAFT.map((s, i) => [s.id, i]));
@@ -43,7 +44,8 @@ function readObjectPositionKm(
 ): boolean {
   if (row.key.kind === 'norad') {
     const idx = byNorad[row.key.norad];
-    if (idx === undefined || idx >= frame.count || frame.flags[idx] !== 0) return false;
+    if (idx === undefined || idx >= frame.count) return false;
+    if ((frame.flags[idx] & Flag.Stale) !== 0 || !hasPosition(frame, idx)) return false;
     out.set(frame.positions[idx * 3] ?? 0, frame.positions[idx * 3 + 1] ?? 0, frame.positions[idx * 3 + 2] ?? 0);
     return Number.isFinite(out.x) && Number.isFinite(out.y) && Number.isFinite(out.z);
   }
@@ -58,8 +60,8 @@ function readObjectPositionKm(
 /**
  * Renders one loaded 3D model at its real scale, camera-relative (matching
  * tier1-write's float32 precision split), with approximate nadir / Earth-pointing
- * pose, 250 ms fade-in (disabled under reduced motion), and full GPU disposal
- * on unmount.
+ * pose, 250 ms fade-in (disabled under reduced motion), and StrictMode-safe GPU
+ * disposal on unmount.
  */
 export function ModelInstance({
   row,
@@ -74,50 +76,65 @@ export function ModelInstance({
   const reducedMotion = useReducedMotion();
   const originRef = useRef<Group>(null);
   const modelRef = useRef<Group>(null);
+  const preparedRef = useRef<PreparedModel | null>(null);
+  const reducedMotionRef = useRef(reducedMotion);
   const fadeRef = useRef(reducedMotion ? 1 : 0);
   const sunRef = useRef({ epochMs: Number.NaN, km: new Vector3() });
   const fadeMsRef = useRef(MODEL_FADE_MS);
 
   const emissiveFloor = useMemo(() => readColorToken('--text-mid', '#a6b2c6'), []);
   const scaleKm = useMemo(() => modelScaleKm(row), [row]);
-  const prepared = useMemo(
-    () => prepareModelClone(gltf.scene, row.file, scaleKm, emissiveFloor, reducedMotion),
-    [gltf.scene, row.file, scaleKm, emissiveFloor, reducedMotion],
-  );
-  const preparedRef = useRef(prepared);
 
   useEffect(() => {
-    preparedRef.current = prepared;
-    fadeRef.current = reducedMotion ? 1 : 0;
-    fadeMsRef.current = readDurationMs('--motion-label-in', MODEL_FADE_MS);
-  }, [prepared, reducedMotion]);
+    reducedMotionRef.current = reducedMotion;
+    if (reducedMotion && fadeRef.current < 1 && preparedRef.current) {
+      fadeRef.current = 1;
+      applyModelFade(preparedRef.current.materials, 1);
+    }
+  }, [reducedMotion]);
 
   useEffect(() => {
     const id = modelKeyId(row.key);
+    const startOpaque = reducedMotionRef.current;
+    const prepared = prepareModelClone(gltf.scene, row.file, scaleKm, emissiveFloor, startOpaque);
+    preparedRef.current = prepared;
+    fadeRef.current = startOpaque ? 1 : 0;
+    fadeMsRef.current = readDurationMs('--motion-label-in', MODEL_FADE_MS);
+
+    const host = modelRef.current;
+    if (host && typeof host.add === 'function') host.add(prepared.root);
+
     retainModelFile(row.file);
     onReady(id);
+
     return () => {
       onDispose(id);
+      if (host && typeof host.remove === 'function') host.remove(prepared.root);
+      if (preparedRef.current === prepared) preparedRef.current = null;
       releasePreparedModel(prepared, (file) => useGLTF.clear(file));
     };
-  }, [row, prepared, onReady, onDispose]);
+  }, [gltf.scene, row, scaleKm, emissiveFloor, onReady, onDispose]);
 
   useFrame(({ camera }, delta) => {
     const currentPrepared = preparedRef.current;
+    if (!currentPrepared) return;
+
+    const frame = frameStateRef.current;
+    const ok = readObjectPositionKm(row, frame, byNorad, spacecraftRef.current, _objKm);
+    const origin = originRef.current;
+    const model = modelRef.current;
+    if (origin && 'visible' in origin) origin.visible = ok;
+    if (!ok) return;
+
     if (fadeRef.current < 1) {
-      const next = reducedMotion ? 1 : Math.min(1, fadeRef.current + (Math.max(0, delta) * 1000) / fadeMsRef.current);
+      const next = reducedMotionRef.current
+        ? 1
+        : Math.min(1, fadeRef.current + (Math.max(0, delta) * 1000) / fadeMsRef.current);
       fadeRef.current = next;
       applyModelFade(currentPrepared.materials, next);
     }
 
-    const origin = originRef.current;
-    const model = modelRef.current;
     if (!origin?.position || !model?.position || !model.quaternion) return;
-
-    const frame = frameStateRef.current;
-    const ok = readObjectPositionKm(row, frame, byNorad, spacecraftRef.current, _objKm);
-    origin.visible = ok;
-    if (!ok) return;
 
     // Parent carries the big float64 camera position; child holds the small camera-relative offset.
     origin.position.copy(camera.position);
@@ -141,9 +158,7 @@ export function ModelInstance({
 
   return (
     <group ref={originRef} visible={false}>
-      <group ref={modelRef}>
-        <primitive object={prepared.root} />
-      </group>
+      <group ref={modelRef} />
     </group>
   );
 }

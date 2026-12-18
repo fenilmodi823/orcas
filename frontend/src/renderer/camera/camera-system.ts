@@ -41,6 +41,7 @@ class CameraSystemImpl implements CameraSystem {
   private readonly bodies = new BodyCamera();
   private targetIndex = -1;
   private objectMinRadius = OBJECT_MIN_RADIUS_KM;
+  private objectExtentKm = 0;
   private readonly preFocusDir = new Vector3(1, 0, 0);
   private preFocusRadiusKm = 42164;
   private pendingArrival: Deferred | null = null; // an un-consumed reduced-motion jump
@@ -87,6 +88,7 @@ class CameraSystemImpl implements CameraSystem {
     }
     this.bodies.cancel();
     this.targetIndex = targetIndex;
+    this.objectExtentKm = opts?.objectRadiusKm ?? 0;
     this.objectMinRadius = objectMinRadiusKm(opts?.objectRadiusKm);
     this.capturePreFocus();
     this.dispatch({ type: 'select', target: targetIndex });
@@ -98,6 +100,7 @@ class CameraSystemImpl implements CameraSystem {
     if (this._state.kind === 'object') this.dispatch({ type: 'deselect' });
     else this._state = { kind: 'exit' };
     this.targetIndex = -1;
+    this.objectExtentKm = 0;
     this.objectMinRadius = OBJECT_MIN_RADIUS_KM;
     if (!far) {
       this.bodies.cancel();
@@ -204,7 +207,8 @@ class CameraSystemImpl implements CameraSystem {
       }
     }
     writeCameraFromRig(this.camera, this.rig, this.refUp, this.prevUp);
-    this._nearFar = applyNearFar(this.camera, this.rig.radiusKm);
+    const focusedExtent = this._state.kind === 'object' ? (this.bodies.target?.equatorialRadiusKm ?? this.objectExtentKm) : 0;
+    this._nearFar = applyNearFar(this.camera, this.rig.radiusKm, focusedExtent);
     // Measured AFTER the pose is final, against the object's position NOW, not the flight's pivot.
     if (this.targetIndex >= 0) {
       targetPositionAt(this.frameRef, this.targetIndex, this.frameRef.epochMs, _tp);
