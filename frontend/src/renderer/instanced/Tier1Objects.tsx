@@ -40,6 +40,8 @@ interface Props {
    * catalogue indices. M1.7b's ground tracks (`renderer/paths/GroundTracks.tsx`)
    * read this rather than recomputing the active set a second time. */
   readonly activeMembersRef?: MutableRefObject<Uint32Array | null>;
+  /** Catalogue indices hidden by ModelLayer once a real 3D model is ready. */
+  readonly hiddenIndicesRef?: MutableRefObject<Int32Array>;
 }
 
 /**
@@ -66,6 +68,7 @@ export function Tier1Objects({
   memberCountRef,
   activeCountRef,
   activeMembersRef,
+  hiddenIndicesRef,
 }: Props): React.ReactElement {
   const { camera, size } = useThree();
   const meshRef = useRef<InstancedMesh>(null);
@@ -154,6 +157,7 @@ export function Tier1Objects({
       band,
       selectedIndex: selectedIndexRef.current,
       sunJ2000Km: sun.km,
+      hiddenIndices: hiddenIndicesRef?.current,
     });
     if (memberCountRef) memberCountRef.current = memberCount;
 

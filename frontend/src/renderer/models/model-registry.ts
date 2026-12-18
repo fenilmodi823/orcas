@@ -52,3 +52,25 @@ export function chooseMounted(args: {
   }
   return out;
 }
+
+/**
+ * Fill `out` (length MAX_MODELS) with catalogue indices of mounted `norad` models
+ * that have finished loading, padding remaining slots with -1.
+ */
+export function writeHiddenIndices(
+  mounted: readonly ModelRow[],
+  readyIds: ReadonlySet<string>,
+  byNorad: Readonly<Record<string, number>>,
+  out: Int32Array,
+): void {
+  out.fill(-1);
+  let slot = 0;
+  for (const row of mounted) {
+    if (slot >= out.length) break;
+    if (row.key.kind !== 'norad') continue;
+    if (!readyIds.has(modelKeyId(row.key))) continue;
+    const idx = byNorad[row.key.norad];
+    if (idx === undefined) continue;
+    out[slot++] = idx;
+  }
+}

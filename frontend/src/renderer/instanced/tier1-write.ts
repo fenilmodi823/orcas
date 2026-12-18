@@ -74,6 +74,9 @@ export interface Tier1WriteArgs {
   /** Geocentric Sun position at the frame's epoch, km, J2000 (the frame the
    * positions are in). Omitted: no eclipse shading. */
   readonly sunJ2000Km?: Vector3;
+  /** Catalogue indices whose real 3D model is ready and drawn by ModelLayer;
+   * those proxy instances are collapsed to zero scale. -1 entries mean none. */
+  readonly hiddenIndices?: Int32Array;
 }
 
 /**
@@ -117,6 +120,7 @@ export function writeTier1Instances(args: Tier1WriteArgs): number {
     selectedColor,
     band,
     sunJ2000Km,
+    hiddenIndices,
   } = args;
   const selectedIndex = args.selectedIndex ?? -1;
   mesh.position.copy(camPosKm);
@@ -129,7 +133,8 @@ export function writeTier1Instances(args: Tier1WriteArgs): number {
     // Shadow is also a function of the absolute position.
     const lit = sunJ2000Km ? sunlitFraction(_pos, sunJ2000Km) : 1;
     _pos.sub(camPosKm);
-    _scale.setScalar(TIER1_PROXY_SCALE_KM);
+    const hidden = hiddenIndices !== undefined && hiddenIndices.includes(i);
+    _scale.setScalar(hidden ? 0 : TIER1_PROXY_SCALE_KM);
     _matrix.compose(_pos, _quat, _scale);
     mesh.setMatrixAt(slot, _matrix);
 

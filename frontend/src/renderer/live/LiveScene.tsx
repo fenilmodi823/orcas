@@ -3,6 +3,9 @@ import type { MutableRefObject, PointerEvent as ReactPointerEvent, ReactNode } f
 import { Canvas } from '@react-three/fiber';
 import { TierZeroPoints } from '../points/TierZeroPoints.js';
 import { Tier1Objects } from '../instanced/Tier1Objects.js';
+import { ModelLayer } from '../models/ModelLayer.js';
+import { MAX_MODELS } from '../models/model-registry.js';
+import type { SpacecraftBodies } from '../solar/spacecraft-bodies.js';
 import { OrbitPaths } from '../paths/OrbitPaths.js';
 import { GroundTracks } from '../paths/GroundTracks.js';
 import { ObjectLabels } from '../points/ObjectLabels.js';
@@ -81,6 +84,8 @@ export function LiveScene({ scene, canvasChildren }: { scene: LiveSceneState; ca
   const contextLoss = useContextLoss(canvasEl);
   const pointerDownRef = useRef<{ px: number; py: number } | null>(null);
   const bodyLabelsRef = useRef<BodyLabelRefs>({ sun: null, moon: null, planets: [], moons: [], spacecraft: [], lagrange: [] });
+  const spacecraftRef = useRef<SpacecraftBodies | null>(null);
+  const hiddenModelIndicesRef = useRef<Int32Array>(new Int32Array(MAX_MODELS).fill(-1));
   const hoveredNorad = useSelectionStore((state) => state.hoveredNorad);
   const setSelected = useSelectionStore((state) => state.setSelected);
 
@@ -155,7 +160,7 @@ export function LiveScene({ scene, canvasChildren }: { scene: LiveSceneState; ca
           <StarSky />
           {/* A faint ambient only: the night side stays dark (brief §F.1). */}
           <ambientLight intensity={0.08} />
-          <EarthSunMoon frameStateRef={loop.frameStateRef} labelsRef={bodyLabelsRef} />
+          <EarthSunMoon frameStateRef={loop.frameStateRef} labelsRef={bodyLabelsRef} spacecraftRef={spacecraftRef} />
           <TierZeroPoints
             objects={objects}
             ranks={ranks}
@@ -166,6 +171,13 @@ export function LiveScene({ scene, canvasChildren }: { scene: LiveSceneState; ca
             pointsObjectRef={tierZeroObjectRef}
           />
           <DensityHeatmap pointsObjectRef={tierZeroObjectRef} />
+          {/* After EarthSunMoon (spacecraftRef) and before Tier1Objects (reads hiddenModelIndicesRef same frame). */}
+          <ModelLayer
+            frameStateRef={loop.frameStateRef}
+            byNorad={byNorad}
+            spacecraftRef={spacecraftRef}
+            hiddenIndicesRef={hiddenModelIndicesRef}
+          />
           <Tier1Objects
             frameStateRef={loop.frameStateRef}
             objects={objects}
@@ -173,6 +185,7 @@ export function LiveScene({ scene, canvasChildren }: { scene: LiveSceneState; ca
             memberCountRef={tier1CountRef}
             activeCountRef={activeCountRef}
             activeMembersRef={activeMembersRef}
+            hiddenIndicesRef={hiddenModelIndicesRef}
           />
           {/* After Tier1Objects: reads the active set it just wrote into
               activeMembersRef this same frame. */}
