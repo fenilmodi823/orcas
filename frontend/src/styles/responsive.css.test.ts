@@ -33,6 +33,7 @@ describe('responsive foundation (Stage B.2)', () => {
     ['ui/CameraViews.css', 'camera-views__option', '44px'],
     ['ui/Breadcrumb.css', 'breadcrumb__link', '44px'],
     ['ui/FilterChip.css', 'filter-chip', '44px'],
+    ['ui/RelatedBlock.css', 'related-block__chip', '44px'],
     ['ui/TimeScrubber.css', 'time-scrubber__track', '44px'],
     ['simulation/StatusWindow.css', 'status-window__chip', '44px'],
     ['ui/ExportEphemerisButton.css', 'export-ephemeris', '44px'],

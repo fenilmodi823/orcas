@@ -17,9 +17,28 @@ describe('closestApproach', () => {
   });
 
   it('never across a jump', () => {
-    // The true minimum sits inside a jump: it must not be reported, nor interpolated to.
+    // The true minimum sits inside a wide jump: it must not be reported, nor interpolated to.
     const a = closestApproach(parabola(10_000, 50), 0, 20_000, 600, [[9_000, 11_000]]);
     expect(a === null || a.etS < 9_000 || a.etS > 11_000).toBe(true);
+  });
+
+  it('rejects a narrow jump strictly between two grid samples and never probes inside it', () => {
+    const probed: number[] = [];
+    const fn = (t: number) => {
+      probed.push(t);
+      return parabola(10_000, 50)(t);
+    };
+    const a = closestApproach(fn, 0, 20_000, 600, [[9_900, 10_100]]);
+    expect(a).toBeNull();
+    expect(probed.every((t) => t < 9_900 || t > 10_100)).toBe(true);
+  });
+
+  it('finds a valid secondary interior minimum when a deeper global minimum sits inside a jump', () => {
+    const fn = (t: number) => Math.min(parabola(5_000, 10)(t), parabola(15_200, 80)(t));
+    const a = closestApproach(fn, 0, 20_000, 600, [[4_500, 5_500]])!;
+    expect(a).not.toBeNull();
+    expect(Math.abs(a.etS - 15_200)).toBeLessThanOrEqual(1);
+    expect(a.distanceKm).toBeCloseTo(80, 2);
   });
 
   it('no data at all', () => {

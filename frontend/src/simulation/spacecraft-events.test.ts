@@ -51,4 +51,38 @@ describe('spacecraft-events (Q39 / Q40a)', () => {
     expect(sat!.valueKm).toBeLessThan(184_031.2);
     expect(sat!.roughAccuracy).toMatch(/rough accuracy/);
   });
+
+  it('Juno at Jupiter: full-resolution sampling finds the deepest perijove (2025-06-08, ~71,388 km)', () => {
+    const jup = approachEvents(m, eph, -61).find((e) => e.title.includes('Jupiter'));
+    expect(jup).toBeDefined();
+    expect(jup!.title).toBe('Closest approach to the Jupiter system barycentre');
+    expect(new Date(jup!.utcMs).toISOString().slice(0, 10)).toBe('2025-06-08');
+    expect(jup!.valueKm).toBeGreaterThan(71_386);
+    expect(jup!.valueKm).toBeLessThan(71_390);
+  });
+
+  it('Cassini at Saturn: full-resolution sampling finds the Grand Finale pass (2017-08-20, ~61,631 km)', () => {
+    const sat = approachEvents(m, eph, -82).find((e) => e.title.includes('Saturn'));
+    expect(sat).toBeDefined();
+    expect(sat!.title).toBe('Closest approach to the Saturn system barycentre');
+    expect(new Date(sat!.utcMs).toISOString().slice(0, 10)).toBe('2017-08-20');
+    expect(sat!.valueKm).toBeGreaterThan(61_629);
+    expect(sat!.valueKm).toBeLessThan(61_633);
+  });
+
+  it('BepiColombo at Earth: microsecond inter-segment rounding gaps do not drop the 2020-04-10 flyby', () => {
+    const earthFlyby = approachEvents(m, eph, -121).find(
+      (e) => e.title === 'Closest approach to the Earth' && new Date(e.utcMs).toISOString().startsWith('2020-04-10'),
+    );
+    expect(earthFlyby).toBeDefined();
+    expect(earthFlyby!.valueKm).toBeGreaterThan(19_062);
+    expect(earthFlyby!.valueKm).toBeLessThan(19_066);
+  });
+
+  it('caches per (ephemeris, manifest, target) so a changed manifest is not served stale', () => {
+    const altManifest = { ...m, exportedDate: '2099-01-01' };
+    const ev = approachEvents(altManifest, eph, -31);
+    expect(ev.length).toBeGreaterThan(0);
+    expect(ev[0]!.source).toBe('Computed from JPL Horizons, exported 2099-01-01');
+  });
 });

@@ -37,6 +37,11 @@
   color: var(--orca-glow);
 }
 
+.related-block__chip:active {
+  border-color: var(--orca-cyan);
+  color: var(--orca-cyan);
+}
+
 .related-block__chip:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);

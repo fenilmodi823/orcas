@@ -36,7 +36,7 @@ import { BottomStack } from './BottomStack.js';
 import { SimulationHeader } from './SimulationHeader.js';
 import { SimulationPanels } from './SimulationPanels.js';
 import { useSelectedBody } from './use-selected-body.js';
-import { clampToRange, scrubRangeOf } from './coverage.js';
+import { clampToRange, scrubRangeOf, type TimeRange } from './coverage.js';
 import { useEdgeStop } from './use-edge-stop.js';
 import { parseViewState } from './view-url.js';
 import { useApplyInitialView, useWriteViewUrl } from './use-view-url.js';
@@ -126,7 +126,14 @@ function LiveSimulation({ snapshot, origin, replay, takeInitialView, viewRequest
       <BottomStack
         dock={
           <PanelErrorBoundary label="Time dock">
-            <SimulationDock scene={scene} provenance={provenance} replay={replay} takeInitialView={takeInitialView} viewRequest={viewRequest} />
+            <SimulationDock
+              scene={scene}
+              provenance={provenance}
+              replay={replay}
+              range={range}
+              takeInitialView={takeInitialView}
+              viewRequest={viewRequest}
+            />
           </PanelErrorBoundary>
         }
         /* The credit is one line that still names every source (Fenil 2026-11-10,
@@ -153,11 +160,12 @@ interface SimulationDockProps {
   readonly scene: LiveSceneState;
   readonly provenance: CatalogProvenance;
   readonly replay: ReplayHandle;
+  readonly range: TimeRange | null;
   readonly takeInitialView: () => PendingView | null;
   readonly viewRequest: number;
 }
 
-function SimulationDock({ scene, provenance, replay, takeInitialView, viewRequest }: SimulationDockProps) {
+function SimulationDock({ scene, provenance, replay, range, takeInitialView, viewRequest }: SimulationDockProps) {
   const { objects, loop } = scene;
   const currentTime = useSimulationClock(loop);
   const playing = useSimulationStore((s) => s.playing);
@@ -166,7 +174,6 @@ function SimulationDock({ scene, provenance, replay, takeInitialView, viewReques
   const stepRate = useSimulationStore((s) => s.stepRate);
 
   const counts = useMemo(() => countByOrbitClass(objects), [objects]);
-  const range = useMemo(() => scrubRangeOf(objects), [objects]);
   // The scrubber's end-stops are the union of every object's coverage
   // (brief §E.5): past them there is genuinely no data.
   const rangeStart = new Date(range?.startMs ?? currentTime.getTime());

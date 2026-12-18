@@ -6,8 +6,10 @@ const FILES = [
   'landing/LandingSequence.css',
   'ui/BottomSheet.css',
   'ui/CameraViews.css',
+  'ui/EventsBlock.css',
   'ui/ObjectPanel.css',
   'ui/PassesTable.css',
+  'ui/RelatedBlock.css',
   'ui/TimeTransport.css',
 ];
 

@@ -26,6 +26,11 @@ export function loadHorizonsManifest(): Promise<HorizonsManifest | null> {
   return loading;
 }
 
+export function resetHorizonsManifestForTest(): void {
+  loading = null;
+  settled = undefined;
+}
+
 /** The export's manifest, fetched once and only once a moon's panel needs it: undefined while it loads, null if it failed. */
 export function useHorizonsManifest(enabled: boolean): HorizonsManifest | null | undefined {
   const [manifest, setManifest] = useState<HorizonsManifest | null | undefined>(undefined);

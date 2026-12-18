@@ -1,11 +1,6 @@
-import { segmentStateKm, type HorizonsEphemeris, type HorizonsSegment } from '../data/horizons-ephemeris.js';
-import {
-  flownBoundary,
-  sheetDateEndUtcMs,
-  tdbLabelEtS,
-  type HorizonsManifest,
-  type HorizonsObjectFacts,
-} from '../data/horizons-manifest.js';
+import type { HorizonsEphemeris, HorizonsSegment } from '../data/horizons-ephemeris.js';
+import { segmentStateInto } from '../data/horizons-index.js';
+import { flownBoundary, sheetDateEndUtcMs, tdbLabelEtS, type HorizonsManifest, type HorizonsObjectFacts } from '../data/horizons-manifest.js';
 import { utcMsFromEtSeconds } from '../data/planet-ephemeris.js';
 import { CENTRE_BODY } from '../renderer/solar/spacecraft.js';
 import { closestApproach } from './closest-approach.js';
@@ -23,7 +18,9 @@ export interface SpacecraftEvent {
 
 const SUN = 0;
 const FLOATS_PER_KEYFRAME = 6;
-const MAX_SAMPLES_PER_STRETCH = 20_000;
+/** Adjacent segments share a keyframe to JDTDB float64 rounding (<= 60 us measured, horizons-index.ts). */
+const TOUCH_S = 1e-3;
+const STATE_OUT = new Float64Array(6);
 const MONTHS: Readonly<Record<string, number>> = {
   jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
   jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
@@ -67,36 +64,16 @@ function exportSource(m: HorizonsManifest): string {
 export function manifestEvents(m: HorizonsManifest, naifId: number): SpacecraftEvent[] {
   const series = m.series.filter((s) => s.target === naifId).sort((a, b) => a.start.localeCompare(b.start));
   const out: SpacecraftEvent[] = [];
-  const first = series[0];
-  if (first) {
-    out.push({
-      kind: 'data-begins',
-      utcMs: utcMsFromEtSeconds(tdbLabelEtS(first.start)),
-      title: 'Data begins',
-      source: exportSource(m),
-    });
-  }
-
+  const src = exportSource(m);
+  if (series[0]) out.push({ kind: 'data-begins', utcMs: utcMsFromEtSeconds(tdbLabelEtS(series[0].start)), title: 'Data begins', source: src });
   const boundary = flownBoundary(m, naifId);
   if (boundary.kind === 'fit') {
-    out.push({
-      kind: 'flown-ends',
-      utcMs: boundary.utcMs,
-      title: 'Flown data ends, prediction begins',
-      source: boundary.quote ?? exportSource(m),
-    });
+    out.push({ kind: 'flown-ends', utcMs: boundary.utcMs, title: 'Flown data ends, prediction begins', source: boundary.quote ?? src });
   }
-
   const facts = m.objects.get(naifId);
   if (facts?.lastContact) {
-    out.push({
-      kind: 'last-contact',
-      utcMs: sheetDateEndUtcMs(facts.lastContact),
-      title: 'Last contact',
-      source: facts.lastContactQuote ?? exportSource(m),
-    });
+    out.push({ kind: 'last-contact', utcMs: sheetDateEndUtcMs(facts.lastContact), title: 'Last contact', source: facts.lastContactQuote ?? src });
   }
-
   return out.sort((a, b) => a.utcMs - b.utcMs);
 }
 
@@ -104,38 +81,97 @@ function segmentEndEtS(s: HorizonsSegment): number {
   return s.firstEtS + (s.states.length / FLOATS_PER_KEYFRAME - 1) * s.stepS;
 }
 
-function distanceFromSegments(segments: readonly HorizonsSegment[], etS: number): number | null {
-  // Binary search by firstEtS (sorted ascending), then scan back over any overlapping segments.
+interface StretchIndex {
+  readonly segments: readonly HorizonsSegment[];
+  readonly starts: Float64Array;
+  readonly ends: Float64Array;
+  readonly maxEnds: Float64Array;
+  readonly priority: Int32Array;
+}
+
+/**
+ * Index matching segments by start time while keeping the file's finest-step-first
+ * priority and `maxEnds` early-out (mirroring `horizons-index.ts`), plus `TOUCH_S`
+ * tolerance so microsecond JDTDB rounding gaps between adjacent segments never drop a sample.
+ */
+function buildStretchIndex(matching: readonly HorizonsSegment[]): StretchIndex {
+  const order = matching.map((_, i) => i).sort((a, b) => matching[a]!.firstEtS - matching[b]!.firstEtS);
+  const segments = order.map((i) => matching[i]!);
+  const starts = new Float64Array(segments.length);
+  const ends = new Float64Array(segments.length);
+  const maxEnds = new Float64Array(segments.length);
+  let latest = -Infinity;
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i]!;
+    const end = segmentEndEtS(seg);
+    starts[i] = seg.firstEtS;
+    ends[i] = end;
+    latest = Math.max(latest, end);
+    maxEnds[i] = latest;
+  }
+  return { segments, starts, ends, maxEnds, priority: Int32Array.from(order) };
+}
+
+function findBestSegment(idx: StretchIndex, etS: number): { seg: HorizonsSegment; end: number; at: number } | null {
   let lo = 0;
-  let hi = segments.length - 1;
+  let hi = idx.starts.length - 1;
   let at = -1;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
-    if (segments[mid]!.firstEtS <= etS) {
-      at = mid;
-      lo = mid + 1;
-    } else {
-      hi = mid - 1;
+    if (idx.starts[mid]! <= etS + TOUCH_S) { at = mid; lo = mid + 1; } else { hi = mid - 1; }
+  }
+  let best: HorizonsSegment | null = null;
+  let bestEnd = 0;
+  let bestPriority = Infinity;
+  for (let i = at; i >= 0 && idx.maxEnds[i]! >= etS - TOUCH_S; i--) {
+    const p = idx.priority[i]!;
+    if (p >= bestPriority) continue;
+    const end = idx.ends[i]!;
+    if (etS >= idx.starts[i]! - TOUCH_S && etS <= end + TOUCH_S) {
+      best = idx.segments[i]!;
+      bestEnd = end;
+      bestPriority = p;
     }
   }
-  for (let i = at; i >= 0; i--) {
-    const seg = segments[i]!;
-    if (segmentEndEtS(seg) < etS - 1e-3) continue;
-    const state = segmentStateKm(seg, etS);
-    if (state) return Math.hypot(state.position.x, state.position.y, state.position.z);
-  }
-  return null;
+  return best ? { seg: best, end: bestEnd, at } : null;
 }
 
-const approachCache = new WeakMap<HorizonsEphemeris, Map<number, SpacecraftEvent[]>>();
+function distanceFromIndex(idx: StretchIndex, etS: number): number | null {
+  const hit = findBestSegment(idx, etS);
+  if (!hit) return null;
+  const clampedEt = Math.min(Math.max(etS, hit.seg.firstEtS), hit.end);
+  segmentStateInto(hit.seg, clampedEt, STATE_OUT);
+  return Math.hypot(STATE_OUT[0]!, STATE_OUT[1]!, STATE_OUT[2]!);
+}
 
-/** Closest approaches for every non-Sun stretch, in time order. Cached per ephemeris + NAIF id. */
-export function approachEvents(m: HorizonsManifest, eph: HorizonsEphemeris, naifId: number): SpacecraftEvent[] {
-  let byTarget = approachCache.get(eph);
-  if (!byTarget) {
-    byTarget = new Map();
-    approachCache.set(eph, byTarget);
+/** Step by the active segment's own `stepS`, stopping at any finer segment starting ahead so no periapsis is skipped. */
+function stepFromIndex(idx: StretchIndex, etS: number, endEtS: number): number {
+  const hit = findBestSegment(idx, etS);
+  const len = idx.starts.length;
+  let nextIdx = hit ? hit.at + 1 : 0;
+  while (nextIdx < len && idx.starts[nextIdx]! <= etS + TOUCH_S) nextIdx++;
+  if (!hit) {
+    return nextIdx < len ? Math.min(idx.starts[nextIdx]!, endEtS) - etS : endEtS - etS;
   }
+  const nextKf = Math.floor((etS - hit.seg.firstEtS + TOUCH_S) / hit.seg.stepS) + 1;
+  let nextEt = hit.seg.firstEtS + nextKf * hit.seg.stepS;
+  for (let k = nextIdx; k < len && idx.starts[k]! < nextEt; k++) {
+    if (idx.segments[k]!.stepS < hit.seg.stepS) {
+      nextEt = idx.starts[k]!;
+      break;
+    }
+  }
+  return Math.max(nextEt - etS, TOUCH_S);
+}
+
+const approachCache = new WeakMap<HorizonsEphemeris, WeakMap<HorizonsManifest, Map<number, SpacecraftEvent[]>>>();
+
+/** Closest approaches for every non-Sun stretch, in time order. Cached per (ephemeris, manifest, NAIF id). */
+export function approachEvents(m: HorizonsManifest, eph: HorizonsEphemeris, naifId: number): SpacecraftEvent[] {
+  let byManifest = approachCache.get(eph);
+  if (!byManifest) { byManifest = new WeakMap(); approachCache.set(eph, byManifest); }
+  let byTarget = byManifest.get(m);
+  if (!byTarget) { byTarget = new Map(); byManifest.set(m, byTarget); }
   const cached = byTarget.get(naifId);
   if (cached) return cached;
 
@@ -148,18 +184,21 @@ export function approachEvents(m: HorizonsManifest, eph: HorizonsEphemeris, naif
     if (s.target !== naifId || s.centre === SUN) continue;
     const startEtS = tdbLabelEtS(s.start);
     const endEtS = tdbLabelEtS(s.stop);
-    const matching = allSegs
-      .filter((seg) => seg.centre === s.centre && seg.firstEtS <= endEtS && segmentEndEtS(seg) >= startEtS)
-      .sort((a, b) => a.firstEtS - b.firstEtS);
+    // Require interior overlap (> TOUCH_S) so a touching launch stretch's finer step never leaks into the next series.
+    const matching = allSegs.filter(
+      (seg) => seg.centre === s.centre && seg.firstEtS <= endEtS - TOUCH_S && segmentEndEtS(seg) >= startEtS + TOUCH_S,
+    );
     if (matching.length === 0) continue;
 
-    let minStepS = Infinity;
-    for (const seg of matching) {
-      if (seg.stepS > 0 && seg.stepS < minStepS) minStepS = seg.stepS;
-    }
-    const stepS = Math.max(minStepS, (endEtS - startEtS) / MAX_SAMPLES_PER_STRETCH);
+    const index = buildStretchIndex(matching);
     const jumps = s.jumps.map(([a, b]): readonly [number, number] => [tdbLabelEtS(a), tdbLabelEtS(b)]);
-    const hit = closestApproach((et) => distanceFromSegments(matching, et), startEtS, endEtS, stepS, jumps);
+    const hit = closestApproach(
+      (et) => distanceFromIndex(index, et),
+      startEtS,
+      endEtS,
+      (et) => stepFromIndex(index, et, endEtS),
+      jumps,
+    );
     if (!hit) continue;
 
     const utcMs = utcMsFromEtSeconds(hit.etS);

@@ -13,7 +13,7 @@ export function relatedSpacecraft(m: HorizonsManifest, bodyId: string): string[]
     const craft = byNaif.get(s.target);
     if (craft) ids.add(craft.id);
   }
-  return [...ids].sort((a, b) => (nameOf.get(a) ?? a).localeCompare(nameOf.get(b) ?? b));
+  return [...ids].sort((a, b) => (nameOf.get(a) ?? a).localeCompare(nameOf.get(b) ?? b, 'en'));
 }
 
 /** Body ids this spacecraft has stretches around, in time order, the Sun excluded, each once. */

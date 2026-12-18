@@ -31,41 +31,63 @@ export function closestApproach(
   distanceAt: (etS: number) => number | null,
   startEtS: number,
   endEtS: number,
-  stepS: number,
+  stepS: number | ((etS: number) => number),
   jumps: readonly (readonly [number, number])[],
 ): Approach | null {
-  if (!(endEtS > startEtS) || !(stepS > 0)) return null;
+  if (!(endEtS > startEtS)) return null;
+  if (typeof stepS === 'number' && !(stepS > 0)) return null;
 
-  const times: number[] = [];
-  const dists: (number | null)[] = [];
-
-  for (let t = startEtS; t < endEtS; t += stepS) {
-    times.push(t);
-    dists.push(inJump(t, jumps) ? null : distanceAt(t));
-  }
-  if (times.length === 0 || times[times.length - 1]! < endEtS - 1e-6) {
-    times.push(endEtS);
-    dists.push(inJump(endEtS, jumps) ? null : distanceAt(endEtS));
-  }
-
-  let bestIdx = -1;
+  let bestT = NaN;
+  let bestLo = NaN;
+  let bestHi = NaN;
   let bestDist = Infinity;
-  for (let i = 1; i < times.length - 1; i++) {
-    const d = dists[i];
-    const dl = dists[i - 1];
-    const dr = dists[i + 1];
-    if (d === null || d === undefined || !Number.isFinite(d)) continue;
-    if (dl === null || dl === undefined || dr === null || dr === undefined) continue;
-    if (crossesJump(times[i - 1]!, times[i + 1]!, jumps)) continue;
-    if (d <= dl && d <= dr && (d < dl || d < dr) && d < bestDist) {
-      bestDist = d;
-      bestIdx = i;
+
+  let count = 0;
+  let t0 = 0;
+  let d0: number | null = null;
+  let t1 = 0;
+  let d1: number | null = null;
+
+  const pushSample = (t: number) => {
+    const d = inJump(t, jumps) ? null : distanceAt(t);
+    if (count >= 2 && d1 !== null && Number.isFinite(d1) && d0 !== null && d !== null && !crossesJump(t0, t, jumps)) {
+      if (d1 <= d0 && d1 <= d && (d1 < d0 || d1 < d) && d1 < bestDist) {
+        bestDist = d1;
+        bestT = t1;
+        bestLo = t0;
+        bestHi = t;
+      }
+    }
+    t0 = t1;
+    d0 = d1;
+    t1 = t;
+    d1 = d;
+    count++;
+  };
+
+  if (typeof stepS === 'number') {
+    for (let k = 0; ; k++) {
+      const t = startEtS + k * stepS;
+      if (t >= endEtS) break;
+      pushSample(t);
+    }
+  } else {
+    let t = startEtS;
+    while (t < endEtS) {
+      pushSample(t);
+      const dt = stepS(t);
+      if (!(dt > 0) || !Number.isFinite(dt)) break;
+      t += dt;
     }
   }
-  if (bestIdx < 0) return null;
+  if (count === 0 || t1 < endEtS - 1e-2) {
+    pushSample(endEtS);
+  }
 
-  let lo = times[bestIdx - 1]!;
-  let hi = times[bestIdx + 1]!;
+  if (!Number.isFinite(bestDist)) return null;
+
+  let lo = bestLo;
+  let hi = bestHi;
   let x1 = hi - INV_PHI * (hi - lo);
   let x2 = lo + INV_PHI * (hi - lo);
   let f1 = distanceAt(x1);
@@ -93,5 +115,5 @@ export function closestApproach(
   if (dMid !== null && Number.isFinite(dMid) && dMid <= bestDist) {
     return { etS: mid, distanceKm: dMid };
   }
-  return { etS: times[bestIdx]!, distanceKm: bestDist };
+  return { etS: bestT, distanceKm: bestDist };
 }
