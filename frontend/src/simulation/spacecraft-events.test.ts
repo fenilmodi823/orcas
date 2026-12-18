@@ -79,6 +79,16 @@ describe('spacecraft-events (Q39 / Q40a)', () => {
     expect(earthFlyby!.valueKm).toBeLessThan(19_066);
   });
 
+  it('MRO at Mars (2006): coarse-to-fine segment handoff does not skip the deepest 2006-04-13 periapsis (~3,486 km)', () => {
+    const mro2006 = approachEvents(m, eph, -74).find(
+      (e) => e.title === 'Closest approach to Mars' && new Date(e.utcMs).toISOString().startsWith('2006-'),
+    );
+    expect(mro2006).toBeDefined();
+    expect(new Date(mro2006!.utcMs).toISOString().slice(0, 10)).toBe('2006-04-13');
+    expect(mro2006!.valueKm).toBeGreaterThan(3_484);
+    expect(mro2006!.valueKm).toBeLessThan(3_488);
+  });
+
   it('caches per (ephemeris, manifest, target) so a changed manifest is not served stale', () => {
     const altManifest = { ...m, exportedDate: '2099-01-01' };
     const ev = approachEvents(altManifest, eph, -31);

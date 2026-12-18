@@ -112,7 +112,11 @@ function buildStretchIndex(matching: readonly HorizonsSegment[]): StretchIndex {
   return { segments, starts, ends, maxEnds, priority: Int32Array.from(order) };
 }
 
-function findBestSegment(idx: StretchIndex, etS: number): { seg: HorizonsSegment; end: number; at: number } | null {
+function findBestSegment(
+  idx: StretchIndex,
+  etS: number,
+  forwardOnly = false,
+): { seg: HorizonsSegment; end: number; at: number } | null {
   let lo = 0;
   let hi = idx.starts.length - 1;
   let at = -1;
@@ -120,14 +124,16 @@ function findBestSegment(idx: StretchIndex, etS: number): { seg: HorizonsSegment
     const mid = (lo + hi) >> 1;
     if (idx.starts[mid]! <= etS + TOUCH_S) { at = mid; lo = mid + 1; } else { hi = mid - 1; }
   }
+  const minEnd = forwardOnly ? etS + TOUCH_S : etS - TOUCH_S;
   let best: HorizonsSegment | null = null;
   let bestEnd = 0;
   let bestPriority = Infinity;
-  for (let i = at; i >= 0 && idx.maxEnds[i]! >= etS - TOUCH_S; i--) {
+  for (let i = at; i >= 0 && idx.maxEnds[i]! >= minEnd; i--) {
     const p = idx.priority[i]!;
     if (p >= bestPriority) continue;
     const end = idx.ends[i]!;
-    if (etS >= idx.starts[i]! - TOUCH_S && etS <= end + TOUCH_S) {
+    const reaches = forwardOnly ? end > etS + TOUCH_S : end >= etS - TOUCH_S;
+    if (etS >= idx.starts[i]! - TOUCH_S && reaches) {
       best = idx.segments[i]!;
       bestEnd = end;
       bestPriority = p;
@@ -146,7 +152,7 @@ function distanceFromIndex(idx: StretchIndex, etS: number): number | null {
 
 /** Step by the active segment's own `stepS`, stopping at any finer segment starting ahead so no periapsis is skipped. */
 function stepFromIndex(idx: StretchIndex, etS: number, endEtS: number): number {
-  const hit = findBestSegment(idx, etS);
+  const hit = findBestSegment(idx, etS, true);
   const len = idx.starts.length;
   let nextIdx = hit ? hit.at + 1 : 0;
   while (nextIdx < len && idx.starts[nextIdx]! <= etS + TOUCH_S) nextIdx++;
