@@ -9,6 +9,7 @@ import { useSelectionStore } from '../state/selection-store.js';
 import { useViewStore } from '../state/view-store.js';
 import { SimulationObjectPanel } from './SimulationObjectPanel.js';
 import { SimulationBodyPanel } from './SimulationBodyPanel.js';
+import type { TimeRange } from './coverage.js';
 import { useSelectedBody } from './use-selected-body.js';
 
 /** Design.md §5: panels spring, stiffness 220 / damping 26. */
@@ -18,7 +19,17 @@ const PANEL_SPRING = { type: 'spring', stiffness: 220, damping: 26 } as const;
  * The left panel, for a satellite, a body (B.15, S5a), or an unknown `?object=` link (R3 B.33).
  * The trail above it lives in the header (Stage B §5.3).
  */
-export function SimulationPanels({ scene, provenance }: { readonly scene: LiveSceneState; readonly provenance: CatalogProvenance }) {
+export function SimulationPanels({
+  scene,
+  provenance,
+  range = null,
+  onJumpToTime,
+}: {
+  readonly scene: LiveSceneState;
+  readonly provenance: CatalogProvenance;
+  readonly range?: TimeRange | null;
+  readonly onJumpToTime?: (utcMs: number) => void;
+}) {
   const reducedMotion = useReducedMotion();
   const meta = scene.selectedObjectMeta;
   const body = useSelectedBody();
@@ -51,7 +62,7 @@ export function SimulationPanels({ scene, provenance }: { readonly scene: LiveSc
                 {meta ? (
                   <SimulationObjectPanel scene={scene} meta={meta} provenance={provenance} />
                 ) : body ? (
-                  <SimulationBodyPanel scene={scene} body={body} />
+                  <SimulationBodyPanel scene={scene} body={body} range={range} onJumpToTime={onJumpToTime} />
                 ) : (
                   notFoundId && <ObjectNotFound requestedId={notFoundId} onClear={clearSelection} />
                 )}

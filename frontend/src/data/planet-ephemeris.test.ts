@@ -6,8 +6,10 @@ import {
   bodyPositionKm,
   bodyStateKm,
   EPHEMERIS_BODIES,
+  etSecondsFromUtcMs,
   parsePlanetEphemeris,
   PlanetEphemerisFormatError,
+  utcMsFromEtSeconds,
 } from './planet-ephemeris.js';
 
 type Vec = { x: number; y: number; z: number };
@@ -78,5 +80,12 @@ describe('the baked DE421 planets (S3)', () => {
 
   it('rejects a file that is not a planet ephemeris', () => {
     expect(() => parsePlanetEphemeris(new TextEncoder().encode('ORCASKY1....').buffer)).toThrow(PlanetEphemerisFormatError);
+  });
+
+  it('round-trips UTC ms through ET seconds', () => {
+    for (const iso of ['1980-11-12T23:45:03.576Z', '2000-01-01T12:00:00.000Z', '2026-12-03T20:14:11.789Z']) {
+      const ms = Date.parse(iso);
+      expect(utcMsFromEtSeconds(etSecondsFromUtcMs(ms))).toBeCloseTo(ms, 3);
+    }
   });
 });
