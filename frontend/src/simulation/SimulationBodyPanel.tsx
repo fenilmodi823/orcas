@@ -1,18 +1,22 @@
-import { useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useHorizonsManifest } from '../data/use-horizons-manifest.js';
 import { modelAppearanceNote } from '../data/model-credits.js';
 import { useModelManifest } from '../data/use-model-manifest.js';
+import { moonSystem, moonSystemStatus, requestMoonSystem } from '../data/moon-systems.js';
 import { useMoonSystemsVersion } from '../data/use-moon-systems.js';
 import { usePlanetEphemerisState } from '../data/use-planet-ephemeris.js';
 import { useCameraStatus } from '../renderer/camera/camera-status.js';
 import type { LiveSceneState } from '../renderer/live/use-live-scene.js';
 import { modelFor } from '../renderer/models/model-registry.js';
-import { bodySubtitle, type Body } from '../renderer/solar/bodies.js';
+import { bodyById, bodySubtitle, type Body } from '../renderer/solar/bodies.js';
+import { SPACECRAFT } from '../renderer/solar/spacecraft.js';
 import { planetCentreFromHorizons } from '../renderer/solar/system-centres.js';
 import { CameraViews } from '../ui/CameraViews.js';
+import { EventsBlock } from '../ui/EventsBlock.js';
 import { GlassSurface } from '../ui/GlassSurface.js';
+import { RelatedBlock } from '../ui/RelatedBlock.js';
 import { TelemetryReadout } from '../ui/TelemetryReadout.js';
 import { formatTelemetryValue } from '../ui/telemetry-format.js';
 import { fitChars } from '../ui/readout-fit.js';
@@ -21,15 +25,22 @@ import { useChromeRect } from '../ui/use-chrome-rect.js';
 import { useIsPhone } from '../ui/use-is-phone.js';
 import { useSelectionStore } from '../state/selection-store.js';
 import { useViewStore } from '../state/view-store.js';
+import type { TimeRange } from './coverage.js';
 import { useSimulationClock } from './use-simulation-clock.js';
 import { bodyDetailGroups, bodyReadouts, cameraViewOptions } from './body-detail.js';
 import { moonPendingNote } from './moon-detail.js';
+import { relatedBodies, relatedSpacecraft } from './related.js';
 import { spacecraftPendingNote } from './spacecraft-detail.js';
+import { approachEvents, manifestEvents } from './spacecraft-events.js';
 import '../ui/ObjectPanel.css';
+
+const SPACECRAFT_NAME = new Map(SPACECRAFT.map((s) => [s.id, s.name]));
 
 interface SimulationBodyPanelProps {
   readonly scene: LiveSceneState;
   readonly body: Body;
+  readonly range?: TimeRange | null;
+  readonly onJumpToTime?: (utcMs: number) => void;
 }
 
 /**
@@ -37,24 +48,61 @@ interface SimulationBodyPanelProps {
  * own slow clock, as that panel does, so its re-renders stay inside it. Esc and the close button clear the
  * selection, and the camera flies back to the Earth.
  */
-export function SimulationBodyPanel({ scene, body }: SimulationBodyPanelProps) {
+export function SimulationBodyPanel({ scene, body, range = null, onJumpToTime }: SimulationBodyPanelProps) {
   const root = useRef<HTMLDivElement>(null);
   useChromeRect(root, 'object-panel');
   const currentTime = useSimulationClock(scene.loop);
   const ephemeris = usePlanetEphemerisState();
   const clearSelection = useSelectionStore((s) => s.clearSelection);
+  const setSelectedBody = useSelectionStore((s) => s.setSelectedBody);
   const panelCollapsed = useViewStore((s) => s.panelCollapsed);
   const toggleCollapsed = useViewStore((s) => s.togglePanelCollapsed);
   const isPhone = useIsPhone();
   const collapsed = panelCollapsed && !isPhone;
-  useMoonSystemsVersion(); // one re-render when a moon system lands or fails
-  const manifest = useHorizonsManifest(body.horizons !== undefined);
+  const moonVersion = useMoonSystemsVersion(); // one re-render when a moon/spacecraft system lands or fails
+  const manifest = useHorizonsManifest(body.kind !== 'star');
   const modelManifest = useModelManifest();
   const modelRow = body.kind === 'spacecraft' ? modelFor(modelManifest, { kind: 'spacecraft', id: body.id }) : null;
   const view = useCameraStatus((s) => s.view);
   const requestView = useCameraStatus((s) => s.requestView);
   const epochMs = currentTime.getTime();
   const readouts = bodyReadouts(body, epochMs, ephemeris);
+
+  useEffect(() => {
+    if (body.kind === 'spacecraft') requestMoonSystem('spacecraft');
+  }, [body.kind]);
+
+  const relatedItems = useMemo(() => {
+    if (!manifest || body.kind === 'star') return [];
+    if (body.kind === 'spacecraft' && body.horizons) {
+      return relatedBodies(manifest, body.horizons.naifId).map((id) => ({ id, name: bodyById(id)?.name ?? id }));
+    }
+    return relatedSpacecraft(manifest, body.id).map((id) => ({ id, name: SPACECRAFT_NAME.get(id) ?? id }));
+  }, [manifest, body]);
+
+  const scStatus = moonSystemStatus('spacecraft');
+  const approachesState: 'loading' | 'ready' | 'failed' =
+    scStatus === 'failed' ? 'failed' : scStatus === 'ready' && moonSystem('spacecraft')?.ephemeris ? 'ready' : 'loading';
+
+  const events = useMemo(() => {
+    if (!manifest || body.kind !== 'spacecraft' || !body.horizons) return [];
+    const naifId = body.horizons.naifId;
+    const base = manifestEvents(manifest, naifId);
+    const eph = moonVersion >= 0 ? moonSystem('spacecraft')?.ephemeris : undefined;
+    if (!eph) return base;
+    return [...base, ...approachEvents(manifest, eph, naifId)].sort((a, b) => a.utcMs - b.utcMs);
+  }, [manifest, body, moonVersion]);
+
+  const inRange = useCallback(
+    (utcMs: number) => range !== null && utcMs >= range.startMs && utcMs <= range.endMs,
+    [range],
+  );
+  const handleChooseEvent = useCallback(
+    (utcMs: number) => {
+      if (onJumpToTime && inRange(utcMs)) onJumpToTime(utcMs);
+    },
+    [onJumpToTime, inRange],
+  );
   // A moon wears its planet's hue, as its trail does (NASA: children inherit the parent's); the Moon keeps --moon.
   const token = body.kind === 'spacecraft' ? 'spacecraft' : body.horizons ? (body.parent ?? body.id) : body.id;
   const badge = body.kind === 'star' ? 'var(--text-hi)' : `var(--${token})`;
@@ -99,6 +147,15 @@ export function SimulationBodyPanel({ scene, body }: SimulationBodyPanelProps) {
           <p className="object-panel__pending">{body.kind === 'spacecraft' ? spacecraftPendingNote(body, ephemeris !== null, manifest) : moonPendingNote(body, ephemeris !== null)}</p>
         )}
         {!collapsed && <ObjectDetail groups={bodyDetailGroups(body, facts)} />}
+        {!collapsed && <RelatedBlock items={relatedItems} onSelect={setSelectedBody} />}
+        {!collapsed && body.kind === 'spacecraft' && (
+          <EventsBlock
+            events={events}
+            approaches={approachesState}
+            inRange={inRange}
+            onChoose={handleChooseEvent}
+          />
+        )}
       </div>
     </GlassSurface>
   );

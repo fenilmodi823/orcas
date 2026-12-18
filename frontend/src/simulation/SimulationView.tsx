@@ -101,6 +101,14 @@ function LiveSimulation({ snapshot, origin, replay, takeInitialView, viewRequest
   const provenance = useProvenance(snapshot, origin);
   const modelManifest = useModelManifest();
   const modelCredits = useMemo(() => modelCreditSources(modelManifest), [modelManifest]);
+  const range = useMemo(() => scrubRangeOf(scene.objects), [scene.objects]);
+  const jumpToTime = useCallback(
+    (epochMs: number) => {
+      useSimulationStore.getState().leaveLive();
+      scene.loop.scrubTo(range ? clampToRange(epochMs, range) : epochMs);
+    },
+    [scene.loop, range],
+  );
   const body = useSelectedBody();
   const requestedObject = useSelectionStore((s) => s.requestedObject);
   const panelOpen = scene.selectedObjectMeta !== null || body !== null || (requestedObject !== null && scene.byNorad[requestedObject] === undefined);
@@ -110,7 +118,7 @@ function LiveSimulation({ snapshot, origin, replay, takeInitialView, viewRequest
     <main className="simulation" data-object-panel={panelOpen ? '' : undefined} data-legend-folded={legendFolded ? '' : undefined}>
       <LiveScene scene={scene} />
       <SimulationHeader scene={scene} />
-      <SimulationPanels scene={scene} provenance={provenance} />
+      <SimulationPanels scene={scene} provenance={provenance} range={range} onJumpToTime={jumpToTime} />
       <PanelErrorBoundary label="Status">
         <StatusWindow scene={scene} provenance={provenance} replay={replay} requestView={requestView} stale={isStale(origin)} />
       </PanelErrorBoundary>
