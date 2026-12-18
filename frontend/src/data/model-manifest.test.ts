@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { validateManifest, MODEL_BUDGET, type ModelManifest, type ModelRow } from './model-manifest.js';
+import { modelKeyId, validateManifest, MODEL_BUDGET, type ModelManifest, type ModelRow } from './model-manifest.js';
+import { modelCreditSources } from './model-credits.js';
 
 const row = (over: Partial<ModelRow> = {}): ModelRow => ({
   key: { kind: 'norad', norad: '25544' },
@@ -54,5 +55,21 @@ describe('the shipped manifest', () => {
   it('is valid', () => expect(validateManifest(m)).toEqual([]));
   it('every file exists and its size matches bytesAfter', () => {
     for (const r of m.models) expect(statSync(resolve(publicDir, r.file.replace(/^\//, ''))).size, r.file).toBe(r.bytesAfter);
+  });
+  it('credit sources list every row credit word for word with its licence and no duplicates', () => {
+    const sources = modelCreditSources(m);
+    expect(new Set(sources).size).toBe(sources.length);
+    for (const r of m.models) {
+      expect(sources.some((s) => s.includes(r.credit) && s.includes(r.licence)), modelKeyId(r.key)).toBe(true);
+    }
+  });
+  it('ASSETS.md records every manifest row id, source URL and licence', () => {
+    const assetsMd = readFileSync(resolve(process.cwd(), '..', 'ASSETS.md'), 'utf8');
+    for (const r of m.models) {
+      const id = modelKeyId(r.key);
+      expect(assetsMd, `${id} id`).toContain(id);
+      expect(assetsMd, `${id} sourceUrl`).toContain(r.sourceUrl);
+      expect(assetsMd, `${id} licence`).toContain(r.licence);
+    }
   });
 });

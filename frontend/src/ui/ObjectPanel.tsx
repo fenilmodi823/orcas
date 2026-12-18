@@ -10,6 +10,9 @@ import { objectMetaLine } from './object-meta.js';
 import type { DetailGroup } from './object-detail-model.js';
 import type { ObjectMeta } from '../data/catalog-types.js';
 import { isEmptyFilters, matchesFilters } from '../data/object-filters.js';
+import { modelAppearanceNote } from '../data/model-credits.js';
+import { useModelManifest } from '../data/use-model-manifest.js';
+import { modelFor } from '../renderer/models/model-registry.js';
 import { useSelectionStore, type SelectableObject } from '../state/selection-store.js';
 import { useViewStore } from '../state/view-store.js';
 import { useChromeRect } from './use-chrome-rect.js';
@@ -45,6 +48,8 @@ export function ObjectPanel({ object, objectMeta, readouts, groups, onClose, act
   const toggleCollapsed = useViewStore((s) => s.togglePanelCollapsed);
   const isPhone = useIsPhone();
   const collapsed = panelCollapsed && !isPhone;
+  const modelManifest = useModelManifest();
+  const modelRow = modelFor(modelManifest, { kind: 'norad', norad: object.noradId });
   const hiddenByFilters = !isEmptyFilters(filters) && (
     objectMeta
       ? !matchesFilters(objectMeta, filters)
@@ -68,6 +73,7 @@ export function ObjectPanel({ object, objectMeta, readouts, groups, onClose, act
           <span className="object-panel__class">
             {objectMetaLine(object.orbitClass, object.noradId)}
           </span>
+          <span className="object-panel__model">{modelAppearanceNote(modelRow)}</span>
           {hiddenByFilters && <span className="object-panel__filtered">Hidden by filters</span>}
         </div>
         <button

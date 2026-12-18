@@ -2,6 +2,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { useCatalog } from '../data/use-catalog.js';
 import type { CatalogOrigin } from '../data/use-catalog.js';
 import { useProvenance } from '../data/use-provenance.js';
+import { modelCreditSources } from '../data/model-credits.js';
+import { useModelManifest } from '../data/use-model-manifest.js';
 import { formatCreditLine, formatShortCredit, isStale, type CatalogProvenance } from '../data/catalog-provenance.js';
 import type { CatalogSnapshot, NoradId } from '../data/catalog-types.js';
 import { LiveScene } from '../renderer/live/LiveScene.js';
@@ -97,6 +99,8 @@ interface LiveSimulationProps {
 function LiveSimulation({ snapshot, origin, replay, takeInitialView, viewRequest, requestView }: LiveSimulationProps) {
   const scene = useLiveScene(snapshot.objects, snapshot.byNorad, replay.atMs ?? undefined);
   const provenance = useProvenance(snapshot, origin);
+  const modelManifest = useModelManifest();
+  const modelCredits = useMemo(() => modelCreditSources(modelManifest), [modelManifest]);
   const body = useSelectedBody();
   const requestedObject = useSelectionStore((s) => s.requestedObject);
   const panelOpen = scene.selectedObjectMeta !== null || body !== null || (requestedObject !== null && scene.byNorad[requestedObject] === undefined);
@@ -127,6 +131,7 @@ function LiveSimulation({ snapshot, origin, replay, takeInitialView, viewRequest
             sources={[
               `${formatCreditLine(provenance)} Stars: ${GAIA_ACKNOWLEDGEMENT}`,
               EARTH_IMAGERY_CREDIT, PLANET_CREDIT, MOON_CREDIT, SPACECRAFT_CREDIT, PLANET_MAP_CREDIT, MOON_MAP_CREDIT, LAGRANGE_CREDIT,
+              ...modelCredits,
             ]}
           />
         }
