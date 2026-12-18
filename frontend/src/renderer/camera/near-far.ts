@@ -35,8 +35,9 @@ const SOLAR_SYSTEM_REACH_KM = 300 * 149_597_870.7;
 export function computeNearFarKm(
   nearestRenderedSurfaceKm: number,
   camDistToEarthCentreKm: number,
+  nearFloorKm = NEAR_FLOOR_KM,
 ): { nearKm: number; farKm: number } {
-  const nearKm = Math.max(NEAR_FLOOR_KM, 0.5 * nearestRenderedSurfaceKm);
+  const nearKm = Math.max(nearFloorKm, 0.5 * nearestRenderedSurfaceKm);
   const farKm = Math.max(
     Math.max(camDistToEarthCentreKm + R_EARTH_A_KM, R_GEO_KM) * FAR_MULT,
     camDistToEarthCentreKm + SOLAR_SYSTEM_REACH_KM,

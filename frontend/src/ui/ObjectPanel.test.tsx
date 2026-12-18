@@ -4,6 +4,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ObjectPanel } from './ObjectPanel.js';
 import { EMPTY_FILTERS } from '../data/object-filters.js';
+import { resetModelManifestForTest } from '../data/use-model-manifest.js';
+import type { ModelManifest } from '../data/model-manifest.js';
 import { useSelectionStore, type SelectableObject } from '../state/selection-store.js';
 import { useViewStore } from '../state/view-store.js';
 import type { DetailGroup } from './object-detail-model.js';
@@ -83,6 +85,7 @@ describe('ObjectPanel', () => {
   afterEach(() => {
     useSelectionStore.setState({ filters: EMPTY_FILTERS });
     useViewStore.setState({ panelCollapsed: false });
+    resetModelManifestForTest(null);
   });
 
   it('shows "Hidden by filters" when active filters exclude the selected object, and clears when filters clear (Review Focus 1)', () => {
@@ -117,5 +120,39 @@ describe('ObjectPanel', () => {
   it('hides the collapse button under 48rem (phone sheet peek handles collapsing)', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/ui/ObjectPanel.css'), 'utf8');
     expect(css).toMatch(/@media \(max-width:\s*47\.99rem\)[\s\S]*?\.object-panel__collapse\s*\{\s*display:\s*none;/);
+  });
+
+  it('credits a modelled object and states that orientation is approximate', () => {
+    const manifest: ModelManifest = {
+      version: 1,
+      models: [
+        {
+          key: { kind: 'norad', norad: '25544' },
+          file: '/models/iss.glb',
+          sourceUrl: 'https://science.nasa.gov/3d-resources/international-space-station-iss-b/',
+          licence: 'NASA-3D-Resources README: "These assets are free and without copyright."',
+          credit: 'NASA/Michael D. Carbajal',
+          logo: 'none found',
+          realSizeM: 109,
+          realSizeCitation: 'https://www.nasa.gov/international-space-station/space-station-facts-and-figures/',
+          nativeLongestM: 45.54,
+          poseAxis: [1, 0, 0],
+          trianglesBefore: 174440,
+          trianglesAfter: 130314,
+          drawCalls: 36,
+          bytesBefore: 476992,
+          bytesAfter: 583288,
+        },
+      ],
+    };
+    resetModelManifestForTest(manifest);
+    render(<ObjectPanel object={ISS} readouts={ISS} groups={GROUPS} onClose={vi.fn()} />);
+    expect(screen.getByText('3D model: NASA/Michael D. Carbajal. Orientation is approximate.')).toBeTruthy();
+  });
+
+  it('says "Actual appearance not available" for an unmodelled object', () => {
+    const hst: SelectableObject = { ...ISS, id: '20580', name: 'HST', noradId: '20580' };
+    render(<ObjectPanel object={hst} readouts={hst} groups={GROUPS} onClose={vi.fn()} />);
+    expect(screen.getByText('Actual appearance not available')).toBeTruthy();
   });
 });

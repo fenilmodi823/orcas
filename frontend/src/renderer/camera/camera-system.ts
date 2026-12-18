@@ -13,7 +13,7 @@ import { makeDeferred, type Deferred, type FlyOpts } from './flight.js';
 import { INITIAL_CAMERA_STATE, reduceCameraState, type CameraEvent, type CameraState } from './camera-state-machine.js';
 import type { CameraSystem, CameraSystemOpts } from './camera-system-types.js';
 import { BodyCamera, EARTH_TARGET, type BodyFlyOpts, type BodyTarget } from './body-camera.js';
-import { FREE_ORBIT_MIN_RADIUS_KM, OBJECT_MIN_RADIUS_KM, reexpressOnGrab, updateFreeOrbitRig, updateObjectRig } from './camera-rig-updates.js';
+import { FREE_ORBIT_MIN_RADIUS_KM, OBJECT_MIN_RADIUS_KM, objectMinRadiusKm, reexpressOnGrab, updateFreeOrbitRig, updateObjectRig } from './camera-rig-updates.js';
 
 const DT_CLAMP_SEC = 0.1;
 const EXIT_DURATION_SEC = 1.2;
@@ -40,6 +40,8 @@ class CameraSystemImpl implements CameraSystem {
   private readonly flights = new FlightController();
   private readonly bodies = new BodyCamera();
   private targetIndex = -1;
+  private objectMinRadius = OBJECT_MIN_RADIUS_KM;
+  private objectExtentKm = 0;
   private readonly preFocusDir = new Vector3(1, 0, 0);
   private preFocusRadiusKm = 42164;
   private pendingArrival: Deferred | null = null; // an un-consumed reduced-motion jump
@@ -69,7 +71,7 @@ class CameraSystemImpl implements CameraSystem {
   applyManualInput(input: ManualInput): void {
     if (this._state.kind === 'focusFlight' || this._state.kind === 'exit') this.grab();
     this.bodies.stopSpin();
-    const floor = this._state.kind !== 'object' ? FREE_ORBIT_MIN_RADIUS_KM : this.bodies.target ? this.bodies.minRadiusKm : OBJECT_MIN_RADIUS_KM;
+    const floor = this._state.kind !== 'object' ? FREE_ORBIT_MIN_RADIUS_KM : this.bodies.target ? this.bodies.minRadiusKm : this.objectMinRadius;
     accumulateManualInput(this.targetRig, input, floor, this.refUp);
   }
 
@@ -77,16 +79,17 @@ class CameraSystemImpl implements CameraSystem {
     const sat = this._state.kind === 'focusFlight' && this.targetIndex >= 0 && !this.bodies.flying ? targetPositionAt(this.frameRef, this.targetIndex, this.frameRef.epochMs, _tp) : null;
     this.flights.cancel();
     this.bodies.cancel();
-    this.dispatch({ type: 'grabInput', keepTarget: reexpressOnGrab(this.rig, this.targetRig, this.camera.position, sat, this.refUp) });
+    this.dispatch({ type: 'grabInput', keepTarget: reexpressOnGrab(this.rig, this.targetRig, this.camera.position, sat, this.refUp, this.objectMinRadius) });
   }
 
   flyTo(targetIndex: number, opts?: FlyOpts): Promise<void> {
-    // From a planet, cross to the Earth first; the satellite flight follows.
     if (this.bodies.isFar(this.rig)) {
       return this.flyToBody(EARTH_TARGET, { swing: false, spin: false }).then(() => this.flyTo(targetIndex, opts));
     }
     this.bodies.cancel();
     this.targetIndex = targetIndex;
+    this.objectExtentKm = opts?.objectRadiusKm ?? 0;
+    this.objectMinRadius = objectMinRadiusKm(opts?.objectRadiusKm);
     this.capturePreFocus();
     this.dispatch({ type: 'select', target: targetIndex });
     return this.beginFlight(opts, false);
@@ -97,6 +100,8 @@ class CameraSystemImpl implements CameraSystem {
     if (this._state.kind === 'object') this.dispatch({ type: 'deselect' });
     else this._state = { kind: 'exit' };
     this.targetIndex = -1;
+    this.objectExtentKm = 0;
+    this.objectMinRadius = OBJECT_MIN_RADIUS_KM;
     if (!far) {
       this.bodies.cancel();
       return this.beginFlight(opts, true, EXIT_DURATION_SEC);
@@ -127,16 +132,13 @@ class CameraSystemImpl implements CameraSystem {
     return this.bodies.begin(target, start, opts) ?? Promise.resolve();
   }
 
-  /** Where "back to the Earth" returns to: the free-orbit pose the user left. */
   private capturePreFocus(): void {
     if (this._state.kind !== 'freeOrbit') return;
     this.preFocusDir.copy(this.camera.position).sub(this.rig.pivotKm).normalize();
     this.preFocusRadiusKm = this.rig.radiusKm;
   }
 
-  exitToFree(): Promise<void> {
-    return this.flyToEarth();
-  }
+  exitToFree(): Promise<void> { return this.flyToEarth(); }
 
   private beginFlight(opts: FlyOpts | undefined, toEarth: boolean, forcedDurationSec?: number): Promise<void> {
     const { camDist0Km, camDist1Km } = buildFlightEndpoints({
@@ -149,6 +151,7 @@ class CameraSystemImpl implements CameraSystem {
       preFocusRadiusKm: this.preFocusRadiusKm,
       framingScale: opts?.framingScale,
       radiusKm: opts?.radiusKm,
+      objectRadiusKm: opts?.objectRadiusKm,
       from: _from,
       to: _to,
     });
@@ -199,12 +202,13 @@ class CameraSystemImpl implements CameraSystem {
           break;
         }
         const target = this.targetIndex >= 0 ? targetPositionAt(this.frameRef, this.targetIndex, this.frameRef.epochMs, _tp) : null;
-        updateObjectRig(this.rig, this.targetRig, this.refUp, target, dt);
+        updateObjectRig(this.rig, this.targetRig, this.refUp, target, dt, this.objectMinRadius);
         break;
       }
     }
     writeCameraFromRig(this.camera, this.rig, this.refUp, this.prevUp);
-    this._nearFar = applyNearFar(this.camera, this.rig.radiusKm);
+    const focusedExtent = this._state.kind === 'object' ? (this.bodies.target?.equatorialRadiusKm ?? this.objectExtentKm) : 0;
+    this._nearFar = applyNearFar(this.camera, this.rig.radiusKm, focusedExtent);
     // Measured AFTER the pose is final, against the object's position NOW, not the flight's pivot.
     if (this.targetIndex >= 0) {
       targetPositionAt(this.frameRef, this.targetIndex, this.frameRef.epochMs, _tp);
@@ -235,14 +239,8 @@ class CameraSystemImpl implements CameraSystem {
     }
   }
 
-  projectToScreen(posKm: Vector3, out: Vector2): boolean {
-    return projectToScreen(this.camera, posKm, out);
-  }
-
-  dispose(): void {
-    this.flights.cancel();
-    this.bodies.cancel();
-  }
+  projectToScreen(posKm: Vector3, out: Vector2): boolean { return projectToScreen(this.camera, posKm, out); }
+  dispose(): void { this.flights.cancel(); this.bodies.cancel(); }
 }
 
 export function createCameraSystem(camera: PerspectiveCamera, opts?: CameraSystemOpts): CameraSystem {

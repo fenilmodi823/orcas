@@ -12,7 +12,7 @@ import type { ObjectLabelHandle } from '../../ui/ObjectLabel.js';
 import { createPlanetBodies } from '../solar/planet-bodies.js';
 import { createMoonBodies } from '../solar/moon-bodies.js';
 import { writeMoonShadows } from '../solar/moon-shadows.js';
-import { createSpacecraftBodies } from '../solar/spacecraft-bodies.js';
+import { createSpacecraftBodies, type SpacecraftBodies } from '../solar/spacecraft-bodies.js';
 import { createSceneLabelWriter } from '../solar/scene-labels.js';
 import { clampNearToBodies } from '../solar/near-clamp.js';
 import { layerFade, SATELLITE_LAYER_RADIUS_KM } from '../scale-fade.js';
@@ -30,6 +30,8 @@ function place(label: ObjectLabelHandle | null, at: BodyScreenPosition, opacity 
 interface Props {
   readonly frameStateRef: MutableRefObject<FrameState>;
   readonly labelsRef: MutableRefObject<BodyLabelRefs>;
+  /** Shared handle so ModelLayer can read live spacecraft positions without duplicate ephemeris lookups. */
+  readonly spacecraftRef?: MutableRefObject<SpacecraftBodies | null>;
 }
 
 /**
@@ -38,7 +40,7 @@ interface Props {
  * the final camera position each frame, and the near plane is pulled in here
  * for any body nearer than the Earth.
  */
-export function EarthSunMoon({ frameStateRef, labelsRef }: Props) {
+export function EarthSunMoon({ frameStateRef, labelsRef, spacecraftRef }: Props) {
   const { gl } = useThree();
   const system = useMemo(() => createEarthSunMoon(), []);
   const planets = useMemo(() => createPlanetBodies(Math.min(8, gl.capabilities.getMaxAnisotropy())), [gl]);
@@ -47,6 +49,13 @@ export function EarthSunMoon({ frameStateRef, labelsRef }: Props) {
   const labelWriter = useMemo(() => createSceneLabelWriter(planets, moons, craft), [planets, moons, craft]);
   const analyticSunKm = useMemo(() => new Vector3(), []);
   const ephemerisRef = usePlanetEphemeris();
+
+  useEffect(() => {
+    if (spacecraftRef) spacecraftRef.current = craft;
+    return () => {
+      if (spacecraftRef) spacecraftRef.current = null;
+    };
+  }, [spacecraftRef, craft]);
 
   useEffect(() => {
     system.loadTextures(Math.min(8, gl.capabilities.getMaxAnisotropy()));

@@ -1,8 +1,9 @@
 import { Vector3 } from 'three';
 import { iauPoleJ2000 } from '@orcas/physics';
 import type { PlanetEphemeris } from '../../data/planet-ephemeris.js';
+import type { ModelManifest } from '../../data/model-manifest.js';
 import type { BodyTarget } from '../camera/body-camera.js';
-import { bodyById, bodyPositionKm, type Body } from './bodies.js';
+import { bodyById, bodyFrameRadiusKm, bodyPositionKm, type Body } from './bodies.js';
 
 /** NASA Eyes' home view: the camera on the Sun at exactly 7.0 × 10⁸ km, 25.0° above the ecliptic (Reference §4.5). */
 export const HOME_DISTANCE_KM = 7e8;
@@ -18,10 +19,15 @@ const _e1 = new Vector3();
 const _e2 = new Vector3();
 
 /** A body as the camera sees it (S5a): its centre, size, IAU pole, and the Sun for its lit side. */
-export function bodyTarget(body: Body, ephemeris: { readonly current: PlanetEphemeris | null }): BodyTarget {
+export function bodyTarget(
+  body: Body,
+  ephemeris: { readonly current: PlanetEphemeris | null },
+  manifest: ModelManifest | null = null,
+): BodyTarget {
   return {
     key: body.id,
-    equatorialRadiusKm: body.equatorialRadiusKm,
+    equatorialRadiusKm: bodyFrameRadiusKm(body, manifest),
+    minRadiusScale: body.kind === 'spacecraft' ? 1.8 : undefined,
     positionKm: (epochMs, out) => bodyPositionKm(body, epochMs, ephemeris.current, out),
     poleJ2000: (epochMs, out) => {
       const p = iauPoleJ2000(body.poleNaifId, new Date(epochMs));

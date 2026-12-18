@@ -32,14 +32,21 @@ export function writeCameraFromRig(camera: PerspectiveCamera, rig: CameraRig, re
  * `nearFarKm` query. Recomputed AFTER the pose is final and BEFORE the next
  * render, per §C.7's warning about pick/render projection mismatch.
  */
-export function applyNearFar(camera: PerspectiveCamera, rigRadiusKm: number): { nearKm: number; farKm: number } {
+const MODEL_NEAR_FLOOR_KM = 0.00005; // 5 cm, for small modelled craft at min zoom (reversed float depth)
+
+export function applyNearFar(
+  camera: PerspectiveCamera,
+  rigRadiusKm: number,
+  targetExtentKm = 0,
+): { nearKm: number; farKm: number } {
   const camDist = camera.position.length();
   // Nearest rendered thing: whichever is closer — the Earth surface along
-  // the view axis, or whatever the rig is orbiting (a satellite framed at
-  // ~0.45 km during a focus flight / object mode). Using only the Earth
-  // term would clip a satellite the camera is metres from.
-  const nearestSurface = Math.max(0.001, Math.min(rigRadiusKm, camDist - R_EARTH_A_KM));
-  const nf = computeNearFarKm(nearestSurface, camDist);
+  // the view axis, or the front edge of the focused object/model (subtracting
+  // its frame radius so min-zoom on ISS / JWST / Parker never clips the near edge).
+  const targetSurfaceKm = targetExtentKm > 0 ? Math.max(MODEL_NEAR_FLOOR_KM, rigRadiusKm - targetExtentKm) : rigRadiusKm;
+  const floorKm = targetExtentKm > 0 ? MODEL_NEAR_FLOOR_KM : 0.001;
+  const nearestSurface = Math.max(floorKm, Math.min(targetSurfaceKm, camDist - R_EARTH_A_KM));
+  const nf = computeNearFarKm(nearestSurface, camDist, floorKm);
   if (
     Math.abs(camera.near - nf.nearKm) / nf.nearKm > NEAR_FAR_EPSILON ||
     Math.abs(camera.far - nf.farKm) / nf.farKm > NEAR_FAR_EPSILON

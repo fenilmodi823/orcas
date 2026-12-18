@@ -12,6 +12,7 @@ export interface FlyOpts {
   duration?: number; // seconds — overrides the computed duration
   framingScale?: number; // k in §C.6; larger = further back
   radiusKm?: number; // arrival distance from the target, km; overrides the framing
+  objectRadiusKm?: number; // modelled object half-extent, km; replaces PLACEHOLDER_RADIUS_KM
   swell?: number; // arc lift; 0 = flat great-circle
 }
 

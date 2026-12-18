@@ -13,6 +13,8 @@ export interface BodyTarget {
   /** The state machine's key: a body's id. */
   readonly key: string;
   readonly equatorialRadiusKm: number;
+  /** Minimum zoom distance as a multiple of `equatorialRadiusKm` (default 1.05; spacecraft use 1.8). */
+  readonly minRadiusScale?: number;
   /** Centre at a UTC instant, km, scene frame; null when unknown (the planets before their bake loads). */
   positionKm(epochMs: number, out: Vector3): Vector3 | null;
   /** North pole, unit, scene frame. */
@@ -83,7 +85,7 @@ export class BodyCamera {
   }
 
   get minRadiusKm(): number {
-    return (this.target?.equatorialRadiusKm ?? 0) * MIN_RADIUS_SCALE;
+    return (this.target?.equatorialRadiusKm ?? 0) * (this.target?.minRadiusScale ?? MIN_RADIUS_SCALE);
   }
 
   /** In body mode away from the Earth, or far from it: a satellite flight from here would be a cut. */

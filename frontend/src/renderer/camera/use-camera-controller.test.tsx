@@ -1,8 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { useRef } from 'react';
 import { useCameraController } from './use-camera-controller.js';
 import { useSelectionStore } from '../../state/selection-store.js';
+import { resetModelManifestForTest } from '../../data/use-model-manifest.js';
+import type { ModelManifest } from '../../data/model-manifest.js';
+import { modelFrameRadiusKm } from '../models/model-placement.js';
 import { useCameraStatus } from './camera-status.js';
 import type { FrameState } from '../../simulation/frame-state.js';
 import type { FlyOpts } from './flight.js';
@@ -69,6 +72,9 @@ function Harness({ state = frame }: { state?: FrameState }) {
 }
 
 describe('useCameraController', () => {
+  beforeEach(() => resetModelManifestForTest(null, true));
+  afterEach(() => resetModelManifestForTest(null, true));
+
   it('mounts and unmounts without throwing', () => {
     const { unmount } = render(<Harness />);
     unmount();
@@ -215,5 +221,26 @@ describe('useCameraController', () => {
       expect(homeCalls).toHaveLength(0);
       unmount();
     });
+  });
+
+  it('defers flyTo until the model manifest settles, then frames at real model size', () => {
+    resetModelManifestForTest(null, false);
+    useSelectionStore.setState({ selectedNorad: null, selectedBody: null, watchPair: null });
+    flyCalls.length = 0;
+    frameCallbacks.length = 0;
+    const { unmount } = render(<Harness />);
+    useSelectionStore.getState().setSelected('90000' as never);
+    frameCallbacks.at(-1)?.({}, 1 / 60);
+    expect(flyCalls).toEqual([]);
+
+    const manifest: ModelManifest = {
+      version: 1,
+      models: [{ key: { kind: 'norad', norad: '90000' }, file: '/models/iss.glb', sourceUrl: 'https://example.org', licence: 'NASA', credit: 'NASA', logo: 'none found', realSizeM: 109, realSizeCitation: 'https://example.org', nativeLongestM: 45, poseAxis: [1, 0, 0], trianglesBefore: 100, trianglesAfter: 100, drawCalls: 1, bytesBefore: 100, bytesAfter: 100 }],
+    };
+    resetModelManifestForTest(manifest, true);
+    frameCallbacks.at(-1)?.({}, 1 / 60);
+    expect(flyCalls).toEqual([{ objectRadiusKm: modelFrameRadiusKm({ realSizeM: 109 }) }]);
+    useSelectionStore.setState({ selectedNorad: null });
+    unmount();
   });
 });

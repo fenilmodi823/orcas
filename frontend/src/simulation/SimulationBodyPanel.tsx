@@ -2,10 +2,13 @@ import { useRef } from 'react';
 import type { CSSProperties } from 'react';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useHorizonsManifest } from '../data/use-horizons-manifest.js';
+import { modelAppearanceNote } from '../data/model-credits.js';
+import { useModelManifest } from '../data/use-model-manifest.js';
 import { useMoonSystemsVersion } from '../data/use-moon-systems.js';
 import { usePlanetEphemerisState } from '../data/use-planet-ephemeris.js';
 import { useCameraStatus } from '../renderer/camera/camera-status.js';
 import type { LiveSceneState } from '../renderer/live/use-live-scene.js';
+import { modelFor } from '../renderer/models/model-registry.js';
 import { bodySubtitle, type Body } from '../renderer/solar/bodies.js';
 import { planetCentreFromHorizons } from '../renderer/solar/system-centres.js';
 import { CameraViews } from '../ui/CameraViews.js';
@@ -46,6 +49,8 @@ export function SimulationBodyPanel({ scene, body }: SimulationBodyPanelProps) {
   const collapsed = panelCollapsed && !isPhone;
   useMoonSystemsVersion(); // one re-render when a moon system lands or fails
   const manifest = useHorizonsManifest(body.horizons !== undefined);
+  const modelManifest = useModelManifest();
+  const modelRow = body.kind === 'spacecraft' ? modelFor(modelManifest, { kind: 'spacecraft', id: body.id }) : null;
   const view = useCameraStatus((s) => s.view);
   const requestView = useCameraStatus((s) => s.requestView);
   const epochMs = currentTime.getTime();
@@ -62,6 +67,9 @@ export function SimulationBodyPanel({ scene, body }: SimulationBodyPanelProps) {
         <div className="object-panel__identity">
           <h2 className="object-panel__name">{body.name}</h2>
           <span className="object-panel__class">{bodySubtitle(body)}</span>
+          {body.kind === 'spacecraft' && (
+            <span className="object-panel__model">{modelAppearanceNote(modelRow)}</span>
+          )}
         </div>
         <button
           type="button"

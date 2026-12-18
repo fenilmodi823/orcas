@@ -269,3 +269,42 @@ describe('writeTier1Instances — Earth shadow', () => {
     expect(red([-7000, 0, 0])).toBeCloseTo(1, 6);
   });
 });
+
+describe('writeTier1Instances — hiddenIndices for 3D models', () => {
+  it('hides only the modelled proxy', () => {
+    const mesh = new InstancedMesh(createSatelliteProxyGeometry(), new MeshStandardMaterial(), 4);
+    const frame = {
+      positions: new Float32Array([7000, 0, 0, 7000, 0, 0.02, 7000, 0, 0.04]),
+      velocities: new Float32Array(9),
+      epochMs: 0,
+      count: 3,
+      generation: 0,
+      flags: new Uint8Array(3),
+    } as unknown as Parameters<typeof writeTier1Instances>[0]['frame'];
+    writeTier1Instances({
+      mesh,
+      frame,
+      members: new Uint32Array([0, 1, 2]),
+      memberCount: 3,
+      camPosKm: new Vector3(7000.05, 0, 0),
+      pixelsPerRadian: PX_PER_RAD,
+      objects: fakeObjects(3),
+      orbitClassColors: WHITE_ORBIT_CLASS_COLORS,
+      selectedColor: WHITE_SELECTED_COLOR,
+      band: LOD_BAND_PX,
+      hiddenIndices: new Int32Array([1, -1, -1]),
+    });
+    const m0 = new Matrix4();
+    const m1 = new Matrix4();
+    const m2 = new Matrix4();
+    const col = new Vector3();
+    mesh.getMatrixAt(0, m0);
+    mesh.getMatrixAt(1, m1);
+    mesh.getMatrixAt(2, m2);
+    expect(col.setFromMatrixColumn(m0, 0).length()).toBeGreaterThan(0);
+    expect(col.setFromMatrixColumn(m1, 0).length()).toBe(0);
+    expect(col.setFromMatrixColumn(m1, 1).length()).toBe(0);
+    expect(col.setFromMatrixColumn(m1, 2).length()).toBe(0);
+    expect(col.setFromMatrixColumn(m2, 0).length()).toBeGreaterThan(0);
+  });
+});
