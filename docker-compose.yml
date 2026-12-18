@@ -85,6 +85,8 @@ services:
       - ./packages:/app/packages
       # landing-mark-paths.test.ts checks the paths against the master mark
       - ./design/brand:/app/design/brand:ro
+      # model-manifest.test.ts checks every 3D model's id, source URL and licence in ASSETS.md
+      - ./ASSETS.md:/app/ASSETS.md:ro
       - orcas-frontend-node-modules:/app/frontend/node_modules
     depends_on:
       - backend
