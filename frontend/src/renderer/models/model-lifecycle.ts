@@ -29,6 +29,7 @@ export interface PreparedMaterial {
   readonly baseColor: Color | null;
   readonly baseOpacity: number;
   readonly baseTransparent: boolean;
+  readonly baseEnvMapIntensity: number;
 }
 
 export interface PreparedModel {
@@ -71,8 +72,10 @@ function cloneMaterial(mat: Material, emissiveFloor: Color, startOpaque: boolean
   const baseOpacity = cloned.opacity;
   const baseTransparent = cloned.transparent;
   const baseColor = hasColor(cloned) ? cloned.color.clone() : null;
+  let baseEnvMapIntensity = 1;
 
   if (isStandardLike(cloned)) {
+    baseEnvMapIntensity = Number.isFinite(cloned.envMapIntensity) ? cloned.envMapIntensity : 1;
     // Only apply the silhouette legibility tint to materials that have no emissive of their own.
     const ownSum = cloned.emissive.r + cloned.emissive.g + cloned.emissive.b;
     if (ownSum < 1e-4 && !cloned.emissiveMap) {
@@ -89,7 +92,7 @@ function cloneMaterial(mat: Material, emissiveFloor: Color, startOpaque: boolean
     cloned.transparent = true;
   }
 
-  return { material: cloned, baseColor, baseOpacity, baseTransparent };
+  return { material: cloned, baseColor, baseOpacity, baseTransparent, baseEnvMapIntensity };
 }
 
 /**
@@ -141,8 +144,12 @@ export function applyModelFade(materials: readonly PreparedMaterial[], alpha: nu
 
 export function applyModelEclipse(materials: readonly PreparedMaterial[], shade: number): void {
   for (const entry of materials) {
-    if (!entry.baseColor || !hasColor(entry.material)) continue;
-    entry.material.color.copy(entry.baseColor).multiplyScalar(shade);
+    if (entry.baseColor && hasColor(entry.material)) {
+      entry.material.color.copy(entry.baseColor).multiplyScalar(shade);
+    }
+    if (isStandardLike(entry.material)) {
+      entry.material.envMapIntensity = entry.baseEnvMapIntensity * shade;
+    }
   }
 }
 

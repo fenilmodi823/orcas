@@ -24,8 +24,11 @@ export function modelCreditSources(manifest: ModelManifest | null): string[] {
     const key = `${row.credit}\0${row.licence}`;
     const existing = groups.get(key);
     const label = modelLabel(row);
-    if (existing) existing.labels.push(label);
-    else groups.set(key, { credit: row.credit, licence: row.licence, labels: [label] });
+    if (existing) {
+      if (!existing.labels.includes(label)) existing.labels.push(label);
+    } else {
+      groups.set(key, { credit: row.credit, licence: row.licence, labels: [label] });
+    }
   }
   const out: string[] = [];
   for (const { credit, licence, labels } of groups.values()) {
