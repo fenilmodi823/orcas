@@ -4,6 +4,7 @@ import { Canvas } from '@react-three/fiber';
 import { TierZeroPoints } from '../points/TierZeroPoints.js';
 import { Tier1Objects } from '../instanced/Tier1Objects.js';
 import { ModelLayer } from '../models/ModelLayer.js';
+import { ModelEnvironment } from '../models/ModelEnvironment.js';
 import { MAX_MODELS } from '../models/model-registry.js';
 import type { SpacecraftBodies } from '../solar/spacecraft-bodies.js';
 import { OrbitPaths } from '../paths/OrbitPaths.js';
@@ -160,6 +161,7 @@ export function LiveScene({ scene, canvasChildren }: { scene: LiveSceneState; ca
           <StarSky />
           {/* A faint ambient only: the night side stays dark (brief §F.1). */}
           <ambientLight intensity={0.08} />
+          <ModelEnvironment />
           <EarthSunMoon frameStateRef={loop.frameStateRef} labelsRef={bodyLabelsRef} spacecraftRef={spacecraftRef} />
           <TierZeroPoints
             objects={objects}

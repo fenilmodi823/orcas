@@ -43,6 +43,7 @@ export function validateManifest(m: ModelManifest): string[] {
   const issues: string[] = [];
   if (m.version !== 1) issues.push(`version ${String(m.version)} !== 1`);
   const seen = new Set<string>();
+  const seenFiles = new Set<string>();
   let totalBytes = 0;
 
   for (const r of m.models) {
@@ -76,7 +77,10 @@ export function validateManifest(m: ModelManifest): string[] {
     if (!Number.isFinite(r.bytesAfter) || r.bytesAfter < 0 || r.bytesAfter > MODEL_BUDGET.bytesEach) {
       issues.push(`${label}: bytesAfter ${r.bytesAfter} out of range 0..${MODEL_BUDGET.bytesEach}`);
     }
-    totalBytes += r.bytesAfter;
+    if (!seenFiles.has(r.file)) {
+      seenFiles.add(r.file);
+      totalBytes += r.bytesAfter;
+    }
   }
 
   if (totalBytes > MODEL_BUDGET.bytesTotal) {
