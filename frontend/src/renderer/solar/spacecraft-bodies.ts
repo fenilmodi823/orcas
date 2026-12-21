@@ -54,6 +54,7 @@ export interface SpacecraftBodies {
     viewport: Viewport,
     hoveredId: string | null,
     selectedId: string | null,
+    hiddenSpacecraft?: ReadonlySet<string>,
   ): void;
   dispose(): void;
 }
@@ -119,7 +120,7 @@ export function createSpacecraftBodies(deps: SpacecraftDeps = {}): SpacecraftBod
     trails,
     path: pathLine.line,
     selectedPathKey: () => pathKey,
-    update(epochMs, planets, camera, viewport, hoveredId, selectedId) {
+    update(epochMs, planets, camera, viewport, hoveredId, selectedId, hiddenSpacecraft) {
       // Hidden first, so an early return never leaves a stale dot or line (B.26).
       for (let i = 0; i < SPACECRAFT.length; i++) {
         drawn[i] = false;
@@ -163,10 +164,12 @@ export function createSpacecraftBodies(deps: SpacecraftDeps = {}): SpacecraftBod
         if (centre === null || !centreAt) continue;
         at.set(centreAt.x + (rel6[0] ?? NaN), centreAt.y + (rel6[1] ?? NaN), centreAt.z + (rel6[2] ?? NaN));
         drawn[i] = true;
-        dotPositions[dotCount * 3] = at.x - cam.x;
-        dotPositions[dotCount * 3 + 1] = at.y - cam.y;
-        dotPositions[dotCount * 3 + 2] = at.z - cam.z;
-        dotCount += 1;
+        if (!hiddenSpacecraft?.has(sc.id)) {
+          dotPositions[dotCount * 3] = at.x - cam.x;
+          dotPositions[dotCount * 3 + 1] = at.y - cam.y;
+          dotPositions[dotCount * 3 + 2] = at.z - cam.z;
+          dotCount += 1;
+        }
         if (!manifest) continue;
 
         const cache = caches[i];

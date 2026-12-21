@@ -51,6 +51,8 @@ interface TierZeroPointsProps {
   /** The live THREE.Points, for layers that draw the same geometry again
    * (the density heatmap). Assigned once its geometry exists. */
   readonly pointsObjectRef?: MutableRefObject<Points | null>;
+  /** Ready 3D model spheres `[xKm, yKm, zKm, radiusKm]` from ModelLayer. */
+  readonly hiddenVolumesRef?: MutableRefObject<Float64Array>;
 }
 
 /**
@@ -74,6 +76,7 @@ export function TierZeroPoints({
   selectedTetherRef,
   pickHandleRef,
   pointsObjectRef,
+  hiddenVolumesRef,
 }: TierZeroPointsProps) {
   const pointsRef = useRef<Points>(null);
   const { size, camera } = useThree();
@@ -184,7 +187,7 @@ export function TierZeroPoints({
     const positionAttribute = points.geometry.getAttribute('position');
     if (!positionAttribute) return;
 
-    const material = writePerFrameUniforms(points, positionAttribute, camera, size.height);
+    const material = writePerFrameUniforms(points, positionAttribute, camera, size.height, hiddenVolumesRef?.current);
 
     // Advance the pick pipeline by at most one step (brief §D.2/§D.3). The
     // GPU readback resolves on only ~1 frame in N; advanceHover holds the

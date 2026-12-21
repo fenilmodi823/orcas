@@ -42,8 +42,15 @@ describe('validateManifest', () => {
     expect(validateManifest({ version: 1, models: [row({ drawCalls: Number.NaN })] })).not.toEqual([]);
     expect(validateManifest({ version: 1, models: [row({ bytesAfter: 3_000_001 })] })).not.toEqual([]);
     expect(validateManifest({ version: 1, models: [row({ bytesAfter: -10 })] })).not.toEqual([]);
-    const many = Array.from({ length: 8 }, (_, i) => row({ key: { kind: 'norad', norad: String(i) }, bytesAfter: 2_600_000 }));
+    const many = Array.from({ length: 8 }, (_, i) =>
+      row({ key: { kind: 'norad', norad: String(i) }, file: `/models/m-${i}.glb`, bytesAfter: 2_600_000 }),
+    );
     expect(validateManifest({ version: 1, models: many }).join(' ')).toMatch(/total/);
+    // Shared GLB files count once toward the total disk budget.
+    const shared = Array.from({ length: 8 }, (_, i) =>
+      row({ key: { kind: 'norad', norad: String(i) }, file: '/models/shared.glb', bytesAfter: 2_600_000 }),
+    );
+    expect(validateManifest({ version: 1, models: shared })).toEqual([]);
   });
   it('rejects a non-unit pose axis, a non-positive size, and a duplicate key', () => {
     expect(validateManifest({ version: 1, models: [row({ poseAxis: [0, 2, 0] })] })).not.toEqual([]);
@@ -65,6 +72,14 @@ describe('the shipped manifest', () => {
     for (const r of m.models) {
       expect(sources.some((s) => s.includes(r.credit) && s.includes(r.licence)), modelKeyId(r.key)).toBe(true);
     }
+    const grouped = modelCreditSources({
+      version: 1,
+      models: [
+        row({ key: { kind: 'norad', norad: '40482' }, file: '/models/mms.glb' }),
+        row({ key: { kind: 'norad', norad: '40483' }, file: '/models/mms.glb' }),
+      ],
+    });
+    expect(grouped[0]).toMatch(/^3D model \(mms\):/);
   });
   it('ASSETS.md records every manifest row id, source URL and licence', () => {
     const assetsMd = readFileSync(resolve(process.cwd(), '..', 'ASSETS.md'), 'utf8');

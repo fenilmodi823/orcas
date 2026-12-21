@@ -42,6 +42,8 @@ interface Props {
   readonly activeMembersRef?: MutableRefObject<Uint32Array | null>;
   /** Catalogue indices hidden by ModelLayer once a real 3D model is ready. */
   readonly hiddenIndicesRef?: MutableRefObject<Int32Array>;
+  /** Ready 3D model spheres `[xKm, yKm, zKm, radiusKm]` for suppressing co-located proxies. */
+  readonly hiddenVolumesRef?: MutableRefObject<Float64Array>;
 }
 
 /**
@@ -69,6 +71,7 @@ export function Tier1Objects({
   activeCountRef,
   activeMembersRef,
   hiddenIndicesRef,
+  hiddenVolumesRef,
 }: Props): React.ReactElement {
   const { camera, size } = useThree();
   const meshRef = useRef<InstancedMesh>(null);
@@ -158,6 +161,7 @@ export function Tier1Objects({
       selectedIndex: selectedIndexRef.current,
       sunJ2000Km: sun.km,
       hiddenIndices: hiddenIndicesRef?.current,
+      hiddenVolumes: hiddenVolumesRef?.current,
     });
     if (memberCountRef) memberCountRef.current = memberCount;
 

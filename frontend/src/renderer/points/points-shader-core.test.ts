@@ -58,4 +58,9 @@ describe('the floored core (Stage B §5.9)', () => {
   it('lights the core only for floored dots', () => {
     expect(POINTS_VERTEX_SHADER).toContain('float floored = 1.0 - step(uMinPointPx, truePx);');
   });
+
+  it('declares uModelVolumes to cross-fade Tier 0 halos behind ready 3D models', () => {
+    expect(POINTS_VERTEX_SHADER).toContain('uniform vec4 uModelVolumes[3];');
+    expect(POINTS_VERTEX_SHADER).toContain('length(position - uModelVolumes[m].xyz) <= r');
+  });
 });

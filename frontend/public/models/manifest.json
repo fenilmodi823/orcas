@@ -20,10 +20,10 @@
         -1
       ],
       "trianglesBefore": 114369,
-      "trianglesAfter": 106662,
+      "trianglesAfter": 106663,
       "drawCalls": 2,
       "bytesBefore": 1321604,
-      "bytesAfter": 975612
+      "bytesAfter": 975616
     },
     {
       "key": {
@@ -44,10 +44,34 @@
         -1
       ],
       "trianglesBefore": 118551,
-      "trianglesAfter": 112774,
+      "trianglesAfter": 112776,
       "drawCalls": 3,
       "bytesBefore": 982112,
-      "bytesAfter": 978480
+      "bytesAfter": 978464
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "29108"
+      },
+      "file": "/models/calipso.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/cloud-aerosol-lidar-and-infrared-pathfinder-satellite-calipso/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher M. Garcia)",
+      "credit": "NASA/Christopher M. Garcia",
+      "logo": "none found",
+      "realSizeM": 9.72,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/calipso",
+      "nativeLongestM": 227.586481,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 101051,
+      "trianglesAfter": 101051,
+      "drawCalls": 1,
+      "bytesBefore": 536084,
+      "bytesAfter": 622824
     },
     {
       "key": {
@@ -100,6 +124,30 @@
     {
       "key": {
         "kind": "norad",
+        "norad": "29107"
+      },
+      "file": "/models/cloudsat.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/cloudsat-c/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Kevin K. Lane)",
+      "credit": "NASA/Kevin K. Lane",
+      "logo": "none found",
+      "realSizeM": 5.08,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/cloudsat",
+      "nativeLongestM": 5.524984,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 11204,
+      "trianglesAfter": 11204,
+      "drawCalls": 7,
+      "bytesBefore": 705152,
+      "bytesAfter": 210560
+    },
+    {
+      "key": {
+        "kind": "norad",
         "norad": "33053"
       },
       "file": "/models/fermi.glb",
@@ -116,10 +164,10 @@
         0
       ],
       "trianglesBefore": 172788,
-      "trianglesAfter": 164662,
-      "drawCalls": 29,
+      "trianglesAfter": 86393,
+      "drawCalls": 1,
       "bytesBefore": 1379016,
-      "bytesAfter": 1675984
+      "bytesAfter": 384712
     },
     {
       "key": {
@@ -148,26 +196,74 @@
     {
       "key": {
         "kind": "norad",
-        "norad": "43613"
+        "norad": "39574"
       },
-      "file": "/models/icesat-2.glb",
-      "sourceUrl": "https://science.nasa.gov/3d-resources/ice-clouds-and-land-elevation-satellite-2-icesat-2-a/",
+      "file": "/models/gpm.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/global-precipitation-measurement/",
       "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney)",
       "credit": "NASA/Christopher R. Meaney",
       "logo": "none found",
-      "realSizeM": 10,
-      "realSizeCitation": "https://icesat-2.gsfc.nasa.gov/sites/default/files/page_files/Fact%20Sheet_0828_2018_0.pdf",
-      "nativeLongestM": 7.561237,
+      "realSizeM": 13.41,
+      "realSizeCitation": "https://gpm.nasa.gov/missions/GPM/core-observatory",
+      "nativeLongestM": 431.826428,
       "poseAxis": [
         0,
         -1,
         0
       ],
-      "trianglesBefore": 201656,
-      "trianglesAfter": 181460,
-      "drawCalls": 26,
-      "bytesBefore": 1499504,
-      "bytesAfter": 1425584
+      "trianglesBefore": 282774,
+      "trianglesAfter": 98439,
+      "drawCalls": 3,
+      "bytesBefore": 2257008,
+      "bytesAfter": 502588
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "29479"
+      },
+      "file": "/models/hinode.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/hinode-solar-b/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney)",
+      "credit": "NASA/Christopher R. Meaney",
+      "logo": "none found",
+      "realSizeM": 10,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/hinode",
+      "nativeLongestM": 229.619946,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 125548,
+      "trianglesAfter": 106714,
+      "drawCalls": 1,
+      "bytesBefore": 276248,
+      "bytesAfter": 392104
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "43613"
+      },
+      "file": "/models/icesat-2.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/ice-clouds-and-land-elevation-satellite-2-icesat-2-c/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney)",
+      "credit": "NASA/Christopher R. Meaney",
+      "logo": "none found",
+      "realSizeM": 10,
+      "realSizeCitation": "https://icesat-2.gsfc.nasa.gov/sites/default/files/page_files/Fact%20Sheet_0828_2018_0.pdf",
+      "nativeLongestM": 10.056311,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 751736,
+      "trianglesAfter": 89187,
+      "drawCalls": 5,
+      "bytesBefore": 9059632,
+      "bytesAfter": 349332
     },
     {
       "key": {
@@ -175,23 +271,47 @@
         "norad": "25544"
       },
       "file": "/models/iss.glb",
-      "sourceUrl": "https://science.nasa.gov/3d-resources/international-space-station-iss-b/",
-      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Michael D. Carbajal)",
-      "credit": "NASA/Michael D. Carbajal",
-      "logo": "none found",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/international-space-station-iss-d-igoal/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/JSC/Integrated Graphics, Operations, and Analysis Laboratory)",
+      "credit": "NASA/JSC/Integrated Graphics, Operations, and Analysis Laboratory",
+      "logo": "removed",
       "realSizeM": 109,
       "realSizeCitation": "https://www.nasa.gov/international-space-station/space-station-facts-and-figures/",
-      "nativeLongestM": 45.544365,
+      "nativeLongestM": 10.008171,
       "poseAxis": [
-        1,
         0,
+        -1,
         0
       ],
-      "trianglesBefore": 174440,
-      "trianglesAfter": 130314,
-      "drawCalls": 36,
-      "bytesBefore": 476992,
-      "bytesAfter": 583288
+      "trianglesBefore": 2707621,
+      "trianglesAfter": 163047,
+      "drawCalls": 33,
+      "bytesBefore": 95875648,
+      "bytesAfter": 2726468
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "33105"
+      },
+      "file": "/models/jason-2.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/ocean-surface-topography-mission-ostm-jason-2/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Kevin K. Lane)",
+      "credit": "NASA/Kevin K. Lane",
+      "logo": "none found",
+      "realSizeM": 9.6,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/jason-2",
+      "nativeLongestM": 2.248676,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 65314,
+      "trianglesAfter": 65314,
+      "drawCalls": 37,
+      "bytesBefore": 924688,
+      "bytesAfter": 466664
     },
     {
       "key": {
@@ -199,23 +319,47 @@
         "id": "jwst"
       },
       "file": "/models/jwst.glb",
-      "sourceUrl": "https://science.nasa.gov/3d-resources/james-webb-space-telescope-b/",
-      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney)",
-      "credit": "NASA/Christopher R. Meaney",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/james-webb-space-telescope-a/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Goddard Space Flight Center)",
+      "credit": "NASA/Goddard Space Flight Center",
       "logo": "none found",
       "realSizeM": 21.197,
       "realSizeCitation": "https://science.nasa.gov/mission/webb/fact-sheet/",
-      "nativeLongestM": 20.996151,
+      "nativeLongestM": 22.242536,
       "poseAxis": [
         0,
         -1,
         0
       ],
-      "trianglesBefore": 99239,
-      "trianglesAfter": 84741,
-      "drawCalls": 36,
-      "bytesBefore": 1004248,
-      "bytesAfter": 950964
+      "trianglesBefore": 493785,
+      "trianglesAfter": 172658,
+      "drawCalls": 1,
+      "bytesBefore": 4710016,
+      "bytesAfter": 1015364
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "25682"
+      },
+      "file": "/models/landsat-7.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/landsat-7/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher M. Garcia)",
+      "credit": "NASA/Christopher M. Garcia",
+      "logo": "none found",
+      "realSizeM": 9.5,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/landsat-7",
+      "nativeLongestM": 1.255568,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 40592,
+      "trianglesAfter": 40592,
+      "drawCalls": 3,
+      "bytesBefore": 160156,
+      "bytesAfter": 191888
     },
     {
       "key": {
@@ -236,10 +380,10 @@
         0
       ],
       "trianglesBefore": 85364,
-      "trianglesAfter": 81340,
-      "drawCalls": 33,
+      "trianglesAfter": 73795,
+      "drawCalls": 5,
       "bytesBefore": 780280,
-      "bytesAfter": 727980
+      "bytesAfter": 691200
     },
     {
       "key": {
@@ -247,23 +391,23 @@
         "id": "lro"
       },
       "file": "/models/lro.glb",
-      "sourceUrl": "https://science.nasa.gov/3d-resources/lunar-reconnaissance-orbiter-a/",
-      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney)",
-      "credit": "NASA/Christopher R. Meaney",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/lunar-reconnaissance-orbiter-b/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Brian E. Kumanchik; NASA/Christian A. Lopez)",
+      "credit": "NASA/Brian E. Kumanchik; NASA/Christian A. Lopez",
       "logo": "none found",
       "realSizeM": 4.27,
       "realSizeCitation": "https://www.eoportal.org/satellite-missions/lro",
-      "nativeLongestM": 33.277368,
+      "nativeLongestM": 6.226915,
       "poseAxis": [
         0,
         -1,
         0
       ],
-      "trianglesBefore": 76349,
-      "trianglesAfter": 71296,
-      "drawCalls": 28,
-      "bytesBefore": 654500,
-      "bytesAfter": 753868
+      "trianglesBefore": 8142,
+      "trianglesAfter": 8142,
+      "drawCalls": 9,
+      "bytesBefore": 2902744,
+      "bytesAfter": 239228
     },
     {
       "key": {
@@ -291,6 +435,102 @@
     },
     {
       "key": {
+        "kind": "norad",
+        "norad": "40482"
+      },
+      "file": "/models/mms.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/magnetospheric-multiscale-mms-b/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney)",
+      "credit": "NASA/Christopher R. Meaney",
+      "logo": "none found",
+      "realSizeM": 14.51,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/mms (octagonal bus + 5 m rigid magnetometer booms; 14.51 m span in NASA 1:1 m model)",
+      "nativeLongestM": 14.510736,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 157842,
+      "trianglesAfter": 86408,
+      "drawCalls": 3,
+      "bytesBefore": 1181276,
+      "bytesAfter": 403060
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "40483"
+      },
+      "file": "/models/mms.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/magnetospheric-multiscale-mms-b/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney; identical 4-spacecraft MMS observatory)",
+      "credit": "NASA/Christopher R. Meaney",
+      "logo": "none found",
+      "realSizeM": 14.51,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/mms",
+      "nativeLongestM": 14.510736,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 157842,
+      "trianglesAfter": 86408,
+      "drawCalls": 3,
+      "bytesBefore": 1181276,
+      "bytesAfter": 403060
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "40484"
+      },
+      "file": "/models/mms.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/magnetospheric-multiscale-mms-b/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney; identical 4-spacecraft MMS observatory)",
+      "credit": "NASA/Christopher R. Meaney",
+      "logo": "none found",
+      "realSizeM": 14.51,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/mms",
+      "nativeLongestM": 14.510736,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 157842,
+      "trianglesAfter": 86408,
+      "drawCalls": 3,
+      "bytesBefore": 1181276,
+      "bytesAfter": 403060
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "40485"
+      },
+      "file": "/models/mms.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/magnetospheric-multiscale-mms-b/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney; identical 4-spacecraft MMS observatory)",
+      "credit": "NASA/Christopher R. Meaney",
+      "logo": "none found",
+      "realSizeM": 14.51,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/mms",
+      "nativeLongestM": 14.510736,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 157842,
+      "trianglesAfter": 86408,
+      "drawCalls": 3,
+      "bytesBefore": 1181276,
+      "bytesAfter": 403060
+    },
+    {
+      "key": {
         "kind": "spacecraft",
         "id": "mro"
       },
@@ -315,6 +555,30 @@
     },
     {
       "key": {
+        "kind": "norad",
+        "norad": "40059"
+      },
+      "file": "/models/oco-2.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/orbiting-carbon-observatory-oco-2/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney)",
+      "credit": "NASA/Christopher R. Meaney",
+      "logo": "none found",
+      "realSizeM": 9,
+      "realSizeCitation": "https://science.nasa.gov/mission/oco-2/",
+      "nativeLongestM": 39.865299,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 41004,
+      "trianglesAfter": 41004,
+      "drawCalls": 1,
+      "bytesBefore": 280060,
+      "bytesAfter": 370800
+    },
+    {
+      "key": {
         "kind": "spacecraft",
         "id": "osiris-rex"
       },
@@ -325,17 +589,17 @@
       "logo": "none found",
       "realSizeM": 6.2,
       "realSizeCitation": "https://www.nasa.gov/wp-content/uploads/2016/06/osiris-rex_press_kit_0.pdf",
-      "nativeLongestM": 34.650702,
+      "nativeLongestM": 34.623204,
       "poseAxis": [
         0,
         1,
         0
       ],
       "trianglesBefore": 184407,
-      "trianglesAfter": 176238,
-      "drawCalls": 25,
+      "trianglesAfter": 92168,
+      "drawCalls": 1,
       "bytesBefore": 1281308,
-      "bytesAfter": 1103688
+      "bytesAfter": 360152
     },
     {
       "key": {
@@ -460,26 +724,170 @@
     {
       "key": {
         "kind": "norad",
-        "norad": "43435"
+        "norad": "39070"
       },
-      "file": "/models/tess.glb",
-      "sourceUrl": "https://science.nasa.gov/3d-resources/transiting-exoplanet-survey-satellite-tess-a/",
+      "file": "/models/tdrs.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/tracking-and-data-relay-satellites-tdrs-d/",
       "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney)",
       "credit": "NASA/Christopher R. Meaney",
       "logo": "none found",
-      "realSizeM": 3.9,
-      "realSizeCitation": "https://www.eoportal.org/satellite-missions/tess",
-      "nativeLongestM": 37.099998,
+      "realSizeM": 21,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/tdrs",
+      "nativeLongestM": 3.022411,
       "poseAxis": [
         0,
         -1,
         0
       ],
-      "trianglesBefore": 18314,
-      "trianglesAfter": 18314,
-      "drawCalls": 14,
-      "bytesBefore": 206576,
-      "bytesAfter": 188304
+      "trianglesBefore": 197235,
+      "trianglesAfter": 88433,
+      "drawCalls": 3,
+      "bytesBefore": 1795448,
+      "bytesAfter": 417384
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "39504"
+      },
+      "file": "/models/tdrs.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/tracking-and-data-relay-satellites-tdrs-d/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney; identical Boeing 601 TDRS-K/L/M series)",
+      "credit": "NASA/Christopher R. Meaney",
+      "logo": "none found",
+      "realSizeM": 21,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/tdrs",
+      "nativeLongestM": 3.022411,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 197235,
+      "trianglesAfter": 88433,
+      "drawCalls": 3,
+      "bytesBefore": 1795448,
+      "bytesAfter": 417384
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "42915"
+      },
+      "file": "/models/tdrs.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/tracking-and-data-relay-satellites-tdrs-d/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christopher R. Meaney; identical Boeing 601 TDRS-K/L/M series)",
+      "credit": "NASA/Christopher R. Meaney",
+      "logo": "none found",
+      "realSizeM": 21,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/tdrs",
+      "nativeLongestM": 3.022411,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 197235,
+      "trianglesAfter": 88433,
+      "drawCalls": 3,
+      "bytesBefore": 1795448,
+      "bytesAfter": 417384
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "43435"
+      },
+      "file": "/models/tess.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/transiting-exoplanet-survey-satellite-tess-b/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Matthew J. Garcia)",
+      "credit": "NASA/Matthew J. Garcia",
+      "logo": "none found",
+      "realSizeM": 3.9,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/tess",
+      "nativeLongestM": 7.393907,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 16161,
+      "trianglesAfter": 16161,
+      "drawCalls": 5,
+      "bytesBefore": 1693644,
+      "bytesAfter": 276888
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "30580"
+      },
+      "file": "/models/themis.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/time-history-of-events-and-macroscale-interactions-during-substorms-themis/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/JPL/Eyes on the Solar System)",
+      "credit": "NASA/JPL/Eyes on the Solar System",
+      "logo": "none found",
+      "realSizeM": 7.21,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/themis (spacecraft bus + deployed rigid booms; 7.21 m span in NASA/JPL 1:1 m Eyes model)",
+      "nativeLongestM": 7.206683,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 11424,
+      "trianglesAfter": 11424,
+      "drawCalls": 4,
+      "bytesBefore": 682092,
+      "bytesAfter": 109376
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "30797"
+      },
+      "file": "/models/themis.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/time-history-of-events-and-macroscale-interactions-during-substorms-themis/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/JPL/Eyes on the Solar System; identical 5-probe THEMIS mission)",
+      "credit": "NASA/JPL/Eyes on the Solar System",
+      "logo": "none found",
+      "realSizeM": 7.21,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/themis",
+      "nativeLongestM": 7.206683,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 11424,
+      "trianglesAfter": 11424,
+      "drawCalls": 4,
+      "bytesBefore": 682092,
+      "bytesAfter": 109376
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "30798"
+      },
+      "file": "/models/themis.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/time-history-of-events-and-macroscale-interactions-during-substorms-themis/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/JPL/Eyes on the Solar System; identical 5-probe THEMIS mission)",
+      "credit": "NASA/JPL/Eyes on the Solar System",
+      "logo": "none found",
+      "realSizeM": 7.21,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/themis",
+      "nativeLongestM": 7.206683,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 11424,
+      "trianglesAfter": 11424,
+      "drawCalls": 4,
+      "bytesBefore": 682092,
+      "bytesAfter": 109376
     },
     {
       "key": {

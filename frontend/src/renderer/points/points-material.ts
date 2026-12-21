@@ -1,4 +1,4 @@
-import { AdditiveBlending, ShaderMaterial, Vector3 } from 'three';
+import { AdditiveBlending, ShaderMaterial, Vector3, Vector4 } from 'three';
 import { WGS84_A_KM, WGS84_B_KM } from '@orcas/physics';
 import { OrbitClass } from '../../data/catalog-types.js';
 import { POINTS_VERTEX_SHADER } from './points-shader-core.js';
@@ -100,6 +100,7 @@ export function createPointsMaterial(): ShaderMaterial {
       uSelectedColor: { value: readCyanToken() },
       uCamPos: { value: new Vector3() },
       uEarthRadii: { value: new Vector3(WGS84_A_KM, WGS84_A_KM, WGS84_B_KM) },
+      uModelVolumes: { value: [new Vector4(), new Vector4(), new Vector4()] },
     },
   });
 }
