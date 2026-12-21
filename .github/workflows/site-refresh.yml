@@ -1,0 +1,124 @@
+name: Daily Site Refresh
+
+on:
+  schedule:
+    # Runs every day at 03:00 UTC to keep orbital elements and conjunction screening fresh.
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'Upload baked static build to Vercel production'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Ingest, Screen, Bake & Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: orcas
+          POSTGRES_PASSWORD: orcas
+          POSTGRES_DB: orcas
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+asyncpg://orcas:orcas@localhost:5432/orcas
+      SITE_DIR: ../data/site
+    steps:
+      - name: Check required repository secrets
+        env:
+          SPACE_TRACK_USERNAME: ${{ secrets.SPACE_TRACK_USERNAME }}
+          SPACE_TRACK_PASSWORD: ${{ secrets.SPACE_TRACK_PASSWORD }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          SHOULD_DEPLOY: ${{ github.event_name != 'workflow_dispatch' || inputs.deploy }}
+        run: |
+          missing=()
+          [ -z "$SPACE_TRACK_USERNAME" ] && missing+=("SPACE_TRACK_USERNAME")
+          [ -z "$SPACE_TRACK_PASSWORD" ] && missing+=("SPACE_TRACK_PASSWORD")
+          if [ "$SHOULD_DEPLOY" = "true" ]; then
+            [ -z "$VERCEL_TOKEN" ] && missing+=("VERCEL_TOKEN")
+            [ -z "$VERCEL_ORG_ID" ] && missing+=("VERCEL_ORG_ID")
+            [ -z "$VERCEL_PROJECT_ID" ] && missing+=("VERCEL_PROJECT_ID")
+          fi
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing required GitHub Actions secrets: ${missing[*]}"
+            echo "Add them under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.3.3
+
+      - name: Install backend dependencies & migrate database
+        working-directory: backend
+        run: |
+          uv sync
+          uv run alembic upgrade head
+
+      - name: Ingest Space-Track GP catalogue
+        working-directory: backend
+        env:
+          SPACE_TRACK_USERNAME: ${{ secrets.SPACE_TRACK_USERNAME }}
+          SPACE_TRACK_PASSWORD: ${{ secrets.SPACE_TRACK_PASSWORD }}
+        run: uv run python -m app.workers.tasks.ingest_spacetrack_gp --once
+
+      - name: Backfill CelesTrak SATCAT metadata
+        working-directory: backend
+        run: uv run python -m app.workers.tasks.ingest_satcat --once
+
+      - name: Screen catalogue conjunctions (24h window)
+        working-directory: backend
+        run: uv run python -m app.workers.tasks.screen_conjunctions --once
+
+      - name: Bake static site data
+        working-directory: backend
+        run: uv run python -m app.workers.tasks.bake_site --once
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Build static frontend bundle
+        env:
+          VITE_DATA_MODE: static
+        run: |
+          npm install --no-audit --no-fund
+          npm run build:packages
+          npm run build:frontend
+          rm -rf frontend/dist/data
+          cp -R data/site frontend/dist/data
+          du -sh frontend/dist
+
+      - name: Deploy static bundle to Vercel production
+        if: github.event_name != 'workflow_dispatch' || inputs.deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: npx --yes vercel@latest deploy frontend/dist --prod --yes --token="$VERCEL_TOKEN"
+
+      - name: Verify live production endpoints
+        if: github.event_name != 'workflow_dispatch' || inputs.deploy
+        run: |
+          curl -fsSI https://orcas-simulation.vercel.app/
+          curl -fsSI https://orcas-simulation.vercel.app/data/catalog.json.gz
+          curl -fsSI https://orcas-simulation.vercel.app/models/manifest.json
