@@ -3,7 +3,7 @@ import { useSelectionStore } from './selection-store.js';
 import { useSimulationStore } from './simulation-store.js';
 import { useViewStore } from './view-store.js';
 
-function isTypingTarget(target: EventTarget | null): boolean {
+export function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
 }

@@ -5,12 +5,12 @@ import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { sunlitFraction, sunPositionJ2000Km } from '@orcas/physics';
 import { modelKeyId, type ModelRow } from '../../data/model-manifest.js';
-import { Flag, hasPosition, type FrameState } from '../../simulation/frame-state.js';
+import type { FrameState } from '../../simulation/frame-state.js';
 import { useReducedMotion } from '../../state/use-reduced-motion.js';
 import { readColorToken } from '../scene-colors.js';
 import { TIER1_ECLIPSE_FLOOR } from '../instanced/tier1-write.js';
-import { SPACECRAFT } from '../solar/spacecraft.js';
 import type { SpacecraftBodies } from '../solar/spacecraft-bodies.js';
+import { readModelPositionKm } from './model-registry.js';
 import { antennaToEarthPose, cameraRelative, modelScaleKm, nadirPose } from './model-placement.js';
 import {
   applyModelEclipse,
@@ -23,7 +23,6 @@ import {
   type PreparedModel,
 } from './model-lifecycle.js';
 
-const SPACECRAFT_INDEX: ReadonlyMap<string, number> = new Map(SPACECRAFT.map((s, i) => [s.id, i]));
 const _objKm = new Vector3();
 
 export interface ModelInstanceProps {
@@ -33,28 +32,6 @@ export interface ModelInstanceProps {
   readonly spacecraftRef: MutableRefObject<SpacecraftBodies | null>;
   readonly onReady: (id: string) => void;
   readonly onDispose: (id: string) => void;
-}
-
-function readObjectPositionKm(
-  row: ModelRow,
-  frame: FrameState,
-  byNorad: Readonly<Record<string, number>>,
-  craft: SpacecraftBodies | null,
-  out: Vector3,
-): boolean {
-  if (row.key.kind === 'norad') {
-    const idx = byNorad[row.key.norad];
-    if (idx === undefined || idx >= frame.count) return false;
-    if ((frame.flags[idx] & Flag.Stale) !== 0 || !hasPosition(frame, idx)) return false;
-    out.set(frame.positions[idx * 3] ?? 0, frame.positions[idx * 3 + 1] ?? 0, frame.positions[idx * 3 + 2] ?? 0);
-    return Number.isFinite(out.x) && Number.isFinite(out.y) && Number.isFinite(out.z);
-  }
-  const scIdx = SPACECRAFT_INDEX.get(row.key.id);
-  if (scIdx === undefined || !craft || !craft.drawn[scIdx]) return false;
-  const pos = craft.scKm[scIdx];
-  if (!pos || !Number.isFinite(pos.x)) return false;
-  out.copy(pos);
-  return true;
 }
 
 /**
@@ -120,7 +97,7 @@ export function ModelInstance({
     if (!currentPrepared) return;
 
     const frame = frameStateRef.current;
-    const ok = readObjectPositionKm(row, frame, byNorad, spacecraftRef.current, _objKm);
+    const ok = readModelPositionKm(row, frame, byNorad, spacecraftRef.current, _objKm);
     const origin = originRef.current;
     const model = modelRef.current;
     if (origin && 'visible' in origin) origin.visible = ok;

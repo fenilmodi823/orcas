@@ -1,10 +1,11 @@
-const R_EARTH_A_KM = 6378.137;
+import { AU_KM, WGS84_A_KM } from '@orcas/physics';
+
 const R_GEO_KM = 42164;
 const NEAR_FLOOR_KM = 0.001; // 1 m
 const FAR_MULT = 2.2;
 /** The farthest thing drawn from the Earth: Voyager 1 at its export end, 267.8 AU (measured 2026-11-06), rounded
  * up to 300 AU. Covers the Moon (M1.11), the Sun, every planet and orbit line, and every spacecraft (S6c1). */
-const SOLAR_SYSTEM_REACH_KM = 300 * 149_597_870.7;
+const SOLAR_SYSTEM_REACH_KM = 300 * AU_KM;
 
 /**
  * Per-frame near/far for a SINGLE render pass — the reduction of brief §C.7.
@@ -39,7 +40,7 @@ export function computeNearFarKm(
 ): { nearKm: number; farKm: number } {
   const nearKm = Math.max(nearFloorKm, 0.5 * nearestRenderedSurfaceKm);
   const farKm = Math.max(
-    Math.max(camDistToEarthCentreKm + R_EARTH_A_KM, R_GEO_KM) * FAR_MULT,
+    Math.max(camDistToEarthCentreKm + WGS84_A_KM, R_GEO_KM) * FAR_MULT,
     camDistToEarthCentreKm + SOLAR_SYSTEM_REACH_KM,
   );
   return { nearKm, farKm };

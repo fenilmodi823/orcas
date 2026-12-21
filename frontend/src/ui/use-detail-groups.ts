@@ -11,7 +11,12 @@ import { useConjunctions } from './use-conjunctions.js';
  * caller already samples at display cadence. The Conjunction group is
  * appended last, from the latest screening run.
  */
-export function useDetailGroups(object: ObjectMeta | null, simulationMs: number, nowMs: number): DetailGroup[] {
+export function useDetailGroups(
+  object: ObjectMeta | null,
+  simulationMs: number,
+  nowMs: number,
+  includeLiveConjunctions = true,
+): DetailGroup[] {
   const satrec = useMemo(() => {
     if (!object) return null;
     try {
@@ -21,7 +26,7 @@ export function useDetailGroups(object: ObjectMeta | null, simulationMs: number,
     }
   }, [object]);
 
-  const conjunctions = useConjunctions(object?.norad ?? null);
+  const conjunctions = useConjunctions(includeLiveConjunctions ? (object?.norad ?? null) : null);
 
   if (!object) return [];
   const groups = buildDetailGroups(object, satrec, simulationMs, nowMs);

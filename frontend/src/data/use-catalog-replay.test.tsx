@@ -109,4 +109,30 @@ describe('useCatalog — historical replay', () => {
     expect(probe().dataset.replay).toBe('none');
     expect(fetchCatalogSnapshot).toHaveBeenCalledTimes(2);
   });
+
+  it('ignores a slower live load that resolves after startReplay already won', async () => {
+    let resolveLive!: (value: ReturnType<typeof record>[]) => void;
+    fetchCatalogSnapshot.mockReturnValue(
+      new Promise((resolve) => {
+        resolveLive = resolve;
+      }),
+    );
+    fetchCatalogReplay.mockResolvedValue([
+      record('90001', '2026-09-20T00:00:00Z'),
+      record('90002', '2026-09-19T00:00:00Z'),
+    ]);
+
+    const { getByText } = render(<ReplayProbe />);
+    fireEvent.click(getByText('replay'));
+
+    await waitFor(() => expect(probe().dataset.origin).toBe('replay'));
+    expect(probe().dataset.count).toBe('2');
+
+    // Now the initial slow live request finally resolves — it must not clobber replay.
+    resolveLive([record('90001', new Date().toISOString())]);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(probe().dataset.origin).toBe('replay');
+    expect(probe().dataset.replay).toBe(String(AT_MS));
+    expect(probe().dataset.count).toBe('2');
+  });
 });

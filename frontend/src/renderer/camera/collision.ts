@@ -1,8 +1,7 @@
 import { Vector3 } from 'three';
-import { AU_KM } from '@orcas/physics';
+import { AU_KM, WGS84_A_KM, WGS84_B_KM } from '@orcas/physics';
 
-export const R_EARTH_A_KM = 6378.137;
-const R_EARTH_B_KM = 6356.752;
+export const R_EARTH_A_KM = WGS84_A_KM;
 
 const FREE_ORBIT_MIN_ALT_KM = 120; // atmosphere shell inner boundary / near-plane clipping
 /** Zoom-out ceiling: 1,000 AU (Stage A, Q41), far enough to frame Voyager 1 at its export end (267.8 AU) with the
@@ -26,7 +25,7 @@ export function clampFreeOrbitRadiusKm(radiusKm: number): number {
 export function ellipsoidNormalizedDistance(posKm: Vector3): number {
   const x = posKm.x / R_EARTH_A_KM;
   const y = posKm.y / R_EARTH_A_KM;
-  const z = posKm.z / R_EARTH_B_KM;
+  const z = posKm.z / WGS84_B_KM;
   return Math.sqrt(x * x + y * y + z * z);
 }
 

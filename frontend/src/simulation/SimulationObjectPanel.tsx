@@ -25,7 +25,7 @@ interface SimulationObjectPanelProps {
  */
 export function SimulationObjectPanel({ scene, meta, provenance }: SimulationObjectPanelProps) {
   const currentTime = useSimulationClock(scene.loop);
-  const groups = useDetailGroups(meta, currentTime.getTime(), provenance.nowMs);
+  const groups = useDetailGroups(meta, currentTime.getTime(), provenance.nowMs, provenance.origin !== 'replay');
   const setSelected = useSelectionStore((s) => s.setSelected);
   const close = useCallback(() => setSelected(null), [setSelected]);
   // Null until the loop has computed a position (a cold start can take

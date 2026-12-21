@@ -9,10 +9,8 @@ import { ObjectDetail } from './ObjectDetail.js';
 import type { DetailGroup } from './object-detail-model.js';
 import { FilterChip } from './FilterChip.js';
 import type { SelectableObject, FilterClass } from '../state/selection-store.js';
+import { PANEL_SPRING } from './motion.js';
 import './TimeDock.css';
-
-/** Design.md §5: panels spring, stiffness 220 / damping 26. */
-const PANEL_SPRING = { type: 'spring', stiffness: 220, damping: 26 } as const;
 
 export interface FilterOption {
   orbitClass: FilterClass;
