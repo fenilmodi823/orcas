@@ -1,4 +1,4 @@
-import { ShaderMaterial } from 'three';
+import { ShaderMaterial, Vector4 } from 'three';
 import { POINTS_VERTEX_SHADER } from './points-shader-core.js';
 import { LOD_BAND_PX } from '../lod/lod-band.js';
 import { TIER_POINT } from './points-pick-id.js';
@@ -41,6 +41,7 @@ export function createPickMaterial(): ShaderMaterial {
     uniforms: {
       uLodLoPx: { value: LOD_BAND_PX.loPx },
       uLodHiPx: { value: LOD_BAND_PX.hiPx },
+      uModelVolumes: { value: [new Vector4(), new Vector4(), new Vector4()] },
     },
     fragmentShader: PICK_FRAGMENT_SHADER,
     transparent: false,

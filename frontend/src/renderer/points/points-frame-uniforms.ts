@@ -1,6 +1,7 @@
-import { PerspectiveCamera, ShaderMaterial } from 'three';
+import { PerspectiveCamera, ShaderMaterial, type Vector4 } from 'three';
 import type { BufferAttribute, Camera, InterleavedBufferAttribute, Points } from 'three';
 import { useCameraTunables } from '../camera/camera-tunables.js';
+import { MODEL_VOLUME_STRIDE } from '../models/model-registry.js';
 import { layerFade, SATELLITE_LAYER_RADIUS_KM } from '../scale-fade.js';
 
 /**
@@ -17,6 +18,7 @@ export function writePerFrameUniforms(
   positionAttribute: BufferAttribute | InterleavedBufferAttribute,
   camera: Camera,
   viewportHeightPx: number,
+  hiddenVolumes?: Float64Array,
 ): ShaderMaterial {
   positionAttribute.needsUpdate = true;
 
@@ -41,6 +43,18 @@ export function writePerFrameUniforms(
   const band = useCameraTunables.getState();
   material.uniforms.uLodLoPx.value = band.lodLoPx;
   material.uniforms.uLodHiPx.value = band.lodHiPx;
+
+  const volumes = material.uniforms.uModelVolumes?.value as Vector4[] | undefined;
+  if (volumes) {
+    for (let m = 0; m < volumes.length; m++) {
+      const base = m * MODEL_VOLUME_STRIDE;
+      if (hiddenVolumes && base + 3 < hiddenVolumes.length) {
+        volumes[m]?.set(hiddenVolumes[base] ?? 0, hiddenVolumes[base + 1] ?? 0, hiddenVolumes[base + 2] ?? 0, hiddenVolumes[base + 3] ?? 0);
+      } else {
+        volumes[m]?.set(0, 0, 0, 0);
+      }
+    }
+  }
 
   return material;
 }

@@ -6,6 +6,7 @@ import type { FrameState } from '../../simulation/frame-state.js';
 import { PLACEHOLDER_RADIUS_KM } from '../object-extents.js';
 import { apparentPx } from '../points/points-shading.js';
 import { LOD_BAND_PX, tier1Alpha, type LodBand } from '../lod/lod-band.js';
+import { isInsideModelVolume } from '../models/model-registry.js';
 import { lvlhQuaternion } from './lvlh-pose.js';
 
 /** The proxy is drawn at the same assumed extent the LOD band thresholds
@@ -77,6 +78,9 @@ export interface Tier1WriteArgs {
   /** Catalogue indices whose real 3D model is ready and drawn by ModelLayer;
    * those proxy instances are collapsed to zero scale. -1 entries mean none. */
   readonly hiddenIndices?: Int32Array;
+  /** Ready 3D model volumes `[xKm, yKm, zKm, radiusKm]` so co-located docked
+   * proxies (e.g. ISS modules) inside a loaded 3D model are also collapsed. */
+  readonly hiddenVolumes?: Float64Array;
 }
 
 /**
@@ -121,6 +125,7 @@ export function writeTier1Instances(args: Tier1WriteArgs): number {
     band,
     sunJ2000Km,
     hiddenIndices,
+    hiddenVolumes,
   } = args;
   const selectedIndex = args.selectedIndex ?? -1;
   mesh.position.copy(camPosKm);
@@ -132,8 +137,9 @@ export function writeTier1Instances(args: Tier1WriteArgs): number {
     lvlhQuaternion(_pos, _quat);
     // Shadow is also a function of the absolute position.
     const lit = sunJ2000Km ? sunlitFraction(_pos, sunJ2000Km) : 1;
+    const insideModel = hiddenVolumes !== undefined && isInsideModelVolume(_pos.x, _pos.y, _pos.z, hiddenVolumes);
     _pos.sub(camPosKm);
-    const hidden = hiddenIndices !== undefined && hiddenIndices.includes(i);
+    const hidden = (hiddenIndices !== undefined && hiddenIndices.includes(i)) || insideModel;
     _scale.setScalar(hidden ? 0 : TIER1_PROXY_SCALE_KM);
     _matrix.compose(_pos, _quat, _scale);
     mesh.setMatrixAt(slot, _matrix);

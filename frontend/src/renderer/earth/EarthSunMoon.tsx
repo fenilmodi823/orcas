@@ -32,6 +32,8 @@ interface Props {
   readonly labelsRef: MutableRefObject<BodyLabelRefs>;
   /** Shared handle so ModelLayer can read live spacecraft positions without duplicate ephemeris lookups. */
   readonly spacecraftRef?: MutableRefObject<SpacecraftBodies | null>;
+  /** Ready deep-space spacecraft IDs whose 2 px dot is superseded by a close 3D model. */
+  readonly hiddenSpacecraftRef?: MutableRefObject<Set<string>>;
 }
 
 /**
@@ -40,7 +42,7 @@ interface Props {
  * the final camera position each frame, and the near plane is pulled in here
  * for any body nearer than the Earth.
  */
-export function EarthSunMoon({ frameStateRef, labelsRef, spacecraftRef }: Props) {
+export function EarthSunMoon({ frameStateRef, labelsRef, spacecraftRef, hiddenSpacecraftRef }: Props) {
   const { gl } = useThree();
   const system = useMemo(() => createEarthSunMoon(), []);
   const planets = useMemo(() => createPlanetBodies(Math.min(8, gl.capabilities.getMaxAnisotropy())), [gl]);
@@ -85,7 +87,7 @@ export function EarthSunMoon({ frameStateRef, labelsRef, spacecraftRef }: Props)
       sunKm = analyticSunKm.set(s.x, s.y, s.z);
     }
     moons.update(epochMs, ephemerisRef.current, planets.placed ? planets.planetKm : null, sunKm, camera, viewport, hoveredBody, selectedBody);
-    craft.update(epochMs, ephemerisRef.current, camera, viewport, hoveredBody, selectedBody);
+    craft.update(epochMs, ephemerisRef.current, camera, viewport, hoveredBody, selectedBody, hiddenSpacecraftRef?.current);
     writeMoonShadows(planets.materials, planets.planetKm, moons.moonKm, moons.drawn);
     system.update(epochMs, camera, fov, viewport, sunKm, hoveredBody === 'moon');
     labelWriter.write(at, camera, size.width, size.height, sunKm, system.moonKm);

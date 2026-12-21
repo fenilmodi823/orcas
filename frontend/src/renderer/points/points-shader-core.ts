@@ -36,6 +36,10 @@ uniform float uFocusActive;
 uniform float uSelectedEntityId;
 uniform vec3 uCamPos;
 uniform vec3 uEarthRadii;
+// Ready 3D model volumes (xyz = world position km, w = radius km, 0 = unused)
+// so Tier 0 point halos fade out once a loaded 3D model covers the object and
+// any co-located docked entries inside its radius.
+uniform vec4 uModelVolumes[3];
 // P4.D23/24: every object renders in its orbit-class colour at rest,
 // indexed by the OrbitClass enum (LEO=0, MEO=1, GEO=2, HEO=3, Unknown=4).
 // Selection still overrides to uSelectedColor — orbit-class colour is never
@@ -98,6 +102,14 @@ void main() {
     * mix(1.0, mix(uDimFactor, 1.0, isSelected), uFocusActive)
     * uLayerFade
     * (1.0 - smoothstep(uLodLoPx, uLodHiPx, truePx));
+
+  for (int m = 0; m < 3; m++) {
+    float r = uModelVolumes[m].w;
+    if (r > 0.0 && length(position - uModelVolumes[m].xyz) <= r) {
+      float modelPx = r * uPixelsPerRadian / dist;
+      fades *= (1.0 - smoothstep(uLodLoPx, uLodHiPx, modelPx));
+    }
+  }
 
   // 2. compensate: an object drawn larger than reality is dimmed by the
   //    area ratio, so distant debris stays visible but recedes.

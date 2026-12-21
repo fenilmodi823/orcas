@@ -1,6 +1,6 @@
 import { Component, Suspense, useCallback, useRef, useState } from 'react';
 import type { MutableRefObject, ReactNode } from 'react';
-import { Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { useFrame } from '@react-three/fiber';
 import { modelKeyId, type ModelRow } from '../../data/model-manifest.js';
 import { useModelManifest } from '../../data/use-model-manifest.js';
@@ -8,7 +8,16 @@ import { Flag, hasPosition, type FrameState } from '../../simulation/frame-state
 import { useSelectionStore } from '../../state/selection-store.js';
 import { SPACECRAFT } from '../solar/spacecraft.js';
 import type { SpacecraftBodies } from '../solar/spacecraft-bodies.js';
-import { chooseMounted, MAX_MODELS, modelFor, NEAR_FACTOR, writeHiddenIndices, type NearModel } from './model-registry.js';
+import {
+  chooseMounted,
+  MAX_MODELS,
+  modelFor,
+  NEAR_FACTOR,
+  writeHiddenIndices,
+  writeHiddenSpacecraft,
+  writeHiddenVolumes,
+  type NearModel,
+} from './model-registry.js';
 import { ModelInstance } from './ModelInstance.js';
 
 const SPACECRAFT_INDEX: ReadonlyMap<string, number> = new Map(SPACECRAFT.map((s, i) => [s.id, i]));
@@ -57,6 +66,8 @@ export interface ModelLayerProps {
   readonly byNorad: Readonly<Record<string, number>>;
   readonly spacecraftRef: MutableRefObject<SpacecraftBodies | null>;
   readonly hiddenIndicesRef: MutableRefObject<Int32Array>;
+  readonly hiddenVolumesRef?: MutableRefObject<Float64Array>;
+  readonly hiddenSpacecraftRef?: MutableRefObject<Set<string>>;
 }
 
 /**
@@ -70,6 +81,8 @@ export function ModelLayer({
   byNorad,
   spacecraftRef,
   hiddenIndicesRef,
+  hiddenVolumesRef,
+  hiddenSpacecraftRef,
 }: ModelLayerProps): React.ReactElement | null {
   const manifest = useModelManifest();
   const [mounted, setMounted] = useState<readonly ModelRow[]>([]);
@@ -85,10 +98,12 @@ export function ModelLayer({
     readyIdsRef.current.delete(id);
   }, []);
 
-  useFrame(({ camera }) => {
+  useFrame(({ camera, size }) => {
     const hidden = hiddenIndicesRef.current;
     if (!manifest || manifest.models.length === 0) {
       hidden.fill(-1);
+      hiddenVolumesRef?.current.fill(0);
+      hiddenSpacecraftRef?.current.clear();
       return;
     }
 
@@ -137,6 +152,13 @@ export function ModelLayer({
     }
 
     writeHiddenIndices(mountedRef.current, readyIdsRef.current, byNorad, hidden);
+    if (hiddenVolumesRef) {
+      writeHiddenVolumes(mountedRef.current, readyIdsRef.current, byNorad, frame, hiddenVolumesRef.current);
+    }
+    if (hiddenSpacecraftRef && camera instanceof PerspectiveCamera && size) {
+      const pxPerRad = size.height / ((camera.fov * Math.PI) / 180);
+      writeHiddenSpacecraft(mountedRef.current, readyIdsRef.current, craft, camera.position, pxPerRad, hiddenSpacecraftRef.current);
+    }
   });
 
   if (mounted.length === 0) return null;
