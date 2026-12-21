@@ -1,3 +1,4 @@
+import { HISTORICAL_2009_RECORDS, isHistorical2009Ms } from './historical-2009.js';
 import { isStaticSite, readSiteFile, setDataAsOf } from './site-mode.js';
 
 const DEFAULT_API_BASE_URL = 'http://localhost:8000';
@@ -97,6 +98,7 @@ function detailOf(body: unknown): string | null {
  * the error message, so the UI can say it rather than a bare status code.
  */
 export async function fetchCatalogReplay(atMs: number): Promise<readonly unknown[]> {
+  if (isHistorical2009Ms(atMs)) return HISTORICAL_2009_RECORDS;
   if (isStaticSite()) return publishedReplay(atMs);
   const at = encodeURIComponent(new Date(atMs).toISOString());
   let res: Response;

@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchCatalogReplay, fetchCatalogSnapshot } from './catalog-client.js';
 import { loadPersistedSnapshot, persistSnapshot } from './catalog-db.js';
 import { buildSnapshot } from './catalog-snapshot.js';
+import { isHistorical2009Ms } from './historical-2009.js';
 import { isStaticSite, presentMs } from './site-mode.js';
 import { fallbackRecords } from './fallback-snapshot.js';
 import type { CatalogSnapshot } from './catalog-types.js';
@@ -78,27 +79,31 @@ async function loadLive(): Promise<CatalogState> {
 export function useCatalog(): CatalogHandle {
   const [state, setState] = useState<CatalogState>(LOADING);
   const [liveRequest, setLiveRequest] = useState(0);
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
-    let cancelled = false;
+    const reqId = ++requestIdRef.current;
     void loadLive().then((next) => {
-      if (!cancelled) setState(next);
+      if (reqId === requestIdRef.current) setState(next);
     });
     return () => {
-      cancelled = true;
+      requestIdRef.current += 1;
     };
   }, [liveRequest]);
 
   const startReplay = useCallback(async (atMs: number) => {
+    const reqId = ++requestIdRef.current;
     try {
       const records = await fetchCatalogReplay(atMs);
+      if (reqId !== requestIdRef.current) return false;
       const snapshot = buildSnapshot(records, atMs, Date.now());
       // On the static site Watch replays the published data itself, so it stays
       // 'published': stale only once that data is past its window (Q37).
-      const origin = isStaticSite() ? 'published' : 'replay';
+      const origin = isHistorical2009Ms(atMs) ? 'replay' : isStaticSite() ? 'published' : 'replay';
       setState({ snapshot, origin, loading: false, error: null, replayAtMs: atMs, replayError: null });
       return true;
     } catch (err) {
+      if (reqId !== requestIdRef.current) return false;
       const replayError = err instanceof Error ? err.message : String(err);
       setState((prev) => ({ ...prev, replayError }));
       return false;
@@ -106,6 +111,7 @@ export function useCatalog(): CatalogHandle {
   }, []);
 
   const endReplay = useCallback(() => {
+    requestIdRef.current += 1;
     setState(LOADING);
     setLiveRequest((n) => n + 1);
   }, []);

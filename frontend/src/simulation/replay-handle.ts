@@ -1,4 +1,6 @@
+import { isHistorical2009Ms } from '../data/historical-2009.js';
 import { useSelectionStore } from '../state/selection-store.js';
+import { useSimulationStore } from '../state/simulation-store.js';
 import type { ReplayHandle } from '../ui/ReplayControl.js';
 
 /**
@@ -16,6 +18,17 @@ export function toReplayHandle(replay: ReplayHandle): ReplayHandle {
     },
     end: () => {
       clearPair();
+      if (isHistorical2009Ms(replay.atMs)) {
+        useSelectionStore.getState().clearSelection();
+        useSimulationStore.getState().jumpToNow();
+        if (typeof window !== 'undefined') {
+          const url = new URL(window.location.href);
+          if (url.searchParams.has('replay')) {
+            url.searchParams.delete('replay');
+            window.history.replaceState(null, '', url.toString());
+          }
+        }
+      }
       replay.end();
     },
   };

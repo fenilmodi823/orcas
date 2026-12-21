@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { CatalogProvenance } from '../data/catalog-provenance.js';
+import { isHistorical2009Ms } from '../data/historical-2009.js';
 import type { LiveSceneState } from '../renderer/live/use-live-scene.js';
 import { getChromeRect, subscribeChromeRects } from '../state/chrome-rects.js';
 import { GlassSurface } from '../ui/GlassSurface.js';
+import { Historical2009Panel } from '../ui/Historical2009Panel.js';
 import { PanelErrorBoundary } from '../ui/PanelErrorBoundary.js';
 import { SiteNotices } from '../ui/SiteNotices.js';
 import { StatusPill } from '../ui/StatusPill.js';
@@ -21,6 +23,7 @@ interface StatusWindowProps {
   readonly replay: ReplayHandle;
   readonly requestView: (view: PendingView, replayAtMs: number) => Promise<boolean>;
   readonly stale: boolean;
+  readonly onReplay2009?: () => void;
 }
 
 /**
@@ -30,7 +33,7 @@ interface StatusWindowProps {
  * same surface full height. One tree on every tier, so nothing remounts when
  * the tier changes (a rotated phone keeps the warning's state).
  */
-export function StatusWindow({ scene, provenance, replay, requestView, stale }: StatusWindowProps) {
+export function StatusWindow({ scene, provenance, replay, requestView, stale, onReplay2009 }: StatusWindowProps) {
   const root = useRef<HTMLDivElement>(null);
   const chip = useRef<HTMLButtonElement>(null);
   const surface = useRef<HTMLDivElement>(null);
@@ -43,7 +46,8 @@ export function StatusWindow({ scene, provenance, replay, requestView, stale }: 
     setOpen(false);
     chip.current?.focus();
   }, []);
-  const critical = kind === 'message';
+  const is2009 = isHistorical2009Ms(replay.atMs);
+  const critical = is2009 || kind === 'message';
   const epoch = new Date(provenance.medianEpochMs);
   const { label, value } = epochWords(epoch, provenance.nowMs, stale);
 
@@ -77,8 +81,8 @@ export function StatusWindow({ scene, provenance, replay, requestView, stale }: 
   return (
     <div ref={root} className="status-window" data-critical={critical ? '' : undefined} data-open={open ? '' : undefined}>
       <button ref={chip} type="button" className="status-window__chip" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
-        <span className="status-window__chip-label">{critical ? 'Close approach' : label}</span>
-        <span className="status-window__chip-value">{critical ? 'due' : value}</span>
+        <span className="status-window__chip-label">{is2009 ? '2009 Replay' : critical ? 'Close approach' : label}</span>
+        <span className="status-window__chip-value">{is2009 ? 'Iridium–Cosmos' : critical ? 'due' : value}</span>
       </button>
       {/* Outside the button (its children are presentational) and outside any display:none ancestor. */}
       <span className="status-window__sr" aria-live="polite">{critical ? 'Close approach due' : ''}</span>
@@ -86,11 +90,25 @@ export function StatusWindow({ scene, provenance, replay, requestView, stale }: 
         <button type="button" className="status-window__close" aria-label="Close orbit data and close approaches" onClick={close}>✕</button>
         <section className="status-window__data" aria-label="Orbit data">
           <StatusPill epoch={epoch} stale={stale} nowMs={provenance.nowMs} />
-          <SiteNotices nowMs={provenance.nowMs} />
+          {!is2009 && <SiteNotices nowMs={provenance.nowMs} />}
         </section>
-        <section className="status-window__passes" aria-label="Close approaches">
-          <PanelErrorBoundary label="Close-approach warning">
-            <SimulationWarning scene={scene} provenance={provenance} replay={replay} requestView={requestView} onKind={onKind} />
+        <section className="status-window__passes" aria-label={is2009 ? '2009 historical replay' : 'Close approaches'}>
+          <PanelErrorBoundary label={is2009 ? '2009 historical replay' : 'Close-approach warning'}>
+            {is2009 ? (
+              <Historical2009Panel scene={scene} onExit={replay.end} />
+            ) : (
+              <>
+                <SimulationWarning scene={scene} provenance={provenance} replay={replay} requestView={requestView} onKind={onKind} />
+                {onReplay2009 && (
+                  <div className="status-window__hist">
+                    <span>10 Feb 2009 · Iridium 33 / Cosmos 2251</span>
+                    <button type="button" className="status-window__hist-btn" onClick={onReplay2009}>
+                      Replay 2009
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
           </PanelErrorBoundary>
         </section>
       </GlassSurface>

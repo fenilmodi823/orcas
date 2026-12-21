@@ -19,7 +19,7 @@ export interface ReplayHandle {
  * there. History is only as deep as ingestion; when it isn't deep enough,
  * the backend says how far back it goes and that is shown here.
  */
-export function ReplayControl({ replay }: { replay: ReplayHandle }) {
+export function ReplayControl({ replay, onReplay2009 }: { replay: ReplayHandle; onReplay2009?: () => void }) {
   const [value, setValue] = useState('');
   const [pending, setPending] = useState(false);
   const [maxValue] = useState(() => toUtcDateTimeLocal(Date.now()));
@@ -40,10 +40,17 @@ export function ReplayControl({ replay }: { replay: ReplayHandle }) {
 
   if (isStaticSite()) {
     return (
-      <p className="replay-control__status">
-        Replays of other days run in the local version: <code>docker compose up</code> from{' '}
-        <a href="https://github.com/fenilmodi823/orcas" target="_blank" rel="noreferrer">the GitHub repository</a>.
-      </p>
+      <div className="replay-control" role="group" aria-label="Historical replay">
+        {onReplay2009 && (
+          <button type="button" className="replay-control__button" onClick={onReplay2009}>
+            Replay 10 Feb 2009 Iridium–Cosmos collision
+          </button>
+        )}
+        <p className="replay-control__status">
+          Replays of other days run in the local version: <code>docker compose up</code> from{' '}
+          <a href="https://github.com/fenilmodi823/orcas" target="_blank" rel="noreferrer">the GitHub repository</a>.
+        </p>
+      </div>
     );
   }
 
@@ -71,6 +78,11 @@ export function ReplayControl({ replay }: { replay: ReplayHandle }) {
       <button type="submit" className="replay-control__button" disabled={atMs === null || pending}>
         {pending ? 'Loading…' : 'Replay'}
       </button>
+      {onReplay2009 && (
+        <button type="button" className="replay-control__button" onClick={onReplay2009}>
+          2009 Iridium–Cosmos
+        </button>
+      )}
       {replay.error && (
         <p className="replay-control__error" role="alert">
           {replay.error}

@@ -9,7 +9,7 @@ import type { FrameState } from '../../simulation/frame-state.js';
 import type { ObjectMeta } from '../../data/catalog-types.js';
 import { useSelectionStore } from '../../state/selection-store.js';
 import { readOrbitClassColor } from './path-orbit-class-tint.js';
-import { readCyanToken } from '../scene-colors.js';
+import { readColorToken, readCyanToken } from '../scene-colors.js';
 import { featuredIndices, FEATURED_OBJECT_IDS } from './featured-norads.js';
 import { sampleOrbitPath, DEFAULT_PATH_SAMPLES } from './orbit-path.js';
 import { writePathBuffers } from './path-geometry.js';
@@ -74,6 +74,10 @@ export function OrbitPaths({ frameStateRef, objects, byNorad }: Props): React.Re
     const c = readCyanToken();
     return { r: c.r, g: c.g, b: c.b };
   }, []);
+  const critical = useMemo(() => {
+    const c = readColorToken('--critical', '#ff3b30');
+    return { r: c.r, g: c.g, b: c.b };
+  }, []);
 
   const featuredSlots = useMemo<PathSlot[]>(() => {
     const buf = new Uint32Array(FEATURED_OBJECT_IDS.size);
@@ -92,18 +96,22 @@ export function OrbitPaths({ frameStateRef, objects, byNorad }: Props): React.Re
   const groupRef = useRef<Group>(null);
   const featuredLineRefs = useRef<(Line2 | null)[]>([]);
   const selectionLineRef = useRef<Line2 | null>(null);
+  const counterpartLineRef = useRef<Line2 | null>(null);
 
   const selectedNoradRef = useRef<string | null>(null);
   const hoveredNoradRef = useRef<string | null>(null);
+  const counterpartNoradRef = useRef<string | null>(null);
   useEffect(() => {
-    const read = (s: { selectedNorad: string | null; hoveredNorad: string | null }) => {
+    const read = (s: { selectedNorad: string | null; hoveredNorad: string | null; watchPair: { counterpart: string } | null }) => {
       selectedNoradRef.current = s.selectedNorad;
       hoveredNoradRef.current = s.hoveredNorad;
+      counterpartNoradRef.current = s.watchPair?.counterpart ?? null;
     };
     read(useSelectionStore.getState());
     return useSelectionStore.subscribe(read);
   }, []);
   const selectedSlotRef = useRef<PathSlot | null>(null);
+  const counterpartSlotRef = useRef<PathSlot | null>(null);
 
   function pushGeometry(line: Line2, slot: PathSlot): void {
     patchLineMaterial(line.material); // the reversed-depth near trim; a no-op after the first time
@@ -171,24 +179,30 @@ export function OrbitPaths({ frameStateRef, objects, byNorad }: Props): React.Re
       line.material.opacity = fade;
     }
 
-    const norad = selectedNoradRef.current;
-    const line = selectionLineRef.current;
-    if (norad === null) {
-      selectedSlotRef.current = null;
-      if (line) line.visible = false;
-    } else if (selectedSlotRef.current?.noradId !== norad) {
-      const i = byNorad[norad];
-      selectedSlotRef.current =
-        i === undefined ? null : makeSlot(i, norad, satrecFromOmm(objects[i].record), cyan);
-      if (line) line.visible = false;
-    }
-    if (selectedSlotRef.current) {
-      resampleIfDue(selectedSlotRef.current, line, wallMs, epochMs);
-      if (line && selectedSlotRef.current.drawn) {
-        applyCameraRelative(line, selectedSlotRef.current, camX, camY, camZ);
-        line.material.opacity = fade;
+    const syncDynamic = (
+      norad: string | null,
+      slotRef: MutableRefObject<PathSlot | null>,
+      line: Line2 | null,
+      rgb: { readonly r: number; readonly g: number; readonly b: number },
+    ) => {
+      if (norad === null) {
+        slotRef.current = null;
+        if (line) line.visible = false;
+      } else if (slotRef.current?.noradId !== norad) {
+        const i = byNorad[norad];
+        slotRef.current = i === undefined ? null : makeSlot(i, norad, satrecFromOmm(objects[i].record), rgb);
+        if (line) line.visible = false;
       }
-    }
+      if (slotRef.current) {
+        resampleIfDue(slotRef.current, line, wallMs, epochMs);
+        if (line && slotRef.current.drawn) {
+          applyCameraRelative(line, slotRef.current, camX, camY, camZ);
+          line.material.opacity = fade;
+        }
+      }
+    };
+    syncDynamic(selectedNoradRef.current, selectedSlotRef, selectionLineRef.current, cyan);
+    syncDynamic(counterpartNoradRef.current, counterpartSlotRef, counterpartLineRef.current, critical);
   });
 
   return (
@@ -207,6 +221,14 @@ export function OrbitPaths({ frameStateRef, objects, byNorad }: Props): React.Re
       <Line
         ref={(l) => {
           selectionLineRef.current = l as Line2 | null;
+        }}
+        points={BOOTSTRAP_POINTS}
+        vertexColors={BOOTSTRAP_COLORS}
+        lineWidth={SELECTION_LINE_WIDTH_PX}
+      />
+      <Line
+        ref={(l) => {
+          counterpartLineRef.current = l as Line2 | null;
         }}
         points={BOOTSTRAP_POINTS}
         vertexColors={BOOTSTRAP_COLORS}
