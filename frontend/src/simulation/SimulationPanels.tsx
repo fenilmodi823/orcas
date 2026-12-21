@@ -4,6 +4,7 @@ import type { LiveSceneState } from '../renderer/live/use-live-scene.js';
 import { BottomSheet } from '../ui/BottomSheet.js';
 import { ObjectNotFound } from '../ui/ObjectNotFound.js';
 import { PanelErrorBoundary } from '../ui/PanelErrorBoundary.js';
+import { PANEL_SPRING } from '../ui/motion.js';
 import { useReducedMotion } from '../state/use-reduced-motion.js';
 import { useSelectionStore } from '../state/selection-store.js';
 import { useViewStore } from '../state/view-store.js';
@@ -11,9 +12,6 @@ import { SimulationObjectPanel } from './SimulationObjectPanel.js';
 import { SimulationBodyPanel } from './SimulationBodyPanel.js';
 import type { TimeRange } from './coverage.js';
 import { useSelectedBody } from './use-selected-body.js';
-
-/** Design.md §5: panels spring, stiffness 220 / damping 26. */
-const PANEL_SPRING = { type: 'spring', stiffness: 220, damping: 26 } as const;
 
 /**
  * The left panel, for a satellite, a body (B.15, S5a), or an unknown `?object=` link (R3 B.33).

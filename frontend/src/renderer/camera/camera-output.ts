@@ -1,11 +1,11 @@
 import type { PerspectiveCamera, Vector2 } from 'three';
 import { Vector3 } from 'three';
+import { WGS84_A_KM } from '@orcas/physics';
 import type { CameraRig } from './camera-rig.js';
 import { rigCameraPosition } from './camera-rig.js';
 import { lookRotation } from './look-rotation.js';
 import { computeNearFarKm } from './near-far.js';
 
-const R_EARTH_A_KM = 6378.137;
 const NEAR_FAR_EPSILON = 0.01; // 1% — skip a projection rebuild for a tiny change
 const _pos = new Vector3();
 const _fwd = new Vector3();
@@ -45,7 +45,7 @@ export function applyNearFar(
   // its frame radius so min-zoom on ISS / JWST / Parker never clips the near edge).
   const targetSurfaceKm = targetExtentKm > 0 ? Math.max(MODEL_NEAR_FLOOR_KM, rigRadiusKm - targetExtentKm) : rigRadiusKm;
   const floorKm = targetExtentKm > 0 ? MODEL_NEAR_FLOOR_KM : 0.001;
-  const nearestSurface = Math.max(floorKm, Math.min(targetSurfaceKm, camDist - R_EARTH_A_KM));
+  const nearestSurface = Math.max(floorKm, Math.min(targetSurfaceKm, camDist - WGS84_A_KM));
   const nf = computeNearFarKm(nearestSurface, camDist, floorKm);
   if (
     Math.abs(camera.near - nf.nearKm) / nf.nearKm > NEAR_FAR_EPSILON ||

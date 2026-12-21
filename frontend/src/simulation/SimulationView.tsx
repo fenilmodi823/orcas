@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useCatalog } from '../data/use-catalog.js';
-import type { CatalogOrigin } from '../data/use-catalog.js';
-import {
-  HISTORICAL_2009_COSMOS_NORAD,
-  HISTORICAL_2009_IRIDIUM_NORAD,
-  HISTORICAL_2009_TCA_MS,
-  historical2009View,
-} from '../data/historical-2009.js';
+import { useCatalog, type CatalogOrigin } from '../data/use-catalog.js';
+import { HISTORICAL_2009_COSMOS_NORAD, HISTORICAL_2009_IRIDIUM_NORAD, HISTORICAL_2009_TCA_MS, historical2009View } from '../data/historical-2009.js';
 import { useProvenance } from '../data/use-provenance.js';
 import { modelCreditSources } from '../data/model-credits.js';
 import { useModelManifest } from '../data/use-model-manifest.js';
@@ -59,10 +53,7 @@ export function SimulationView() {
   const [initialView] = useState(() => parseViewState(new URLSearchParams(window.location.search)));
   const { takeView, requestView, viewRequest } = usePendingView(initialView, { atMs: replayAtMs, start: startReplay });
   const startReplay2009 = useCallback(() => {
-    useSelectionStore.getState().setWatchPair({
-      follow: HISTORICAL_2009_IRIDIUM_NORAD,
-      counterpart: HISTORICAL_2009_COSMOS_NORAD,
-    });
+    useSelectionStore.getState().setWatchPair({ follow: HISTORICAL_2009_IRIDIUM_NORAD, counterpart: HISTORICAL_2009_COSMOS_NORAD });
     void requestView(historical2009View(), HISTORICAL_2009_TCA_MS);
   }, [requestView]);
 

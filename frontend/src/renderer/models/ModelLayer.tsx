@@ -4,15 +4,15 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { useFrame } from '@react-three/fiber';
 import { modelKeyId, type ModelRow } from '../../data/model-manifest.js';
 import { useModelManifest } from '../../data/use-model-manifest.js';
-import { Flag, hasPosition, type FrameState } from '../../simulation/frame-state.js';
+import type { FrameState } from '../../simulation/frame-state.js';
 import { useSelectionStore } from '../../state/selection-store.js';
-import { SPACECRAFT } from '../solar/spacecraft.js';
 import type { SpacecraftBodies } from '../solar/spacecraft-bodies.js';
 import {
   chooseMounted,
   MAX_MODELS,
   modelFor,
   NEAR_FACTOR,
+  readModelPositionKm,
   writeHiddenIndices,
   writeHiddenSpacecraft,
   writeHiddenVolumes,
@@ -20,7 +20,6 @@ import {
 } from './model-registry.js';
 import { ModelInstance } from './ModelInstance.js';
 
-const SPACECRAFT_INDEX: ReadonlyMap<string, number> = new Map(SPACECRAFT.map((s, i) => [s.id, i]));
 const _pos = new Vector3();
 
 interface ErrorBoundaryProps {
@@ -121,24 +120,7 @@ export function ModelLayer({
     near.length = 0;
 
     for (const row of manifest.models) {
-      let hasPos = false;
-      if (row.key.kind === 'norad') {
-        const idx = byNorad[row.key.norad];
-        if (idx !== undefined && idx < frame.count && (frame.flags[idx] & Flag.Stale) === 0 && hasPosition(frame, idx)) {
-          _pos.set(frame.positions[idx * 3] ?? 0, frame.positions[idx * 3 + 1] ?? 0, frame.positions[idx * 3 + 2] ?? 0);
-          hasPos = Number.isFinite(_pos.x);
-        }
-      } else {
-        const scIdx = SPACECRAFT_INDEX.get(row.key.id);
-        if (scIdx !== undefined && craft && craft.drawn[scIdx]) {
-          const p = craft.scKm[scIdx];
-          if (p && Number.isFinite(p.x)) {
-            _pos.copy(p);
-            hasPos = true;
-          }
-        }
-      }
-      if (!hasPos) continue;
+      if (!readModelPositionKm(row, frame, byNorad, craft, _pos)) continue;
       const distanceKm = camera.position.distanceTo(_pos);
       if (distanceKm <= NEAR_FACTOR * (row.realSizeM / 1000)) {
         near.push({ row, distanceKm });

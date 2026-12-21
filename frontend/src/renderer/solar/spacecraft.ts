@@ -37,6 +37,9 @@ export const SPACECRAFT: readonly Spacecraft[] = [
   sc('mangalyaan', 'Mars Orbiter Mission (Mangalyaan)', -3, 2013, 2022),
 ];
 
+/** Map from spacecraft URL id to its index in `SPACECRAFT` and `SpacecraftBodies` buffers. */
+export const SPACECRAFT_INDEX: ReadonlyMap<string, number> = new Map(SPACECRAFT.map((s, i) => [s.id, i]));
+
 /** What Nearby frames (decision 7): a dot has no size, so the camera arrives a few tens of km out. */
 export const SPACECRAFT_FRAME_RADIUS_KM = 10;
 

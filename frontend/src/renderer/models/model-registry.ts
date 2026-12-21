@@ -3,7 +3,7 @@ import { modelKeyId, type ModelKey, type ModelManifest, type ModelRow } from '..
 import { Flag, hasPosition, type FrameState } from '../../simulation/frame-state.js';
 import { LOD_BAND_PX } from '../lod/lod-band.js';
 import { PLACEHOLDER_RADIUS_KM } from '../object-extents.js';
-import { SPACECRAFT } from '../solar/spacecraft.js';
+import { SPACECRAFT_INDEX } from '../solar/spacecraft.js';
 import type { SpacecraftBodies } from '../solar/spacecraft-bodies.js';
 import { modelFrameRadiusKm } from './model-placement.js';
 
@@ -12,7 +12,31 @@ export const NEAR_FACTOR = 50;
 /** Stride in Float64Array for ready model volumes: [xKm, yKm, zKm, radiusKm]. */
 export const MODEL_VOLUME_STRIDE = 4;
 
-const SPACECRAFT_INDEX: ReadonlyMap<string, number> = new Map(SPACECRAFT.map((s, i) => [s.id, i]));
+/**
+ * Resolve a model row's current world position (km) into `out`.
+ * Returns false if the object is missing, stale, not drawn, or non-finite.
+ */
+export function readModelPositionKm(
+  row: ModelRow,
+  frame: FrameState,
+  byNorad: Readonly<Record<string, number>>,
+  craft: SpacecraftBodies | null,
+  out: Vector3,
+): boolean {
+  if (row.key.kind === 'norad') {
+    const idx = byNorad[row.key.norad];
+    if (idx === undefined || idx >= frame.count) return false;
+    if ((frame.flags[idx] & Flag.Stale) !== 0 || !hasPosition(frame, idx)) return false;
+    out.set(frame.positions[idx * 3] ?? 0, frame.positions[idx * 3 + 1] ?? 0, frame.positions[idx * 3 + 2] ?? 0);
+    return Number.isFinite(out.x) && Number.isFinite(out.y) && Number.isFinite(out.z);
+  }
+  const scIdx = SPACECRAFT_INDEX.get(row.key.id);
+  if (scIdx === undefined || !craft || !craft.drawn[scIdx]) return false;
+  const pos = craft.scKm[scIdx];
+  if (!pos || !Number.isFinite(pos.x)) return false;
+  out.copy(pos);
+  return true;
+}
 
 export function modelFor(manifest: ModelManifest | null, key: ModelKey): ModelRow | null {
   if (!manifest) return null;

@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { AU_KM } from '@orcas/physics';
 import type { PlanetEphemeris } from '../data/planet-ephemeris.js';
 import type { HorizonsManifest } from '../data/horizons-manifest.js';
 import type { CameraView } from '../renderer/camera/camera-status.js';
@@ -9,7 +10,6 @@ import { BODY_KIND_LABEL, bodyById, bodyPositionKm, type Body } from '../rendere
 import { NO_MAP_NOTE, PLANET_MAPS } from '../renderer/solar/planet-maps.js';
 import { RING_INNER_KM, RING_OUTER_KM } from '../renderer/solar/saturn-rings.js';
 
-const AU_KM = 149_597_870.7; // IAU 2012, exact
 const C_KM_S = 299_792.458; // exact
 /** Under this a distance reads in km (the Moon); over it, in AU (the Sun and the planets). */
 const KM_LIMIT = 1e7;

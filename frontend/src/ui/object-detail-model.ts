@@ -1,4 +1,4 @@
-import { eciToGeodeticDeg, gmstRad, propagate, WGS84_A_KM, type satrecFromOmm } from '@orcas/physics';
+import { eciToGeodeticDeg, GM_EARTH, gmstRad, propagate, WGS84_A_KM, type satrecFromOmm } from '@orcas/physics';
 import { ObjType, OrbitClass } from '../data/catalog-types.js';
 import type { ObjectMeta } from '../data/catalog-types.js';
 import { formatAge, formatEpochUtc } from '../data/catalog-provenance.js';
@@ -8,7 +8,6 @@ import { coverageOf } from '../simulation/coverage.js';
  * which `@orcas/physics` exists to wrap. */
 type SatRec = ReturnType<typeof satrecFromOmm>;
 
-const EARTH_MU_KM3_S2 = 398600.4418;
 const SECONDS_PER_DAY = 86_400;
 
 export interface DetailField {
@@ -60,7 +59,7 @@ export function periodMinutes(meanMotionRevDay: number): number {
  */
 export function apsidesKm(meanMotionRevDay: number, eccentricity: number): { apogeeKm: number; perigeeKm: number } {
   const meanMotionRadS = (meanMotionRevDay * 2 * Math.PI) / SECONDS_PER_DAY;
-  const semiMajorAxisKm = Math.cbrt(EARTH_MU_KM3_S2 / (meanMotionRadS * meanMotionRadS));
+  const semiMajorAxisKm = Math.cbrt(GM_EARTH / (meanMotionRadS * meanMotionRadS));
   return {
     apogeeKm: semiMajorAxisKm * (1 + eccentricity) - WGS84_A_KM,
     perigeeKm: semiMajorAxisKm * (1 - eccentricity) - WGS84_A_KM,

@@ -1,4 +1,4 @@
-import { propagate, satrecFromOmm } from '@orcas/physics';
+import { GM_EARTH, propagate, satrecFromOmm, WGS84_A_KM } from '@orcas/physics';
 import type { OmmRecord } from '@orcas/physics';
 import { ObjType, OrbitClass } from './catalog-types.js';
 import type { NoradId, ObjectMeta, RejectedRecord } from './catalog-types.js';
@@ -18,9 +18,6 @@ const OBJECT_TYPE_MAP: Readonly<Record<string, ObjType>> = {
   'ROCKET BODY': ObjType.RocketBody,
   DEBRIS: ObjType.Debris,
 };
-
-const EARTH_MU_KM3_S2 = 398600.4418; // standard gravitational parameter, Earth
-const EARTH_RADIUS_KM = 6378.137; // WGS-84 equatorial radius
 
 /**
  * How far ahead of "now" an element-set epoch may legitimately sit.
@@ -56,8 +53,8 @@ export function deriveOrbitClass(meanMotionRevDay: number, eccentricity: number)
   if (eccentricity > 0.25) return OrbitClass.HEO;
   const meanMotionRadS = (meanMotionRevDay * 2 * Math.PI) / 86400;
   if (meanMotionRadS <= 0) return OrbitClass.Unknown;
-  const semiMajorAxisKm = Math.cbrt(EARTH_MU_KM3_S2 / (meanMotionRadS * meanMotionRadS));
-  const altitudeKm = semiMajorAxisKm - EARTH_RADIUS_KM;
+  const semiMajorAxisKm = Math.cbrt(GM_EARTH / (meanMotionRadS * meanMotionRadS));
+  const altitudeKm = semiMajorAxisKm - WGS84_A_KM;
   if (altitudeKm < 2000) return OrbitClass.LEO;
   if (altitudeKm < 35286) return OrbitClass.MEO;
   return OrbitClass.GEO;

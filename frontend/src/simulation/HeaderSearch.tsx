@@ -5,6 +5,7 @@ import { buildSearchIndex, searchIndex } from '../data/search-index.js';
 import { countActiveFilters } from '../data/object-filters.js';
 import { BODIES, bodySubtitle, isBodyId } from '../renderer/solar/bodies.js';
 import { useSelectionStore } from '../state/selection-store.js';
+import { isTypingTarget } from '../state/use-global-hotkeys.js';
 import { useViewStore } from '../state/view-store.js';
 import { GlassSurface } from '../ui/GlassSurface.js';
 import { FilterPanel } from './FilterPanel.js';
@@ -13,11 +14,6 @@ import { HeaderSearchSheet } from './HeaderSearchSheet.js';
 import './HeaderSearch.css';
 
 const RESULT_LIMIT = 50;
-
-function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
-}
 
 export interface HeaderSearchProps {
   readonly objects: readonly ObjectMeta[];

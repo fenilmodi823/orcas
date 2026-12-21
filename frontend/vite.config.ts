@@ -21,6 +21,24 @@ export default defineConfig({
     // deferred), this only fixes the build being able to see the file.
     format: 'es',
   },
+  build: {
+    // Three.js r187 core alone is ~743 kB minified (~188 kB gz); split stable vendor libraries
+    // into dedicated cacheable chunks so app and daily-data deploys never invalidate them.
+    chunkSizeWarningLimit: 760,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-three', test: /[\\/]node_modules[\\/]three[\\/]/, priority: 35 },
+            { name: 'vendor-three-stdlib', test: /[\\/]node_modules[\\/]three-stdlib[\\/]/, priority: 30 },
+            { name: 'vendor-r3f', test: /[\\/]node_modules[\\/]@react-three[\\/]/, priority: 25 },
+            { name: 'vendor-motion', test: /[\\/]node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/, priority: 20 },
+            { name: 'vendor-react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 15 },
+          ],
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

@@ -1,3 +1,5 @@
+import { inJump } from '../renderer/solar/spacecraft-trail.js';
+
 export interface Approach {
   readonly etS: number;
   readonly distanceKm: number;
@@ -5,13 +7,6 @@ export interface Approach {
 
 const INV_PHI = (Math.sqrt(5) - 1) / 2;
 const REFINE_TOLERANCE_S = 1;
-
-function inJump(etS: number, jumps: readonly (readonly [number, number])[]): boolean {
-  for (const [a, b] of jumps) {
-    if (etS >= a && etS <= b) return true;
-  }
-  return false;
-}
 
 function crossesJump(a: number, b: number, jumps: readonly (readonly [number, number])[]): boolean {
   for (const [ja, jb] of jumps) {
