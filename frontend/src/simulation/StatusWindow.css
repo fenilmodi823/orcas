@@ -31,6 +31,39 @@
   border-top: 1px solid var(--rule);
 }
 
+.status-window__hist {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--rule);
+  font: var(--t-12);
+  color: var(--text-mid);
+}
+
+.status-window__hist-btn {
+  border: none;
+  background: transparent;
+  color: var(--orca-cyan);
+  font: var(--t-12);
+  font-weight: 600;
+  padding: var(--space-1) 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.status-window__hist-btn:hover {
+  color: var(--orca-glow);
+  text-decoration: underline;
+}
+
+.status-window__hist-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
 /* A due pass: a rule in --critical beside the section, with the badge and text it already carries. */
 .status-window[data-critical] .status-window__passes {
   box-shadow: inset 2px 0 0 var(--critical);

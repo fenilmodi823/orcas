@@ -1,6 +1,12 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCatalog } from '../data/use-catalog.js';
 import type { CatalogOrigin } from '../data/use-catalog.js';
+import {
+  HISTORICAL_2009_COSMOS_NORAD,
+  HISTORICAL_2009_IRIDIUM_NORAD,
+  HISTORICAL_2009_TCA_MS,
+  historical2009View,
+} from '../data/historical-2009.js';
 import { useProvenance } from '../data/use-provenance.js';
 import { modelCreditSources } from '../data/model-credits.js';
 import { useModelManifest } from '../data/use-model-manifest.js';
@@ -44,15 +50,7 @@ import { toReplayHandle } from './replay-handle.js';
 import { usePendingView, type PendingView } from './use-pending-view.js';
 import './SimulationView.css';
 
-/**
- * `/` — the product (M1.9). Design.md §7: at rest the scene owns the screen,
- * and the only chrome is the logo (the landing sequence's persistent brand
- * mark, mounted by App), the epoch pill, the dock and the orbit-class legend.
- * Everything else is summoned by expanding the dock.
- *
- * The scene is the same `LiveScene` the `/points` debug route runs, so there
- * is exactly one renderer.
- */
+/** `/` — the live 3D simulation route (single renderer shared with `/points`). */
 export function SimulationView() {
   const { snapshot, origin, loading, error, replayAtMs, replayError, startReplay, endReplay } = useCatalog();
   const replay: ReplayHandle = toReplayHandle({ atMs: replayAtMs, error: replayError, start: startReplay, end: endReplay });
@@ -60,19 +58,31 @@ export function SimulationView() {
   // a replay remounts the scene and must not re-apply it.
   const [initialView] = useState(() => parseViewState(new URLSearchParams(window.location.search)));
   const { takeView, requestView, viewRequest } = usePendingView(initialView, { atMs: replayAtMs, start: startReplay });
+  const startReplay2009 = useCallback(() => {
+    useSelectionStore.getState().setWatchPair({
+      follow: HISTORICAL_2009_IRIDIUM_NORAD,
+      counterpart: HISTORICAL_2009_COSMOS_NORAD,
+    });
+    void requestView(historical2009View(), HISTORICAL_2009_TCA_MS);
+  }, [requestView]);
+
+  // Deep link support: `/?replay=2009` enters the 10 Feb 2009 replay once on initial load.
+  const autoReplay2009Ref = useRef(false);
+  useEffect(() => {
+    if (autoReplay2009Ref.current) return;
+    if (new URLSearchParams(window.location.search).get('replay') === '2009') {
+      autoReplay2009Ref.current = true;
+      startReplay2009();
+    }
+  }, [startReplay2009]);
 
   if (!snapshot || snapshot.objects.length === 0) {
-    // useCatalog falls back to cache and then to bundled fixtures, so this is
-    // almost always the brief load while the landing sequence plays over it.
-    // Never a blank screen (Rules.md error table): say what is happening.
     return (
       <p className="simulation__status" role="status" data-error={!loading || undefined}>
         {loading ? 'Loading catalogue…' : `No catalogue data available${error ? ` (${error})` : ''}.`}
       </p>
     );
   }
-  // Keyed on the replay instant: a replay is a different catalogue, and the
-  // scene's buffers are sized to its catalogue at mount, so it remounts.
   return (
     <LiveSimulation
       key={replayAtMs ?? 'live'}
@@ -82,6 +92,7 @@ export function SimulationView() {
       takeInitialView={takeView}
       viewRequest={viewRequest}
       requestView={requestView}
+      onReplay2009={startReplay2009}
     />
   );
 }
@@ -94,9 +105,10 @@ interface LiveSimulationProps {
   readonly viewRequest: number;
   /** Used by the close-approach warning (Watch, Go there). */
   readonly requestView: (view: PendingView, replayAtMs: number) => Promise<boolean>;
+  readonly onReplay2009: () => void;
 }
 
-function LiveSimulation({ snapshot, origin, replay, takeInitialView, viewRequest, requestView }: LiveSimulationProps) {
+function LiveSimulation({ snapshot, origin, replay, takeInitialView, viewRequest, requestView, onReplay2009 }: LiveSimulationProps) {
   const scene = useLiveScene(snapshot.objects, snapshot.byNorad, replay.atMs ?? undefined);
   const provenance = useProvenance(snapshot, origin);
   const modelManifest = useModelManifest();
@@ -120,7 +132,7 @@ function LiveSimulation({ snapshot, origin, replay, takeInitialView, viewRequest
       <SimulationHeader scene={scene} />
       <SimulationPanels scene={scene} provenance={provenance} range={range} onJumpToTime={jumpToTime} />
       <PanelErrorBoundary label="Status">
-        <StatusWindow scene={scene} provenance={provenance} replay={replay} requestView={requestView} stale={isStale(origin)} />
+        <StatusWindow scene={scene} provenance={provenance} replay={replay} requestView={requestView} stale={isStale(origin)} onReplay2009={onReplay2009} />
       </PanelErrorBoundary>
       {/* The bottom edge: one centred column, the legend in its own corner (UI audit B.30, Stage B.2 Fix 2). */}
       <BottomStack
@@ -133,13 +145,10 @@ function LiveSimulation({ snapshot, origin, replay, takeInitialView, viewRequest
               range={range}
               takeInitialView={takeInitialView}
               viewRequest={viewRequest}
+              onReplay2009={onReplay2009}
             />
           </PanelErrorBoundary>
         }
-        /* The credit is one line that still names every source (Fenil 2026-11-10,
-            Stage B §9.1 item 2). Attribution is a licence condition (RA-14 §2.3,
-            RA14.D3; ESA's Gaia acknowledgement), so the full wording that used to
-            be on screen is the first item behind Sources, word for word. */
         credit={
           <CreditLine
             required={formatShortCredit(provenance)}
@@ -163,9 +172,10 @@ interface SimulationDockProps {
   readonly range: TimeRange | null;
   readonly takeInitialView: () => PendingView | null;
   readonly viewRequest: number;
+  readonly onReplay2009: () => void;
 }
 
-function SimulationDock({ scene, provenance, replay, range, takeInitialView, viewRequest }: SimulationDockProps) {
+function SimulationDock({ scene, provenance, replay, range, takeInitialView, viewRequest, onReplay2009 }: SimulationDockProps) {
   const { objects, loop } = scene;
   const currentTime = useSimulationClock(loop);
   const playing = useSimulationStore((s) => s.playing);
@@ -231,7 +241,7 @@ function SimulationDock({ scene, provenance, replay, range, takeInitialView, vie
           <DensitySlider />
           <DebrisToggle count={counts.debris} />
           <HeatmapToggle />
-          <ReplayControl replay={replay} />
+          <ReplayControl replay={replay} onReplay2009={onReplay2009} />
           <DataProvenance provenance={provenance} />
         </>
       }
