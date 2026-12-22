@@ -168,6 +168,6 @@
 
 @media (pointer: coarse) {
   .credit-line__toggle,
-  .credit-line__link { min-height: 36px; }
+  .credit-line__link { min-height: 44px; }
   .credit-line__modal-close { min-height: 44px; min-width: 44px; }
 }
