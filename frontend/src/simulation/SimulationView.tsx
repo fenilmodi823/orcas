@@ -121,7 +121,7 @@ function LiveSimulation({ snapshot, origin, replay, takeInitialView, viewRequest
   return (
     <main className="simulation" data-object-panel={panelOpen ? '' : undefined} data-legend-folded={legendFolded ? '' : undefined}>
       <LiveScene scene={scene} />
-      <SimulationHeader scene={scene} />
+      <SimulationHeader scene={scene} replay={replay} onReplay2009={onReplay2009} />
       <SimulationPanels scene={scene} provenance={provenance} range={range} onJumpToTime={jumpToTime} />
       <PanelErrorBoundary label="Status">
         <StatusWindow scene={scene} provenance={provenance} replay={replay} requestView={requestView} stale={isStale(origin)} onReplay2009={onReplay2009} />
