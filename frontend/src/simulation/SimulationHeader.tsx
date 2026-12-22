@@ -4,13 +4,17 @@ import { bodyById } from '../renderer/solar/bodies.js';
 import { useCameraStatus } from '../renderer/camera/camera-status.js';
 import { useSelectionStore } from '../state/selection-store.js';
 import { Breadcrumb, type Crumb } from '../ui/Breadcrumb.js';
+import type { ReplayHandle } from '../ui/ReplayControl.js';
 import { SceneToggle } from '../ui/SceneToggle.js';
+import { TourExplorer } from '../ui/TourExplorer.js';
 import { useChromeRect } from '../ui/use-chrome-rect.js';
 import { HeaderSearch } from './HeaderSearch.js';
 import { useSelectedBody } from './use-selected-body.js';
 
 interface SimulationHeaderProps {
   readonly scene: LiveSceneState;
+  readonly replay?: ReplayHandle;
+  readonly onReplay2009?: () => void;
 }
 
 /**
@@ -20,7 +24,7 @@ interface SimulationHeaderProps {
  * under its planet). Right end: the Stage C search slot, beside the status window
  * (the element-set epoch lives there, always on screen).
  */
-export function SimulationHeader({ scene }: SimulationHeaderProps) {
+export function SimulationHeader({ scene, replay, onReplay2009 }: SimulationHeaderProps) {
   const meta = scene.selectedObjectMeta;
   const body = useSelectedBody();
   const setSelectedBody = useSelectionStore((s) => s.setSelectedBody);
@@ -43,6 +47,7 @@ export function SimulationHeader({ scene }: SimulationHeaderProps) {
         {crumbs.length > 0 && <Breadcrumb crumbs={crumbs} />}
       </div>
       <div className="simulation__header-slot" data-slot="search">
+        <TourExplorer replay={replay} onReplay2009={onReplay2009} />
         <HeaderSearch objects={scene.objects} />
       </div>
     </header>

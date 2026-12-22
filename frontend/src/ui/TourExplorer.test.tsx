@@ -1,0 +1,23 @@
+import { fireEvent, render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { TourExplorer } from './TourExplorer.js';
+
+describe('TourExplorer', () => {
+  it('opens the tours menu, launches a stop, steps Next, and exits cleanly', () => {
+    const onReplay2009 = vi.fn();
+    const { getByRole, getByText, queryByText } = render(<TourExplorer onReplay2009={onReplay2009} />);
+
+    fireEvent.click(getByRole('button', { name: /explore/i }));
+    expect(getByText('Guided tours')).toBeTruthy();
+
+    fireEvent.click(getByRole('menuitem', { name: /2009 Iridium–Cosmos Collision/i }));
+    expect(onReplay2009).toHaveBeenCalledTimes(1);
+    expect(getByText('Tour 2 / 7')).toBeTruthy();
+
+    fireEvent.click(getByRole('button', { name: /next/i }));
+    expect(getByText('Tour 3 / 7')).toBeTruthy();
+
+    fireEvent.click(getByRole('button', { name: /exit tour/i }));
+    expect(queryByText(/Tour 3 \/ 7/)).toBeNull();
+  });
+});
