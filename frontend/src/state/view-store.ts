@@ -19,6 +19,8 @@ interface ViewState {
    * `ObjType.Debris` objects, never payloads or rocket bodies. Session
    * state only, like every other view toggle here. */
   showDebris: boolean;
+  /** Stage 2 (NASA Eyes §10): hide objects outside their trusted SGP4 coverage window. Default on. */
+  hideExtrapolated: boolean;
   /** Phase 5 crowding heatmap: where catalogued objects crowd on screen.
    * Default off; a layer over the scene, never a change to what is
    * propagated. Not the `density` slider, which sets how many are shown. */
@@ -38,6 +40,7 @@ interface ViewState {
   closeSearch: () => void;
   setDensity: (density: number) => void;
   toggleDebris: () => void;
+  toggleHideExtrapolated: () => void;
   toggleHeatmap: () => void;
   togglePanel: () => void;
   /** Stage C: collapses/expands the selected object or body panel to its summary row. */
@@ -52,6 +55,7 @@ export const useViewStore = create<ViewState>((set) => ({
   searchOpen: false,
   density: 100,
   showDebris: false,
+  hideExtrapolated: true,
   showHeatmap: false,
   panelCollapsed: false,
   orbitClassLegendDismissed: false,
@@ -73,6 +77,7 @@ export const useViewStore = create<ViewState>((set) => ({
   closeSearch: () => set({ searchOpen: false }),
   setDensity: (density) => set({ density }),
   toggleDebris: () => set((state) => ({ showDebris: !state.showDebris })),
+  toggleHideExtrapolated: () => set((state) => ({ hideExtrapolated: !state.hideExtrapolated })),
   toggleHeatmap: () => set((state) => ({ showHeatmap: !state.showHeatmap })),
   togglePanel: () => set((state) => ({ panelCollapsed: !state.panelCollapsed })),
   togglePanelCollapsed: () => set((state) => ({ panelCollapsed: !state.panelCollapsed })),

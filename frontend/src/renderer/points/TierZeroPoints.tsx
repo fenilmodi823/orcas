@@ -6,8 +6,9 @@ import type { ObjectMeta } from '../../data/catalog-types.js';
 import type { FrameState } from '../../simulation/frame-state.js';
 import { useViewStore } from '../../state/view-store.js';
 import { useSelectionStore } from '../../state/selection-store.js';
-import { isEmptyFilters, matchesFilters } from '../../data/object-filters.js';
-import { createPointsGeometry, updateFlagsAttribute } from './points-geometry.js';
+import { isEmptyFilters } from '../../data/object-filters.js';
+import { createPointsGeometry } from './points-geometry.js';
+import { readPointsFilterSnapshot, repackPointsFlags, resolvePointsVisibility } from './points-repack.js';
 import { PICK_LAYER } from './points-shader-core.js';
 import { createPointsMaterial } from './points-material.js';
 import { usePointsPicking } from './use-points-picking.js';
@@ -98,21 +99,18 @@ export function TierZeroPoints({
     const points = pointsRef.current;
     if (!points) return;
 
-    const view = useViewStore.getState();
-    const sel = useSelectionStore.getState();
-    const activeClasses = sel.filters.classes.size > 0 ? sel.filters.classes : view.activeFilters;
-    const showDebris = view.showDebris || sel.filters.types.has('debris') || sel.filters.classes.has('debris');
-    const predicate = isEmptyFilters(sel.filters) ? undefined : (o: ObjectMeta) => matchesFilters(o, sel.filters);
+    const snap = readPointsFilterSnapshot();
+    const { activeClasses, showDebris, predicate } = resolvePointsVisibility(snap);
     const geometry = createPointsGeometry(
       objects,
       frameStateRef.current.positions,
       frameStateRef.current.flags,
       activeClasses,
       ranks,
-      densityVisibleCount(objects, view.density) - 1,
+      densityVisibleCount(objects, snap.density) - 1,
       showDebris,
       predicate,
-      sel.selectedNorad,
+      snap.selectedNorad,
     );
     const material = createPointsMaterial();
 
@@ -125,33 +123,14 @@ export function TierZeroPoints({
       geometry.dispose();
       material.dispose();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- objects/frameStateRef are stable for the route's lifetime, same precedent as use-simulation-loop.ts
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- objects/frameStateRef are stable for the route's lifetime
   }, []);
 
   useEffect(() => {
-    // Vanilla Zustand subscribe, not the React hook — this runs outside
-    // React's render cycle, matching this component's existing "Tier 3
-    // never enters React state" discipline from M1.2/M1.3. aFlags is
-    // rewritten in place only when filter or selection state actually changes
-    // (never inside useFrame or on clock ticks).
     const repack = () => {
       const points = pointsRef.current;
       if (!points) return;
-      const view = useViewStore.getState();
-      const sel = useSelectionStore.getState();
-      const activeClasses = sel.filters.classes.size > 0 ? sel.filters.classes : view.activeFilters;
-      const showDebris = view.showDebris || sel.filters.types.has('debris') || sel.filters.classes.has('debris');
-      const predicate = isEmptyFilters(sel.filters) ? undefined : (o: ObjectMeta) => matchesFilters(o, sel.filters);
-      updateFlagsAttribute(
-        points.geometry,
-        objects,
-        activeClasses,
-        ranks,
-        densityVisibleCount(objects, view.density) - 1,
-        showDebris,
-        predicate,
-        sel.selectedNorad,
-      );
+      repackPointsFlags(points.geometry, objects, ranks, readPointsFilterSnapshot());
     };
     const unsubView = useViewStore.subscribe((state, prev) => {
       if (state.activeFilters === prev.activeFilters && state.density === prev.density && state.showDebris === prev.showDebris) return;
@@ -162,32 +141,32 @@ export function TierZeroPoints({
       const view = useViewStore.getState();
       const hasAnyFilter =
         !isEmptyFilters(state.filters) || !view.showDebris || view.density < 100 || view.activeFilters.size > 0;
-      const selectionChangedWithFilters = state.selectedNorad !== prev.selectedNorad && hasAnyFilter;
-      if (!filtersChanged && !selectionChangedWithFilters) return;
+      if (!filtersChanged && !(state.selectedNorad !== prev.selectedNorad && hasAnyFilter)) return;
       repack();
     });
     return () => {
       unsubView();
       unsubSelection();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- objects is stable for the route's lifetime, same precedent as the mount effect above
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- objects is stable for the route's lifetime
   }, []);
 
   useFrame(() => {
     const points = pointsRef.current;
     if (!points) return;
 
-    // The mount effect above assigns the real geometry imperatively, and
-    // it can lose the race against this callback's very first rAF tick
-    // (React's passive-effect scheduling isn't guaranteed to land before
-    // R3F's next frame) — until it does, `points.geometry` is still
-    // THREE.Points's own default empty BufferGeometry, which has no
-    // 'position' attribute at all. Bail for that one frame; every frame
-    // after the effect lands finds it and proceeds normally.
     const positionAttribute = points.geometry.getAttribute('position');
     if (!positionAttribute) return;
 
-    const material = writePerFrameUniforms(points, positionAttribute, camera, size.height, hiddenVolumesRef?.current);
+    const material = writePerFrameUniforms(
+      points,
+      positionAttribute,
+      camera,
+      size.height,
+      hiddenVolumesRef?.current,
+      frameStateRef.current.epochMs,
+      useViewStore.getState().hideExtrapolated,
+    );
 
     // Advance the pick pipeline by at most one step (brief §D.2/§D.3). The
     // GPU readback resolves on only ~1 frame in N; advanceHover holds the

@@ -21,6 +21,7 @@ attribute float aOrbitClass;
 attribute float aRadius;
 attribute float aFlags;
 attribute float aStale;
+attribute vec2 aCoverageHours;
 
 uniform float uPixelsPerRadian;
 uniform float uMinPointPx;
@@ -34,6 +35,8 @@ uniform float uLodLoPx;
 uniform float uLodHiPx;
 uniform float uFocusActive;
 uniform float uSelectedEntityId;
+uniform float uCoverageHours;
+uniform float uHideExtrapolated;
 uniform vec3 uCamPos;
 uniform vec3 uEarthRadii;
 // Ready 3D model volumes (xyz = world position km, w = radius km, 0 = unused)
@@ -67,6 +70,16 @@ void main() {
     return;
   }
 
+  float isSelected = step(abs(aEntityId - uSelectedEntityId), 0.5);
+  if (uHideExtrapolated > 0.5 && isSelected < 0.5 && (uCoverageHours < aCoverageHours.x || uCoverageHours > aCoverageHours.y)) {
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    vBrightness = 0.0;
+    vTint = vec3(0.0);
+    vDrawPx = 1.0;
+    vCoreBrightness = 0.0;
+    return;
+  }
+
   vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
   float dist = max(length(mvPosition.xyz), 1e-6);
 
@@ -86,13 +99,6 @@ void main() {
   float drawPx = max(truePx, uMinPointPx);
   gl_PointSize = drawPx * uDpr;
   vDrawPx = drawPx;
-
-  // 3. D6 focus dim — everything except the selected object dims to
-  //    uDimFactor while a selection is active. isSelected uses a small
-  //    epsilon because aEntityId/uSelectedEntityId are floats carrying
-  //    integer indices, not because exact float equality is unsafe here
-  //    (both sides are small whole numbers with no accumulated error).
-  float isSelected = step(abs(aEntityId - uSelectedEntityId), 0.5);
 
   // Every fade both the body and the floored core share: occlusion, stale
   // (brief §I, 40%), focus dim, the layer fade and the Tier 0 / Tier 1

@@ -94,6 +94,8 @@ export function createPointsMaterial(): ShaderMaterial {
       uLodHiPx: { value: LOD_BAND_PX.hiPx },
       uFocusActive: { value: 0.0 },
       uSelectedEntityId: { value: -1 }, // never matches a real 0-based index while nothing is selected
+      uCoverageHours: { value: 0.0 },
+      uHideExtrapolated: { value: 0.0 },
       // P4.D23/24: read once — orbit-class colour is a per-vertex GPU
       // lookup, not a per-frame CPU one.
       uOrbitClassColors: { value: ORBIT_CLASS_ORDER.map((orbitClass) => readOrbitClassColor(orbitClass)) },

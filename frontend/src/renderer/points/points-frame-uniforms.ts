@@ -3,6 +3,7 @@ import type { BufferAttribute, Camera, InterleavedBufferAttribute, Points } from
 import { useCameraTunables } from '../camera/camera-tunables.js';
 import { MODEL_VOLUME_STRIDE } from '../models/model-registry.js';
 import { layerFade, SATELLITE_LAYER_RADIUS_KM } from '../scale-fade.js';
+import { epochToCoverageHours } from './coverage-mask.js';
 
 /**
  * The whole of Tier 0's per-frame GPU-side work in one place: re-flag the
@@ -19,6 +20,8 @@ export function writePerFrameUniforms(
   camera: Camera,
   viewportHeightPx: number,
   hiddenVolumes?: Float64Array,
+  epochMs = 0,
+  hideExtrapolated = false,
 ): ShaderMaterial {
   positionAttribute.needsUpdate = true;
 
@@ -54,6 +57,12 @@ export function writePerFrameUniforms(
         volumes[m]?.set(0, 0, 0, 0);
       }
     }
+  }
+
+  if (material.uniforms.uHideExtrapolated && material.uniforms.uCoverageHours) {
+    const originMs = (points.geometry.userData.coverageOriginMs as number | undefined) ?? 0;
+    material.uniforms.uHideExtrapolated.value = hideExtrapolated && epochMs > 0 ? 1.0 : 0.0;
+    material.uniforms.uCoverageHours.value = epochMs > 0 ? epochToCoverageHours(epochMs, originMs) : 0.0;
   }
 
   return material;

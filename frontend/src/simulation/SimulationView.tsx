@@ -21,6 +21,7 @@ import { isBodyId } from '../renderer/solar/bodies.js';
 import { TimeDock } from '../ui/TimeDock.js';
 import { presentMs } from '../data/site-mode.js';
 import { DataProvenance } from '../ui/DataProvenance.js';
+import { CoverageToggle } from '../ui/CoverageToggle.js';
 import { DebrisToggle } from '../ui/DebrisToggle.js';
 import { HeatmapToggle } from '../ui/HeatmapToggle.js';
 import { ReplayControl, type ReplayHandle } from '../ui/ReplayControl.js';
@@ -231,6 +232,7 @@ function SimulationDock({ scene, provenance, replay, range, takeInitialView, vie
         <>
           <DensitySlider />
           <DebrisToggle count={counts.debris} />
+          <CoverageToggle />
           <HeatmapToggle />
           <ReplayControl replay={replay} onReplay2009={onReplay2009} />
           <DataProvenance provenance={provenance} />
