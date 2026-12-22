@@ -131,6 +131,12 @@ export function usePointsPicking(pointsRef: MutableRefObject<Points | null>): Po
     try {
       camera.layers.set(PICK_LAYER);
       camera.setViewOffset(size.width, size.height, px - HALF, py - HALF, WINDOW_SIZE, WINDOW_SIZE);
+      if ('uniforms' in previousMaterial && previousMaterial.uniforms) {
+        const src = previousMaterial.uniforms as Record<string, { value: unknown }>;
+        if (src.uCoverageHours) pickMaterial.uniforms.uCoverageHours.value = src.uCoverageHours.value;
+        if (src.uHideExtrapolated) pickMaterial.uniforms.uHideExtrapolated.value = src.uHideExtrapolated.value;
+        if (src.uSelectedEntityId) pickMaterial.uniforms.uSelectedEntityId.value = src.uSelectedEntityId.value;
+      }
       points.material = pickMaterial;
 
       gl.setRenderTarget(renderTarget);

@@ -41,6 +41,9 @@ export function createPickMaterial(): ShaderMaterial {
     uniforms: {
       uLodLoPx: { value: LOD_BAND_PX.loPx },
       uLodHiPx: { value: LOD_BAND_PX.hiPx },
+      uSelectedEntityId: { value: -1 },
+      uCoverageHours: { value: 0.0 },
+      uHideExtrapolated: { value: 0.0 },
       uModelVolumes: { value: [new Vector4(), new Vector4(), new Vector4()] },
     },
     fragmentShader: PICK_FRAGMENT_SHADER,

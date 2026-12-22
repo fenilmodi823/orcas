@@ -11,6 +11,7 @@ import {
 import { useSelectionStore, type FilterClass } from '../state/selection-store.js';
 import { GlassSurface } from '../ui/GlassSurface.js';
 import { ORBIT_CLASS_ROWS } from '../ui/orbit-class-rows.js';
+import { DebrisFamilyChips } from './DebrisFamilyChips.js';
 import './FilterPanel.css';
 
 const TYPE_OPTIONS: readonly { readonly key: TypeFilter; readonly label: string }[] = [
@@ -123,6 +124,12 @@ export function FilterPanel({ objects, embedded = false }: FilterPanelProps) {
           Clear all
         </button>
       </div>
+
+      <DebrisFamilyChips
+        objects={objects}
+        selected={filters.family ?? null}
+        onSelect={(family) => setFilters({ ...filters, family })}
+      />
 
       <fieldset className="filter-panel__group">
         <legend className="filter-panel__legend">Type</legend>

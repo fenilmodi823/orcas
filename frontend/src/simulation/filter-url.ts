@@ -1,4 +1,5 @@
 import { EMPTY_FILTERS, type ObjectFilters, type Range, type TypeFilter } from '../data/object-filters.js';
+import { isDebrisFamilyId } from '../data/debris-families.js';
 import type { FilterClass } from '../state/selection-store.js';
 
 const TYPES: readonly TypeFilter[] = ['payload', 'rocket-body', 'debris', 'unknown'];
@@ -26,11 +27,13 @@ const readSet = <T extends string>(text: string | null, allowed: readonly T[]): 
 
 export function filtersFromSearch(p: URLSearchParams): ObjectFilters {
   const active = p.get('active');
+  const rawFamily = p.get('family');
   const f: ObjectFilters = {
     ...EMPTY_FILTERS,
     types: readSet(p.get('type'), TYPES),
     classes: readSet(p.get('class'), CLASSES),
     active: active === '1' ? 'active' : active === '0' ? 'inactive' : 'any',
+    family: isDebrisFamilyId(rawFamily) ? rawFamily : null,
   };
   return RANGES.reduce<ObjectFilters>((acc, [key, field]) => ({ ...acc, [field]: readRange(p.get(key)) }), f);
 }
@@ -41,6 +44,7 @@ export function writeFilters(p: URLSearchParams, f: ObjectFilters): URLSearchPar
   put('type', [...f.types].join(','));
   put('class', [...f.classes].join(','));
   put('active', f.active === 'any' ? '' : f.active === 'active' ? '1' : '0');
+  put('family', f.family ?? '');
   for (const [key, field] of RANGES) {
     const r = f[field];
     put(key, r.min === null && r.max === null ? '' : `${r.min ?? ''}-${r.max ?? ''}`);

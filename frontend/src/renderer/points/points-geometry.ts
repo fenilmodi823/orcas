@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry } from 'three';
 import type { ObjectMeta } from '../../data/catalog-types.js';
 import type { FilterClass } from '../../state/selection-store.js';
+import { packCoverageHours } from './coverage-mask.js';
 import { packEntityIds, packOrbitClasses, packRadii } from './points-attributes.js';
 import { packFilterFlags } from './points-filters.js';
 
@@ -23,7 +24,7 @@ export function createPointsGeometry(
   ranks?: Uint16Array,
   rankThreshold?: number,
   showDebris = true,
-  predicate?: (object: ObjectMeta) => boolean,
+  predicate?: (object: ObjectMeta, index: number) => boolean,
   keepVisible?: string | null,
 ): BufferGeometry {
   const geometry = new BufferGeometry();
@@ -41,6 +42,9 @@ export function createPointsGeometry(
   // spec), silently breaking the zero-copy contract every other
   // attribute here relies on. BufferAttribute wraps the array directly.
   geometry.setAttribute('aStale', new BufferAttribute(staleFlags, 1));
+  const coverage = packCoverageHours(objects);
+  geometry.setAttribute('aCoverageHours', new BufferAttribute(coverage.boundsHours, 2));
+  geometry.userData.coverageOriginMs = coverage.originMs;
   return geometry;
 }
 
@@ -58,7 +62,7 @@ export function updateFlagsAttribute(
   ranks?: Uint16Array,
   rankThreshold?: number,
   showDebris = true,
-  predicate?: (object: ObjectMeta) => boolean,
+  predicate?: (object: ObjectMeta, index: number) => boolean,
   keepVisible?: string | null,
 ): void {
   const attribute = geometry.getAttribute('aFlags') as BufferAttribute;
