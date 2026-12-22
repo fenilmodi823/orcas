@@ -5,16 +5,16 @@ import { TimeClock } from './TimeClock.js';
 const NOW = new Date(Date.UTC(2026, 9, 3, 13, 11, 46));
 
 describe('TimeClock', () => {
-  it('shows the simulated time with its zone spelled out (A.11)', () => {
+  it('shows the simulated time in IST with UTC in brackets', () => {
     render(<TimeClock time={NOW} onSetTime={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /2026-10-03 13:11:46 UTC/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /2026-10-03 18:41:46 IST \(13:11:46 UTC\)/ })).toBeTruthy();
   });
 
   it('opens a UTC field on click and jumps to a typed time on Enter', () => {
     const onSetTime = vi.fn();
     render(<TimeClock time={NOW} onSetTime={onSetTime} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /2026-10-03 13:11:46 UTC/ }));
+    fireEvent.click(screen.getByRole('button', { name: /2026-10-03 18:41:46 IST \(13:11:46 UTC\)/ }));
     const input = screen.getByLabelText('Go to time (UTC)') as HTMLInputElement;
     expect(input.value).toBe('2026-10-03 13:11:46');
 

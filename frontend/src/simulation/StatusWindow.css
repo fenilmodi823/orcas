@@ -122,6 +122,10 @@
 
 /* Desktop collapsed state: slim top-right epoch header pill only. */
 @media (min-width: 48rem) and (min-height: 30.01rem) {
+  .status-window[data-desktop-collapsed] {
+    width: auto;
+    max-width: min(36rem, calc(100% - 2 * var(--edge-inset)));
+  }
   .status-window[data-desktop-collapsed] .status-window__passes,
   .status-window[data-desktop-collapsed] .status-window__notices {
     display: none;

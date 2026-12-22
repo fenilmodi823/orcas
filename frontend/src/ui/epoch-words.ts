@@ -1,10 +1,4 @@
-function formatUtc(date: Date, nowMs?: number): string {
-  const iso = date.toISOString();
-  // The zone written out, as on every time in ORCAS (A.11).
-  const time = `${iso.slice(11, 19)} UTC`;
-  if (nowMs === undefined || iso.slice(0, 10) === new Date(nowMs).toISOString().slice(0, 10)) return time;
-  return `${iso.slice(0, 10)} ${time}`;
-}
+import { formatIstEpochWithUtc } from '../time/format-ist-utc.js';
 
 function ageWords(ms: number): string {
   const days = Math.floor(ms / 86_400_000);
@@ -13,11 +7,11 @@ function ageWords(ms: number): string {
   return `${hours} ${hours === 1 ? 'hour' : 'hours'} old`;
 }
 
-/** The header's epoch (Stage B §5.3): a label, the epoch as a measurement, and when stale its age in words. */
+/** The header's epoch (Stage B §5.3): a label, the epoch in IST (UTC), and when stale its age in words. */
 export function epochWords(epoch: Date, nowMs: number | undefined, stale: boolean): { label: string; value: string; age: string | null } {
   return {
     label: 'Elements as of',
-    value: formatUtc(epoch, nowMs),
+    value: formatIstEpochWithUtc(epoch.getTime(), nowMs),
     age: stale && nowMs !== undefined ? ageWords(nowMs - epoch.getTime()) : null,
   };
 }

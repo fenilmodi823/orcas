@@ -4,6 +4,7 @@ import { predictPasses, satrecFromOmm, type PassVisibility } from '@orcas/physic
 import type { ObjectMeta } from '../data/catalog-types.js';
 import { OBSERVER_CITIES } from '../data/observer-cities.js';
 import { useObserverStore } from '../state/observer-store.js';
+import { formatIstPassRange } from '../time/format-ist-utc.js';
 import './PassPredictor.css';
 
 const VISIBILITY_LABEL: Record<PassVisibility, string> = {
@@ -11,10 +12,6 @@ const VISIBILITY_LABEL: Record<PassVisibility, string> = {
   daylight: 'Daylight',
   eclipsed: 'In shadow',
 };
-
-function fmtUtcHm(ms: number): string {
-  return new Date(ms).toISOString().slice(11, 16) + ' UTC';
-}
 
 export interface PassPredictorProps {
   readonly object: ObjectMeta;
@@ -123,7 +120,7 @@ export function PassPredictor({ object, startMs, onJumpToTime }: PassPredictorPr
                   title="Jump simulation clock to max elevation"
                 >
                   <span className="pass-predictor__time">
-                    {fmtUtcHm(p.aosMs)} → {fmtUtcHm(p.losMs)}
+                    {formatIstPassRange(p.aosMs, p.losMs)}
                   </span>
                   <span className="pass-predictor__el">{p.maxElevationDeg.toFixed(0)}° max</span>
                   <span className="pass-predictor__vis" data-vis={p.visibility}>

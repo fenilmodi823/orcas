@@ -27,7 +27,7 @@ export const HISTORICAL_2009_WINDOW_END_MS = HISTORICAL_2009_TCA_MS + 15 * 60_00
 
 export const HISTORICAL_2009_FACTS = Object.freeze({
   title: '10 Feb 2009 · Iridium 33 / Cosmos 2251',
-  tcaLabel: '2009-02-10 16:55:59.796 UTC',
+  tcaLabel: '2009-02-10 22:25:59 IST (16:55:59 UTC)',
   preEventMissLabel: '698.0 m (584 m published SOCRATES)',
   relativeSpeedLabel: '11.647 km/s',
   altitudeLabel: '788.6 km · 72.51° N, 97.90° E',

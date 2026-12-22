@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { formatEpochUtc } from '../data/catalog-provenance.js';
+import { formatIstWithUtc } from '../time/format-ist-utc.js';
 import { isStaticSite } from '../data/site-mode.js';
 import { parseUtcDateTimeLocal, toUtcDateTimeLocal } from './replay-input.js';
 import './ReplayControl.css';
@@ -29,7 +29,7 @@ export function ReplayControl({ replay, onReplay2009 }: { replay: ReplayHandle; 
       <div className="replay-control" role="group" aria-label="Historical replay">
         <p className="replay-control__status">
           Replaying the catalogue as it stood at{' '}
-          <span className="replay-control__time">{formatEpochUtc(replay.atMs)}</span>
+          <span className="replay-control__time">{formatIstWithUtc(replay.atMs)}</span>
         </p>
         <button type="button" className="replay-control__button" onClick={replay.end}>
           {isStaticSite() ? 'Back to the present' : 'Back to live'}

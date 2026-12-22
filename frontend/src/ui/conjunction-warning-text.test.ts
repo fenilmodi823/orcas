@@ -30,7 +30,7 @@ describe('formatCountdown', () => {
 
 describe('passText', () => {
   it('gives the pair, the miss in metres and the closest-approach time', () => {
-    expect(passText(C)).toEqual({ pair: 'STARLINK-4158 and PELICAN-6', miss: '28 m', tca: '2026-09-30 02:51:56 UTC' });
+    expect(passText(C)).toEqual({ pair: 'STARLINK-4158 and PELICAN-6', miss: '28 m', tca: '2026-09-30 08:21:56 IST (02:51:56 UTC)' });
   });
 });
 
@@ -40,7 +40,7 @@ describe('warningText', () => {
     expect(t).toMatchObject({
       countdown: 'in 04:12', pair: 'STARLINK-4158 and PELICAN-6', miss: '28 m', speed: '13.07 km/s',
       maximumPc: '0.31', aspectRatio: '3:1', hardBodyRadius: '20 m', recordAge: '0.99 days',
-      windowStart: '2026-09-29 10:02:05 UTC', windowEnd: '2026-09-30 10:02:05 UTC',
+      windowStart: '2026-09-29 15:32:05 IST (10:02:05 UTC)', windowEnd: '2026-09-30 15:32:05 IST (10:02:05 UTC)',
     });
   });
 
@@ -60,16 +60,16 @@ describe('quietLine', () => {
   const now = Date.parse('2026-10-23T14:00:00Z');
   it('offers Go there outside the window and says how old the screen is', () => {
     expect(quietLine({ kind: 'idle', run: RUN, simulationMs: now, selectionCovered: true }, now)).toEqual({
-      text: 'Close-approach warnings cover 2026-09-29 10:02:05 UTC → 2026-09-30 10:02:05 UTC (screened 24 days ago)',
+      text: 'Close-approach warnings cover 2026-09-29 15:32:05 IST (10:02:05 UTC) → 2026-09-30 15:32:05 IST (10:02:05 UTC) (screened 24 days ago)',
       goThere: true,
     });
   });
   it('says none are due inside the window', () => {
     expect(quietLine({ kind: 'idle', run: RUN, simulationMs: T0, selectionCovered: true }, now).text).toBe(
-      "Close-approach warnings: nothing due from the run's top 10 or the selected object, screened 2026-09-29 10:02:05 UTC → 2026-09-30 10:02:05 UTC");
+      "Close-approach warnings: nothing due from the run's top 10 or the selected object, screened 2026-09-29 15:32:05 IST (10:02:05 UTC) → 2026-09-30 15:32:05 IST (10:02:05 UTC)");
   });
   it('names the selected object only when its passes were checked', () => {
-    const span = '2026-09-29 10:02:05 UTC → 2026-09-30 10:02:05 UTC';
+    const span = '2026-09-29 15:32:05 IST (10:02:05 UTC) → 2026-09-30 15:32:05 IST (10:02:05 UTC)';
     const idle = (selectionCovered: boolean) => quietLine({ kind: 'idle', run: RUN, simulationMs: T0, selectionCovered }, now).text;
     expect(idle(false)).toBe(`Close-approach warnings: nothing due from the run's top 10, screened ${span}`);
     expect(idle(true)).toBe(`Close-approach warnings: nothing due from the run's top 10 or the selected object, screened ${span}`);

@@ -1,7 +1,8 @@
 import { eciToGeodeticDeg, GM_EARTH, gmstRad, propagate, WGS84_A_KM, type satrecFromOmm } from '@orcas/physics';
 import { ObjType, OrbitClass } from '../data/catalog-types.js';
 import type { ObjectMeta } from '../data/catalog-types.js';
-import { formatAge, formatEpochUtc } from '../data/catalog-provenance.js';
+import { formatAge } from '../data/catalog-provenance.js';
+import { formatIstWithUtc } from '../time/format-ist-utc.js';
 import { coverageOf } from '../simulation/coverage.js';
 
 /** Derived from the physics package rather than imported from satellite.js,
@@ -143,14 +144,14 @@ export function buildDetailGroups(
       title: 'Provenance',
       fields: [
         // The element-set epoch is always shown (Design.md §4).
-        { label: 'Element-set epoch', value: formatEpochUtc(object.epochMs) },
+        { label: 'Element-set epoch', value: formatIstWithUtc(object.epochMs) },
         { label: 'Age', value: ahead ? 'published ahead of now' : formatAge(nowMs - object.epochMs) },
         { label: 'Source', value: object.source, text: true },
         { label: 'Coverage', value: covered ? 'Inside its trusted window' : 'Outside — extrapolated', text: true },
       ],
       note: covered
         ? undefined
-        : `This element set is trusted from ${formatEpochUtc(coverage.startMs)} to ${formatEpochUtc(coverage.endMs)}. ` +
+        : `This element set is trusted from ${formatIstWithUtc(coverage.startMs)} to ${formatIstWithUtc(coverage.endMs)}. ` +
           'Positions outside that window are SGP4 extrapolation, not a forecast.',
     },
   ];

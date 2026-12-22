@@ -42,6 +42,12 @@
   white-space: nowrap;
 }
 
+.time-dock__mini-utc {
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--text-mid);
+}
+
 .time-dock__mini-rate {
   font-family: var(--font-mono);
   font-size: 11px;

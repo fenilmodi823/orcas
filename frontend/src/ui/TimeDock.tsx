@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { ChevronUp, Pause, Play } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { formatRate } from '../time/rate-ladder.js';
+import { formatIstParts } from '../time/format-ist-utc.js';
 import { GlassSurface } from './GlassSurface.js';
 import { TimeTransport } from './TimeTransport.js';
 import { TimeScrubber } from './TimeScrubber.js';
@@ -53,15 +54,10 @@ interface TimeDockObjectProps {
 
 export type TimeDockProps = TimeDockTimeProps | TimeDockObjectProps;
 
-function formatCompactUtc(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} UTC`;
-}
-
 /**
  * Bottom time bar & expandable layers/data drawer. Supports collapsing the
- * entire time bar into a slim floating UTC clock pill so the 3D scene stays
- * unobstructed while exploring.
+ * entire time bar into a slim floating IST (UTC) clock pill so the 3D scene
+ * stays unobstructed while exploring.
  */
 export function TimeDock(props: TimeDockProps) {
   const [expanded, setExpanded] = useState(false);
@@ -78,6 +74,7 @@ export function TimeDock(props: TimeDockProps) {
   }, [props]);
 
   if (props.mode === 'time' && minimized) {
+    const clock = formatIstParts(props.currentTime.getTime());
     return (
       <GlassSurface variant="docked" elevation={3} className="time-dock time-dock--minimized">
         <button
@@ -88,7 +85,9 @@ export function TimeDock(props: TimeDockProps) {
         >
           {props.playing ? <Pause size={14} aria-hidden /> : <Play size={14} aria-hidden />}
         </button>
-        <span className="time-dock__mini-clock">{formatCompactUtc(props.currentTime)}</span>
+        <span className="time-dock__mini-clock">
+          {clock.ist} <span className="time-dock__mini-utc">{clock.utcBracket}</span>
+        </span>
         {props.rate !== 1 && <span className="time-dock__mini-rate">{formatRate(props.rate)}</span>}
         <button
           type="button"
