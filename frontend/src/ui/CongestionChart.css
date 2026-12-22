@@ -1,0 +1,114 @@
+.congestion-chart__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  list-style: none;
+  cursor: pointer;
+}
+
+.congestion-chart__summary::-webkit-details-marker {
+  display: none;
+}
+
+.congestion-chart__summary .filter-panel__legend {
+  margin-bottom: 0;
+}
+
+.congestion-chart__peak {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--orca-cyan);
+}
+
+.congestion-chart__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.congestion-chart__readout {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--t-12);
+  color: var(--text-mid);
+}
+
+.congestion-chart__band {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-hi);
+}
+
+.congestion-chart__counts {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-mid);
+}
+
+.congestion-chart__bars {
+  display: grid;
+  grid-template-columns: repeat(36, minmax(0, 1fr));
+  align-items: end;
+  gap: 1px;
+  height: 76px;
+  padding: var(--space-1) 0 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.congestion-chart__bar-btn {
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.congestion-chart__bar-btn:focus-visible {
+  outline: 1px solid var(--orca-cyan);
+  outline-offset: 1px;
+}
+
+.congestion-chart__bar {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  width: 100%;
+  border-radius: 1px 1px 0 0;
+  background: var(--leo);
+  opacity: 0.8;
+  overflow: hidden;
+}
+
+.congestion-chart__bar-debris {
+  width: 100%;
+  background: var(--debris);
+}
+
+.congestion-chart__bar-btn:hover .congestion-chart__bar,
+.congestion-chart__bar-btn[data-active] .congestion-chart__bar {
+  opacity: 1;
+  background: var(--orca-cyan);
+}
+
+.congestion-chart__axis {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-lo);
+}
+
+.congestion-chart__note {
+  margin: 0;
+  font: var(--t-12);
+  color: var(--text-lo);
+}
