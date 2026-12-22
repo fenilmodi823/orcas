@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchCatalogReplay, fetchCatalogSnapshot } from './catalog-client.js';
 import { loadPersistedSnapshot, persistSnapshot } from './catalog-db.js';
 import { buildSnapshot } from './catalog-snapshot.js';
+import { buildSnapshotAsync, canUseCatalogWorker, loadPublishedSnapshotInWorker } from './catalog-worker-client.js';
 import { isHistorical2009Ms } from './historical-2009.js';
-import { isStaticSite, presentMs } from './site-mode.js';
+import { isStaticSite, presentMs, setDataAsOf } from './site-mode.js';
 import { fallbackRecords } from './fallback-snapshot.js';
 import type { CatalogSnapshot } from './catalog-types.js';
 
@@ -39,10 +40,16 @@ const LOADING: CatalogState = {
 async function loadLive(): Promise<CatalogState> {
   const base = { loading: false, error: null, replayAtMs: null, replayError: null };
   try {
-    const records = await fetchCatalogSnapshot();
     const fetchedAtMs = Date.now();
+    if (isStaticSite() && canUseCatalogWorker()) {
+      const { snapshot, dataAsOfMs } = await loadPublishedSnapshotInWorker(fetchedAtMs);
+      setDataAsOf(dataAsOfMs);
+      void persistSnapshot(snapshot);
+      return { ...base, snapshot, origin: 'published' };
+    }
+    const records = await fetchCatalogSnapshot();
     // On the static site a stale bake is validated at its data's edge, not at the wall clock.
-    const snapshot = buildSnapshot(records, presentMs(fetchedAtMs), fetchedAtMs);
+    const snapshot = await buildSnapshotAsync(records, presentMs(fetchedAtMs), fetchedAtMs);
     void persistSnapshot(snapshot);
     return { ...base, snapshot, origin: isStaticSite() ? 'published' : 'live' };
   } catch (liveErr) {
@@ -96,7 +103,7 @@ export function useCatalog(): CatalogHandle {
     try {
       const records = await fetchCatalogReplay(atMs);
       if (reqId !== requestIdRef.current) return false;
-      const snapshot = buildSnapshot(records, atMs, Date.now());
+      const snapshot = await buildSnapshotAsync(records, atMs, Date.now());
       // On the static site Watch replays the published data itself, so it stays
       // 'published': stale only once that data is past its window (Q37).
       const origin = isHistorical2009Ms(atMs) ? 'replay' : isStaticSite() ? 'published' : 'replay';

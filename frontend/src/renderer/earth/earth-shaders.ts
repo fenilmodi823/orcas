@@ -22,7 +22,8 @@ export const SURFACE_FRAGMENT = /* glsl */ `
   uniform sampler2D uDay;
   uniform sampler2D uNight;
   uniform sampler2D uClouds;
-  uniform float uReady;        // 0 until all three maps have loaded
+  uniform float uReady;        // 0 until day map (preview or 4K) has loaded
+  uniform float uDetailReady;  // 0 until full night + clouds maps have loaded
   uniform vec3 uFallback;      // --deep, shown until then (or if they never load)
   uniform vec3 uSunDir;
   uniform float uSunIntensity;
@@ -37,8 +38,8 @@ export const SURFACE_FRAGMENT = /* glsl */ `
     float ndl = dot(n, uSunDir);
 
     vec3 albedo = mix(uFallback, texture2D(uDay, vUv).rgb, uReady);
-    float cloud = texture2D(uClouds, vUv).r * uReady;
-    float lights = texture2D(uNight, vUv).r * uReady;
+    float cloud = texture2D(uClouds, vUv).r * uDetailReady;
+    float lights = texture2D(uNight, vUv).r * uDetailReady;
     vec3 surface = mix(albedo, vec3(0.92), cloud * 0.85);
 
     // §F.8: an asymmetric band, because scattering lights the ground a little

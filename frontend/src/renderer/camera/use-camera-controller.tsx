@@ -11,7 +11,8 @@ import { bodyTarget } from '../solar/body-target.js';
 import { createCameraSystem, type CameraSystem } from './camera-system.js';
 import { objectFlyOpts } from './object-fly-opts.js';
 import type { FlyOpts } from './flight.js';
-import { dragToManualInput, wheelToManualInput } from './manual-input.js';
+import { wheelToManualInput } from './manual-input.js';
+import { createPointerGestureTracker } from './pointer-gestures.js';
 import { useCameraTunables } from './camera-tunables.js';
 import { useCameraStatus } from './camera-status.js';
 import { subscribeCameraViews } from './camera-views.js';
@@ -46,7 +47,6 @@ export function useCameraController({
   const { camera } = useThree();
   const reducedMotion = useReducedMotion();
   const sysRef = useRef<CameraSystem | null>(null);
-  const dragRef = useRef<{ x: number; y: number } | null>(null);
   // A selection made before the loop has a position for it (a cold start,
   // or a link opened with `object=`). Flying then would aim at the Earth's
   // centre, so the flight waits here until the slot is written.
@@ -170,24 +170,16 @@ export function useCameraController({
       sys.flyToEarthHome().catch(() => undefined);
     });
 
+    const gestures = createPointerGestureTracker();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') useSelectionStore.getState().clearSelection();
     };
-    const onPointerDown = (e: PointerEvent) => {
-      if (e.button === 0) dragRef.current = { x: e.clientX, y: e.clientY };
-    };
+    const onPointerDown = (e: PointerEvent) => gestures.onDown(e);
     const onPointerMove = (e: PointerEvent) => {
-      const d = dragRef.current;
-      if (!d || (e.buttons & 1) === 0) return;
-      const dx = e.clientX - d.x;
-      const dy = e.clientY - d.y;
-      d.x = e.clientX;
-      d.y = e.clientY;
-      sys.applyManualInput(dragToManualInput(dx, dy, tunablesRef.current.dragRadPerPx));
+      const input = gestures.onMove(e, tunablesRef.current.dragRadPerPx);
+      if (input) sys.applyManualInput(input);
     };
-    const onPointerUp = () => {
-      dragRef.current = null;
-    };
+    const onPointerUp = (e: PointerEvent) => gestures.onUp(e.pointerId);
     const onWheel = (e: WheelEvent) => {
       // Must be non-passive (below) so this actually stops the browser from
       // scrolling/zooming the page instead of the camera — a passive
@@ -201,6 +193,7 @@ export function useCameraController({
     el.addEventListener('pointerdown', onPointerDown as EventListener);
     el.addEventListener('pointermove', onPointerMove as EventListener);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
     el.addEventListener('wheel', onWheel as EventListener, { passive: false });
 
     return () => {
@@ -208,10 +201,12 @@ export function useCameraController({
       unsubReset();
       unsubEarth();
       unsubViews();
+      gestures.clear();
       window.removeEventListener('keydown', onKey);
       el.removeEventListener('pointerdown', onPointerDown as EventListener);
       el.removeEventListener('pointermove', onPointerMove as EventListener);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
       el.removeEventListener('wheel', onWheel as EventListener);
       sys.dispose();
       sysRef.current = null;

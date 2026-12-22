@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Points, ShaderMaterial } from 'three';
+import { whenAfterFirstPaint } from '../first-paint-gate.js';
 import { parseStarSky, normalisedBrightness, type StarSky as StarSkyData } from './star-sky.js';
 
 const SKY_URL = '/sky/gaia-dr3-stars.bin';
@@ -109,6 +110,15 @@ const FRAGMENT_SHADER = /* glsl */ `
  * per-tier count, not a fixed one) is M1.8.
  */
 const MAX_MAGNITUDE = 6.5;
+/** Slightly brighter cut on coarse-pointer (mobile) GPUs: ~65% fewer star vertices, all constellations intact. */
+const MAX_MAGNITUDE_COARSE = 5.6;
+
+function starMagnitudeLimit(): number {
+  if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) {
+    return MAX_MAGNITUDE_COARSE;
+  }
+  return MAX_MAGNITUDE;
+}
 
 interface Props {
   /** Called once with the loaded set, or with null if the sky is
@@ -121,46 +131,46 @@ export function StarSky({ onLoaded }: Props): React.ReactElement | null {
 
   useEffect(() => {
     let cancelled = false;
-    // No star field is a cosmetic loss, never a broken app (Rules.md's
-    // error table): the scene runs black-skied and says why.
-    fetch(SKY_URL)
-      .then((response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response.arrayBuffer();
-      })
-      .then((buffer) => {
-        if (cancelled) return;
-        const parsed = parseStarSky(buffer);
-        setSky(parsed);
-        onLoaded?.(parsed, null);
-      })
-      .catch((error: unknown) => {
-        if (cancelled) return;
-        onLoaded?.(null, error instanceof Error ? error.message : String(error));
-      });
+    // Defer the 11.9 MB Gaia DR3 binary until after the first Earth frame paints.
+    const cancelDefer = whenAfterFirstPaint(() => {
+      if (cancelled) return;
+      // No star field is a cosmetic loss, never a broken app (Rules.md's
+      // error table): the scene runs black-skied and says why.
+      fetch(SKY_URL)
+        .then((response) => {
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          return response.arrayBuffer();
+        })
+        .then((buffer) => {
+          if (cancelled) return;
+          const parsed = parseStarSky(buffer);
+          setSky(parsed);
+          onLoaded?.(parsed, null);
+        })
+        .catch((error: unknown) => {
+          if (cancelled) return;
+          onLoaded?.(null, error instanceof Error ? error.message : String(error));
+        });
+    });
     return () => {
       cancelled = true;
+      cancelDefer();
     };
   }, [onLoaded]);
 
   const points = useMemo(() => {
     if (!sky) return null;
 
-    // P4.D31: drop sources fainter than MAX_MAGNITUDE at load, rather than
-    // regenerating the .bin with a brighter --max-g cut — no network fetch
-    // against the Gaia archive, no new committed asset, and brightness
-    // below still normalises against the FULL real magMin/magMax span
-    // (not recomputed from this subset), so the kept stars' relative
-    // brightness is unchanged from what the full sky would have shown.
+    const maxMag = starMagnitudeLimit();
     let visibleCount = 0;
-    for (let i = 0; i < sky.count; i++) if (sky.magnitudes[i] <= MAX_MAGNITUDE) visibleCount++;
+    for (let i = 0; i < sky.count; i++) if (sky.magnitudes[i] <= maxMag) visibleCount++;
 
     const directions = new Float32Array(visibleCount * 3);
     const brightness = new Float32Array(visibleCount);
     const colours = new Float32Array(visibleCount);
     let w = 0;
     for (let i = 0; i < sky.count; i++) {
-      if (sky.magnitudes[i] > MAX_MAGNITUDE) continue;
+      if (sky.magnitudes[i] > maxMag) continue;
       directions[w * 3] = sky.directions[i * 3];
       directions[w * 3 + 1] = sky.directions[i * 3 + 1];
       directions[w * 3 + 2] = sky.directions[i * 3 + 2];
