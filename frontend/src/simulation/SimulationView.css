@@ -47,14 +47,13 @@
   display: flex;
   align-items: center;
   min-width: 0;
+  overflow: hidden;
   gap: var(--space-3);
   margin-right: auto;
   pointer-events: auto;
 }
 
-/* The trail clips at the header's right edge on every tier, instead of running
-   under the status window (Task 8, F2). The 4 px padding and matching margin
-   keep the 2 px focus ring inside the clip while staying on the 4 px scale. */
+/* The trail clips at the header's right edge on every tier. */
 .simulation__trail .breadcrumb {
   min-width: 0;
   overflow: hidden;
@@ -65,8 +64,7 @@
 .simulation__trail .breadcrumb__item:last-child {
   min-width: 0;
 }
-/* The ellipsis sits on the link or span, not the li: a focus ring is clipped only
-   by ancestors. No min-width here, so the coarse 44 px floor (Breadcrumb.css) holds. */
+/* Ellipsis sits on the link/span, keeping the 44 px coarse floor on li. */
 .simulation__trail .breadcrumb__item:last-child .breadcrumb__link,
 .simulation__trail .breadcrumb__item:last-child .breadcrumb__current {
   display: block;
@@ -165,6 +163,7 @@
   }
   .simulation__header {
     right: calc(8rem + 2 * var(--edge-inset));
+    gap: var(--space-2);
   }
   /* The panel is a sheet: no left reserve, and framer's inline x must not make
      the fixed sheet relative to this box. */
@@ -201,9 +200,10 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* On phones, the header slot holds the 32 px search icon that opens a full sheet. */
+  /* On phones, the header slot holds compact Explore, Share & Search icons. */
   .simulation__header-slot {
     display: flex;
+    gap: var(--space-1);
   }
   /* Elevate the header stacking context above object-sheet (15) and status-window (14) while the search sheet is open. */
   .simulation__header:has(.header-search__sheet-wrap) {
