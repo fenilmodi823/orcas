@@ -1,9 +1,9 @@
 import {
   describeOrigin,
   formatAge,
-  formatEpochUtc,
   isStale,
 } from '../data/catalog-provenance.js';
+import { formatIstWithUtc } from '../time/format-ist-utc.js';
 import { dataAsOf } from '../data/site-mode.js';
 import type { CatalogProvenance } from '../data/catalog-provenance.js';
 import './DataProvenance.css';
@@ -58,7 +58,7 @@ export function DataProvenance({ provenance }: { provenance: CatalogProvenance }
         <div>
           <dt>Newest element set</dt>
           <dd>
-            <span>{formatEpochUtc(newestEpochMs)}</span>
+            <span>{formatIstWithUtc(newestEpochMs)}</span>
             <span className="data-provenance__age">
               {newestEpochIsAhead ? 'published ahead of now' : formatAge(newestEpochAgeMs)}
             </span>
@@ -71,7 +71,7 @@ export function DataProvenance({ provenance }: { provenance: CatalogProvenance }
         {asOf !== null && (
           <div>
             <dt>Data as of</dt>
-            <dd>{formatEpochUtc(asOf)}</dd>
+            <dd>{formatIstWithUtc(asOf)}</dd>
           </div>
         )}
         {rejectedCount > 0 && (

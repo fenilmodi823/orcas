@@ -28,7 +28,7 @@ export function PassesTable({ run, passes, wallNowMs, onWatch, onHide }: PassesT
             <tr>
               <th scope="col">Pair</th>
               <th scope="col" className="passes-table__num">Miss</th>
-              <th scope="col" className="passes-table__num">Closest approach (UTC)</th>
+              <th scope="col" className="passes-table__num">Closest approach (IST / UTC)</th>
               <th scope="col"><span className="passes-table__sr">Action</span></th>
             </tr>
           </thead>

@@ -21,9 +21,9 @@ describe('TimeTransport', () => {
 
     fireEvent.click(screen.getByLabelText('Play'));
     expect(onTogglePlay).toHaveBeenCalledOnce();
-    // Dated (a bare time of day after a jump reads as today) and in UTC,
-    // written out (A.11).
-    expect(screen.getByText('2009-02-10 16:56:00 UTC')).toBeTruthy();
+    // Dated in IST with UTC in brackets.
+    expect(screen.getByText('2009-02-10 22:26:00 IST')).toBeTruthy();
+    expect(screen.getByText('(16:56:00 UTC)')).toBeTruthy();
   });
 
   it('steps the rate with ◀◀ and ▶▶, labelled as NASA Eyes labels it, and jumps to now', () => {

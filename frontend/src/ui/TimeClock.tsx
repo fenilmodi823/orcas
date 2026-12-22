@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { formatEpochUtc } from '../data/catalog-provenance.js';
+import { formatIstParts } from '../time/format-ist-utc.js';
 import { parseUtcInput } from '../time/utc-input.js';
 import './TimeClock.css';
 
@@ -10,15 +11,13 @@ export interface TimeClockProps {
 }
 
 /**
- * The dock's clock. Always dated: after a jump a bare time of day reads as
- * today. NASA Eyes lets you click its date and type a time (Reference §4.1);
- * this does the same, in UTC with the zone written out (A.11), and a time it
- * cannot read gets the format, never a guess.
+ * The dock's clock: shows IST with the UTC equivalent in brackets, and opens a
+ * UTC text input on click so exact orbital timestamps can still be typed directly.
  */
 export function TimeClock({ time, onSetTime }: TimeClockProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState(false);
-  const label = formatEpochUtc(time.getTime());
+  const parts = formatIstParts(time.getTime());
 
   if (draft === null) {
     return (
@@ -26,12 +25,13 @@ export function TimeClock({ time, onSetTime }: TimeClockProps) {
         type="button"
         className="time-clock"
         onClick={() => {
-          setDraft(label.replace(/ UTC$/, ''));
+          setDraft(formatEpochUtc(time.getTime()).replace(/ UTC$/, ''));
           setError(false);
         }}
-        aria-label={`${label}. Go to another time`}
+        aria-label={`${parts.full}. Go to another time`}
       >
-        {label}
+        <span className="time-clock__ist">{parts.ist}</span>
+        <span className="time-clock__utc">{parts.utcBracket}</span>
       </button>
     );
   }
@@ -48,13 +48,11 @@ export function TimeClock({ time, onSetTime }: TimeClockProps) {
         aria-label="Go to time (UTC)"
         aria-invalid={error}
         value={draft}
-        // Opened by a click on the clock, so focusing the field is expected.
         autoFocus
         spellCheck={false}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={close}
         onKeyDown={(event) => {
-          // The scene's own keys (Esc deselects) must not see these.
           event.stopPropagation();
           if (event.key === 'Escape') close();
           if (event.key !== 'Enter') return;

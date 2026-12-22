@@ -69,7 +69,7 @@ describe('buildDetailGroups', () => {
   it('always shows the element-set epoch, and says so when it is published ahead', () => {
     const groups = buildDetailGroups(leo, satrec, EPOCH, EPOCH - 3_600_000);
 
-    expect(field(groups, 'provenance', 'Element-set epoch')).toBe('2026-01-01 00:00:00 UTC');
+    expect(field(groups, 'provenance', 'Element-set epoch')).toBe('2026-01-01 05:30:00 IST (00:00:00 UTC)');
     expect(field(groups, 'provenance', 'Age')).toBe('published ahead of now');
   });
 
@@ -82,7 +82,7 @@ describe('buildDetailGroups', () => {
     const outside = buildDetailGroups(leo, satrec, sixDaysOn, EPOCH);
     expect(field(outside, 'provenance', 'Coverage')).toBe('Outside — extrapolated');
     expect(outside.find((g) => g.id === 'provenance')?.note).toBe(
-      'This element set is trusted from 2025-12-29 00:00:00 UTC to 2026-01-06 00:00:00 UTC. ' +
+      'This element set is trusted from 2025-12-29 05:30:00 IST (00:00:00 UTC) to 2026-01-06 05:30:00 IST (00:00:00 UTC). ' +
         'Positions outside that window are SGP4 extrapolation, not a forecast.',
     );
   });
@@ -100,7 +100,7 @@ describe('buildDetailGroups', () => {
 
     expect(() => buildDetailGroups(offsetForm, satrec, EPOCH, EPOCH)).not.toThrow();
     expect(field(buildDetailGroups(offsetForm, satrec, EPOCH, EPOCH), 'provenance', 'Element-set epoch')).toBe(
-      '2026-01-01 00:00:00 UTC',
+      '2026-01-01 05:30:00 IST (00:00:00 UTC)',
     );
   });
 });

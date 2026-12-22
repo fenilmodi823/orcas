@@ -1,5 +1,5 @@
 import type { Conjunction, ScreeningRun } from '../data/conjunction-client.js';
-import { formatEpochUtc } from '../data/catalog-provenance.js';
+import { formatIstWithUtc } from '../time/format-ist-utc.js';
 import { isStaticSite } from '../data/site-mode.js';
 import { formatTelemetryValue } from './telemetry-format.js';
 import type { WarningPick } from './conjunction-warning.js';
@@ -57,8 +57,8 @@ export function warningText(pick: WarningPick, run: ScreeningRun, nowMs: number)
     maximumPc,
     aspectRatio: `${c.aspectRatio}:1`,
     hardBodyRadius: `${formatTelemetryValue(c.hardBodyRadiusKm * 1000, 0)} m`,
-    windowStart: formatEpochUtc(run.windowStartMs),
-    windowEnd: formatEpochUtc(run.windowEndMs),
+    windowStart: formatIstWithUtc(run.windowStartMs),
+    windowEnd: formatIstWithUtc(run.windowEndMs),
     recordAge: `${formatTelemetryValue(ageDays, 2)} days`,
     announcement: `${HEADLINE}: ${pair}, ${miss} apart, maximum P_c ${maximumPc}.`,
   };
@@ -69,7 +69,7 @@ export function passText(c: Conjunction): { readonly pair: string; readonly miss
   return {
     pair: `${c.primary.name} and ${c.secondary.name}`,
     miss: `${formatTelemetryValue(c.missDistanceKm * 1000, 0)} m`,
-    tca: formatEpochUtc(c.tcaMs),
+    tca: formatIstWithUtc(c.tcaMs),
   };
 }
 
@@ -99,7 +99,7 @@ export function quietLine(state: QuietState, wallNowMs: number): QuietLine {
     return { text: `Close-approach warnings unavailable: ${why}`, goThere: false };
   }
   const { run, simulationMs, selectionCovered } = state;
-  const span = `${formatEpochUtc(run.windowStartMs)} → ${formatEpochUtc(run.windowEndMs)}`;
+  const span = `${formatIstWithUtc(run.windowStartMs)} → ${formatIstWithUtc(run.windowEndMs)}`;
   if (simulationMs >= run.windowStartMs && simulationMs <= run.windowEndMs) {
     const scope = selectionCovered ? "the run's top 10 or the selected object" : "the run's top 10";
     return { text: `Close-approach warnings: nothing due from ${scope}, screened ${span}`, goThere: false };
