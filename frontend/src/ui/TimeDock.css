@@ -1,9 +1,85 @@
 .time-dock {
   display: flex;
   flex-direction: column;
-  width: min(880px, 100%);
+  width: min(760px, 100%);
   container-type: inline-size;
   margin-inline: auto;
+}
+
+.time-dock--minimized {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 8px 4px 6px;
+  border-radius: var(--radius-pill);
+  container-type: normal;
+}
+
+.time-dock__mini-btn {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-hi);
+  cursor: pointer;
+}
+
+.time-dock__mini-btn:hover {
+  color: var(--orca-cyan);
+}
+
+.time-dock__mini-clock {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-hi);
+  white-space: nowrap;
+}
+
+.time-dock__mini-rate {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--orca-cyan);
+  white-space: nowrap;
+}
+
+.time-dock__mini-restore {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--deep) 65%, transparent);
+  color: var(--orca-cyan);
+  font: var(--t-12);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.time-dock__mini-restore:hover {
+  border-color: var(--orca-cyan);
+}
+
+.time-dock__mini-btn:focus-visible,
+.time-dock__mini-restore:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.time-dock__expanded {
+  max-height: min(56dvh, 26rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-bottom: 1px solid var(--rule);
 }
 
 .time-dock__filters {
@@ -13,19 +89,54 @@
   padding: var(--space-3) var(--space-4) 0;
 }
 
-/* Layer controls and provenance, stacked under the filter chips in the
-   expanded dock. */
+/* Redesigned 2-column expanded drawer: Scene layers | Catalogue & replay. */
 .time-dock__layers {
-  display: grid;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
 }
 
-/* Why the clock stopped — NASA Eyes' "CANNOT EXCEED TIME MAXIMUM", in words. */
+.time-dock__drawer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.time-dock__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-cell);
+  background: color-mix(in srgb, var(--deep) 55%, transparent);
+  border: 1px solid var(--rule);
+}
+
+.time-dock__section-title {
+  margin: 0;
+  font: var(--t-label);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-lo);
+}
+
+@container (max-width: 38rem) {
+  .time-dock__drawer-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .time-dock__notice {
   margin: 0;
   padding: var(--space-2) var(--space-4) 0;
   font: var(--t-13);
   color: var(--text-hi);
   text-align: center;
+}
+
+@media (pointer: coarse) {
+  .time-dock__mini-btn,
+  .time-dock__mini-restore {
+    min-height: 36px;
+  }
 }

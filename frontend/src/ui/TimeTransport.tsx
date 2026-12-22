@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, FastForward, Pause, Play, Rewind } from 'lucide-react';
+import { ChevronDown, ChevronUp, FastForward, PanelBottomClose, Pause, Play, Rewind } from 'lucide-react';
 import { formatRate, formatRateSpoken } from '../time/rate-ladder.js';
 import { TimeClock } from './TimeClock.js';
 import './TimeTransport.css';
@@ -16,6 +16,7 @@ export interface TimeTransportProps {
   onSetTime: (epochMs: number) => void;
   onJumpToNow: () => void;
   onToggleExpanded: () => void;
+  onMinimize?: () => void;
 }
 
 /** The persistent transport row — always visible, mode="time" (Design.md §6, D7).
@@ -32,6 +33,7 @@ export function TimeTransport({
   onSetTime,
   onJumpToNow,
   onToggleExpanded,
+  onMinimize,
 }: TimeTransportProps) {
   return (
     <div className="time-transport">
@@ -63,9 +65,21 @@ export function TimeTransport({
         onClick={onToggleExpanded}
         aria-label={expanded ? 'Collapse' : 'Expand'}
         aria-expanded={expanded}
+        title={expanded ? 'Hide layers and data' : 'Show layers and data'}
       >
         {expanded ? <ChevronDown aria-hidden size={16} /> : <ChevronUp aria-hidden size={16} />}
       </button>
+      {onMinimize && (
+        <button
+          type="button"
+          className="time-transport__icon"
+          onClick={onMinimize}
+          aria-label="Hide time bar"
+          title="Collapse time bar to compact clock"
+        >
+          <PanelBottomClose aria-hidden size={15} />
+        </button>
+      )}
     </div>
   );
 }

@@ -71,4 +71,17 @@ describe('StatusWindow (Fix 3)', () => {
       window.removeEventListener('keydown', bubbleEscape);
     }
   });
+
+  it('starts collapsed on desktop and expands via the Passes toggle button', () => {
+    const { container } = render(<StatusWindow {...props} />);
+    const root = container.querySelector('.status-window')!;
+    expect(root.hasAttribute('data-desktop-collapsed')).toBe(true);
+
+    const toggle = screen.getByRole('button', { name: /Expand close approaches and replay/i });
+    fireEvent.click(toggle);
+    expect(root.hasAttribute('data-desktop-collapsed')).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: /Collapse close approaches and replay/i }));
+    expect(root.hasAttribute('data-desktop-collapsed')).toBe(true);
+  });
 });

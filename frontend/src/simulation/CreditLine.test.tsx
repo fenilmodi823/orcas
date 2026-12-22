@@ -29,12 +29,15 @@ describe('CreditLine (UI audit B.30)', () => {
     expect(link.getAttribute('rel')).toBe('noopener');
   });
 
-  it('opens on the Sources control', () => {
+  it('opens on the Sources control and closes from the modal Close button', () => {
     render(<CreditLine required={required} sources={sources} />);
     const summary = screen.getByText('Sources');
 
     fireEvent.click(summary);
-
     expect(summary.closest('details')?.open).toBe(true);
+    expect(screen.getByRole('dialog', { name: 'Data and 3D model sources' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close sources' }));
+    expect(summary.closest('details')?.open).toBe(false);
   });
 });

@@ -33,6 +33,14 @@ describe('TimeDock', () => {
 
     fireEvent.click(screen.getByLabelText('Expand'));
     expect(screen.getByText('LEO')).toBeTruthy();
+
+    // Collapsing the whole time bar folds it into the compact floating clock pill.
+    fireEvent.click(screen.getByLabelText('Hide time bar'));
+    expect(screen.queryByLabelText('Scrub simulation time')).toBeNull();
+    expect(screen.getByLabelText('Show time bar')).toBeTruthy();
+
+    fireEvent.click(screen.getByLabelText('Show time bar'));
+    expect(screen.getByLabelText('Scrub simulation time')).toBeTruthy();
   });
 
   it('mode="object" shows identity and calls onBack on Escape', () => {
