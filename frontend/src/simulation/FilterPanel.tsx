@@ -10,6 +10,7 @@ import {
 } from '../data/object-filters.js';
 import { useSelectionStore, type FilterClass } from '../state/selection-store.js';
 import { GlassSurface } from '../ui/GlassSurface.js';
+import { CongestionChart } from '../ui/CongestionChart.js';
 import { ORBIT_CLASS_ROWS } from '../ui/orbit-class-rows.js';
 import { DebrisFamilyChips } from './DebrisFamilyChips.js';
 import './FilterPanel.css';
@@ -129,6 +130,15 @@ export function FilterPanel({ objects, embedded = false }: FilterPanelProps) {
         objects={objects}
         selected={filters.family ?? null}
         onSelect={(family) => setFilters({ ...filters, family })}
+      />
+
+      <CongestionChart
+        objects={objects}
+        filters={filters}
+        onSelectBand={(min, max) => {
+          setDrafts((prev) => ({ ...prev, perigeeKm: { min: min === null ? '' : String(min), max: max === null ? '' : String(max) } }));
+          setFilters({ ...filters, perigeeKm: { min, max } });
+        }}
       />
 
       <fieldset className="filter-panel__group">
