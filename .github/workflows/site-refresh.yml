@@ -85,9 +85,9 @@ jobs:
         working-directory: backend
         run: uv run python -m app.workers.tasks.ingest_satcat --once
 
-      - name: Screen catalogue conjunctions (24h window)
+      - name: Screen catalogue conjunctions (72h window)
         working-directory: backend
-        run: uv run python -m app.workers.tasks.screen_conjunctions --once
+        run: uv run python -m app.workers.tasks.screen_conjunctions --once --hours 72
 
       - name: Bake static site data
         working-directory: backend
@@ -107,6 +107,12 @@ jobs:
           rm -rf frontend/dist/data
           cp -R data/site frontend/dist/data
           du -sh frontend/dist
+          DIST_MB=$(du -sm frontend/dist | cut -f1)
+          echo "frontend/dist size: ${DIST_MB} MB (safety cap: 92 MB)"
+          if [ "$DIST_MB" -gt 92 ]; then
+            echo "::error::frontend/dist (${DIST_MB} MB) exceeds 92 MB Vercel Hobby safety cap"
+            exit 1
+          fi
 
       - name: Deploy static bundle to Vercel production
         if: github.event_name != 'workflow_dispatch' || inputs.deploy

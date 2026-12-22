@@ -33,6 +33,9 @@ from scipy.spatial import cKDTree
 from sgp4.api import Satrec, SatrecArray, jday
 
 SECONDS_PER_DAY = 86_400.0
+#: Conservative upper bound on relative acceleration between two Earth-orbiting
+#: objects (more than 2x surface gravity), km/s^2, for lossless velocity pruning.
+MAX_RELATIVE_ACCEL_KM_S2 = 0.04
 
 
 @dataclass(frozen=True)
@@ -125,9 +128,15 @@ class _MinimaTracker:
 
 
 def _sample_pairs(
-    positions_km: NDArray[np.float64], ok: NDArray[np.bool_], radius_km: float
+    positions_km: NDArray[np.float64],
+    velocities_km_s: NDArray[np.float64],
+    ok: NDArray[np.bool_],
+    radius_km: float,
+    reporting_distance_km: float,
+    step_s: float,
 ) -> dict[tuple[int, int], float]:
-    """Every pair of valid objects closer than `radius_km` at one instant."""
+    """Every pair of valid objects within `radius_km` at one instant that can
+    physically reach `reporting_distance_km` within half a sampling step."""
     valid = np.flatnonzero(ok)
     if valid.size < 2:
         return {}
@@ -136,6 +145,18 @@ def _sample_pairs(
     if idx.size == 0:
         return {}
     seps = np.linalg.norm(points[idx[:, 0]] - points[idx[:, 1]], axis=1)
+    vels = velocities_km_s[valid]
+    v_rel = np.linalg.norm(vels[idx[:, 0]] - vels[idx[:, 1]], axis=1)
+    # Lossless pair-specific closing bound over half a step (|t - t_TCA| <= step_s / 2):
+    # sep(t_k) <= d_report + 0.5 * step_s * (v_rel(t_k) + 0.5 * a_max * step_s).
+    max_sep = reporting_distance_km + 0.5 * step_s * (
+        v_rel + 0.5 * MAX_RELATIVE_ACCEL_KM_S2 * step_s
+    )
+    keep = seps <= max_sep
+    if not np.any(keep):
+        return {}
+    idx = idx[keep]
+    seps = seps[keep]
     first, second = valid[idx[:, 0]], valid[idx[:, 1]]
     return {
         (int(min(a, b)), int(max(a, b))): float(s)
@@ -196,13 +217,20 @@ def screen_catalogue(
     for chunk_start in range(0, n_steps, config.chunk_steps):
         steps = np.arange(chunk_start, min(chunk_start + config.chunk_steps, n_steps))
         jd, fr = clock.split((steps * config.step_s).astype(np.float64))
-        errors, positions, _ = array.sgp4(jd, fr)
-        finite = np.isfinite(positions).all(axis=2)
+        errors, positions, velocities = array.sgp4(jd, fr)
+        finite = np.isfinite(positions).all(axis=2) & np.isfinite(velocities).all(axis=2)
         ok = (errors == 0) & finite
         for column, step in enumerate(steps.tolist()):
             tracker.observe(
                 step,
-                _sample_pairs(positions[:, column, :], ok[:, column], config.candidate_radius_km),
+                _sample_pairs(
+                    positions[:, column, :],
+                    velocities[:, column, :],
+                    ok[:, column],
+                    config.candidate_radius_km,
+                    config.reporting_distance_km,
+                    config.step_s,
+                ),
             )
     tracker.finish(n_steps - 1)
 

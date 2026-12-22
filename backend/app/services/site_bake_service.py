@@ -21,9 +21,9 @@ from app.schemas.conjunctions import ScreeningRunInfo, conjunction_item
 from app.services.screening_service import latest_run, list_conjunctions
 from app.services.snapshot_service import build_snapshot
 
-#: The frontend's TOP_CONJUNCTION_LIMIT and fetchConjunctions limit.
+#: The frontend's TOP_CONJUNCTION_LIMIT and per-object baked shard cap (72h budget).
 TOP_LIMIT = 10
-PER_OBJECT_LIMIT = 200
+PER_OBJECT_LIMIT = 75
 
 #: Mirrors frontend/src/data/catalog-provenance.ts SOURCE_CREDITS (Q22 wording).
 SOURCE_CREDITS: Mapping[str, str] = {
@@ -63,17 +63,26 @@ def shard_of(norad_id: str) -> str:
 
 
 def passes_by_shard(items: Sequence[Json]) -> dict[str, dict[str, list[Json]]]:
-    """Each object's passes, as the endpoint lists them for `norad_id`: every
-    encounter it is a party to, TCA ascending, at most PER_OBJECT_LIMIT."""
+    """Each object's passes, as the endpoint lists them for `norad_id`: up to
+    PER_OBJECT_LIMIT highest-risk encounters, then sorted TCA ascending."""
     per_object: dict[str, list[Json]] = defaultdict(list)
     for item in items:
         for side in ("primary", "secondary"):
             per_object[item[side]["norad_id"]].append(item)
     shards: dict[str, dict[str, list[Json]]] = defaultdict(dict)
     for norad_id, passes in per_object.items():
+        if len(passes) > PER_OBJECT_LIMIT:
+            passes.sort(
+                key=lambda p: (
+                    -(float(p["maximum_pc"]) if p.get("maximum_pc") is not None else -1.0),
+                    float(p.get("miss_distance_km", float("inf"))),
+                    datetime.fromisoformat(p["tca"]),
+                )
+            )
+            passes = passes[:PER_OBJECT_LIMIT]
         # Parsed, not compared as strings: pydantic drops zero microseconds.
         passes.sort(key=lambda p: datetime.fromisoformat(p["tca"]))
-        shards[shard_of(norad_id)][norad_id] = passes[:PER_OBJECT_LIMIT]
+        shards[shard_of(norad_id)][norad_id] = passes
     return dict(shards)
 
 

@@ -67,6 +67,28 @@ def test_one_object_keeps_at_most_the_panels_limit() -> None:
     assert len(passes_by_shard(items)["44"]["25544"]) == PER_OBJECT_LIMIT
 
 
+def test_per_object_cap_retains_highest_risk_pass_even_when_latest_in_window() -> None:
+    items = [
+        {
+            **_item("25544", str(10000 + i), f"2026-10-27T{i // 60 % 24:02}:{i % 60:02}:00Z"),
+            "maximum_pc": 1e-6,
+            "miss_distance_km": 4.5,
+        }
+        for i in range(PER_OBJECT_LIMIT + 5)
+    ]
+    critical = {
+        **_item("25544", "99999", "2026-10-29T23:59:00Z"),
+        "maximum_pc": 9e-4,
+        "miss_distance_km": 0.4,
+    }
+    items.append(critical)
+    kept = passes_by_shard(items)["44"]["25544"]
+    assert len(kept) == PER_OBJECT_LIMIT
+    assert any(p["secondary"]["norad_id"] == "99999" for p in kept)
+    # Final order returned to the UI is still TCA ascending.
+    assert kept[-1]["secondary"]["norad_id"] == "99999"
+
+
 def test_guard_passes_when_every_party_matches_the_catalogue() -> None:
     records = [
         {"NORAD_CAT_ID": "25544", "EPOCH": "2026-10-27T01:00:00+00:00"},

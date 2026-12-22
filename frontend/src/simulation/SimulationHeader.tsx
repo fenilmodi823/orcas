@@ -1,4 +1,5 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { isHistorical2009Ms } from '../data/historical-2009.js';
 import type { LiveSceneState } from '../renderer/live/use-live-scene.js';
 import { bodyById } from '../renderer/solar/bodies.js';
 import { useCameraStatus } from '../renderer/camera/camera-status.js';
@@ -6,6 +7,7 @@ import { useSelectionStore } from '../state/selection-store.js';
 import { Breadcrumb, type Crumb } from '../ui/Breadcrumb.js';
 import type { ReplayHandle } from '../ui/ReplayControl.js';
 import { SceneToggle } from '../ui/SceneToggle.js';
+import { ShareViewButton } from '../ui/ShareViewButton.js';
 import { TourExplorer } from '../ui/TourExplorer.js';
 import { useChromeRect } from '../ui/use-chrome-rect.js';
 import { HeaderSearch } from './HeaderSearch.js';
@@ -40,6 +42,18 @@ export function SimulationHeader({ scene, replay, onReplay2009 }: SimulationHead
   // The scene button names the other scene; a leading crumb of the same name would read "Earth ▸ Earth".
   if (crumbs[0]?.label === (atEarth ? 'Solar System' : 'Earth')) crumbs.shift();
 
+  useEffect(() => {
+    if (isHistorical2009Ms(replay?.atMs)) {
+      document.title = '10 Feb 2009 Collision Replay · ORCAS';
+    } else if (meta) {
+      document.title = `${meta.name} · ORCAS`;
+    } else if (body) {
+      document.title = `${body.name} · ORCAS`;
+    } else {
+      document.title = 'ORCAS — Live Orbital Simulation';
+    }
+  }, [replay?.atMs, meta, body]);
+
   return (
     <header ref={root} className="simulation__header">
       <div className="simulation__trail">
@@ -48,6 +62,7 @@ export function SimulationHeader({ scene, replay, onReplay2009 }: SimulationHead
       </div>
       <div className="simulation__header-slot" data-slot="search">
         <TourExplorer replay={replay} onReplay2009={onReplay2009} />
+        <ShareViewButton />
         <HeaderSearch objects={scene.objects} />
       </div>
     </header>
