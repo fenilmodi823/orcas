@@ -12,3 +12,4 @@ export * from './kepler.js';
 export * from './iau-poles.js';
 export * from './topocentric.js';
 export * from './footprint.js';
+export * from './maneuver.js';
