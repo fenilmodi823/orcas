@@ -1,9 +1,11 @@
 .replay-control {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-2);
-  margin: var(--space-3) 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--rule);
 }
 
 .replay-control__label {
@@ -11,7 +13,7 @@
   flex-direction: column;
   gap: var(--space-1);
   color: var(--text-lo);
-  font: var(--t-13);
+  font: var(--t-12);
 }
 
 .replay-control__input {
@@ -26,16 +28,25 @@
 }
 
 .replay-control__button {
-  border: none;
-  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--orca-cyan) 45%, transparent);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--orca-cyan) 12%, transparent);
   color: var(--orca-cyan);
-  font: var(--t-13);
+  font: var(--t-12);
+  font-weight: 600;
   font-family: var(--font-text);
   cursor: pointer;
-  padding: var(--space-1) 0;
+  padding: 5px 10px;
+}
+
+.replay-control__button:hover:not(:disabled) {
+  border-color: var(--orca-cyan);
+  background: color-mix(in srgb, var(--orca-cyan) 20%, transparent);
 }
 
 .replay-control__button:disabled {
+  border-color: var(--rule);
+  background: transparent;
   color: var(--text-lo);
   cursor: default;
 }
@@ -48,8 +59,13 @@
 
 .replay-control__status {
   margin: 0;
+  color: var(--text-lo);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.replay-control__status a {
   color: var(--text-mid);
-  font: var(--t-13);
 }
 
 .replay-control__time {
@@ -59,8 +75,7 @@
 }
 
 .replay-control__error {
-  flex-basis: 100%;
   margin: 0;
   color: var(--caution);
-  font: var(--t-13);
+  font: var(--t-12);
 }

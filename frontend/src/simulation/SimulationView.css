@@ -97,6 +97,10 @@
   --reserve-r: calc(var(--legend-w) + 2 * var(--edge-inset));
 }
 
+.simulation__bottom:has(.credit-line__sources[open]) {
+  z-index: 40;
+}
+
 .simulation[data-object-panel] .simulation__bottom {
   --reserve-l: calc(var(--panel-w) + 2 * var(--edge-inset));
 }

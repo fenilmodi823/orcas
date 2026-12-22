@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { ChevronUp, Pause, Play } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { formatRate } from '../time/rate-ladder.js';
 import { GlassSurface } from './GlassSurface.js';
 import { TimeTransport } from './TimeTransport.js';
 import { TimeScrubber } from './TimeScrubber.js';
@@ -37,32 +39,33 @@ interface TimeDockTimeProps {
   onJumpToNow: () => void;
   onScrub: (time: Date) => void;
   onToggleFilter?: (orbitClass: FilterClass) => void;
-  /** Layer controls and the full data-provenance block, shown under the
-   * filters when the dock is expanded — Design.md §7: "filters and layers by
-   * expanding the dock upward". Summoned, never on screen at rest. */
+  /** Layer controls and data provenance, shown when expanded upward. */
   layers?: ReactNode;
 }
 
 interface TimeDockObjectProps {
   mode: 'object';
   object: SelectableObject;
-  /** The info panel's field groups (brief §13.4.2), from `buildDetailGroups`. */
   groups: readonly DetailGroup[];
   onBack: () => void;
-  /** Controls shown under the detail grid, e.g. the ephemeris export. */
   actions?: ReactNode;
 }
 
 export type TimeDockProps = TimeDockTimeProps | TimeDockObjectProps;
 
+function formatCompactUtc(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} UTC`;
+}
+
 /**
- * The interface (Design.md §6, D7) — the most-attended component in the
- * inventory. Two modes: `time` (persistent transport + scrubber, expands
- * upward into filters) and `object` (identity + telemetry, expands into the
- * full detail grid). Split from a single file per the P3.2 brief.
+ * Bottom time bar & expandable layers/data drawer. Supports collapsing the
+ * entire time bar into a slim floating UTC clock pill so the 3D scene stays
+ * unobstructed while exploring.
  */
 export function TimeDock(props: TimeDockProps) {
   const [expanded, setExpanded] = useState(false);
+  const [minimized, setMinimized] = useState(false);
 
   useEffect(() => {
     if (props.mode !== 'object') return;
@@ -73,6 +76,32 @@ export function TimeDock(props: TimeDockProps) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [props]);
+
+  if (props.mode === 'time' && minimized) {
+    return (
+      <GlassSurface variant="docked" elevation={3} className="time-dock time-dock--minimized">
+        <button
+          type="button"
+          className="time-dock__mini-btn"
+          onClick={props.onTogglePlay}
+          aria-label={props.playing ? 'Pause' : 'Play'}
+        >
+          {props.playing ? <Pause size={14} aria-hidden /> : <Play size={14} aria-hidden />}
+        </button>
+        <span className="time-dock__mini-clock">{formatCompactUtc(props.currentTime)}</span>
+        {props.rate !== 1 && <span className="time-dock__mini-rate">{formatRate(props.rate)}</span>}
+        <button
+          type="button"
+          className="time-dock__mini-restore"
+          onClick={() => setMinimized(false)}
+          aria-label="Show time bar"
+        >
+          <span>Time</span>
+          <ChevronUp size={14} aria-hidden />
+        </button>
+      </GlassSurface>
+    );
+  }
 
   return (
     <GlassSurface variant="docked" elevation={3} className="time-dock">
@@ -131,6 +160,10 @@ export function TimeDock(props: TimeDockProps) {
             onSetTime={props.onSetTime}
             onJumpToNow={props.onJumpToNow}
             onToggleExpanded={() => setExpanded((value) => !value)}
+            onMinimize={() => {
+              setExpanded(false);
+              setMinimized(true);
+            }}
           />
           <TimeScrubber
             currentTime={props.currentTime}
@@ -141,10 +174,6 @@ export function TimeDock(props: TimeDockProps) {
           />
         </>
       ) : (
-        // aria-live announces the selection change and its telemetry to
-        // screen readers (Design.md §9) — the "more information" toggle
-        // itself is a direct user action, so it doesn't need the live
-        // region; only the object *becoming* selected does.
         <div role="region" aria-live="polite" aria-label={`Selected object: ${props.object.name}`}>
           <ObjectSummary
             object={props.object}

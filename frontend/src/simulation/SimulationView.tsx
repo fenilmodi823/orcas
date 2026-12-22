@@ -229,14 +229,20 @@ function SimulationDock({ scene, provenance, replay, range, takeInitialView, vie
         scrubTo(time.getTime());
       }}
       layers={
-        <>
-          <DensitySlider />
-          <DebrisToggle count={counts.debris} />
-          <CoverageToggle />
-          <HeatmapToggle />
-          <ReplayControl replay={replay} onReplay2009={onReplay2009} />
-          <DataProvenance provenance={provenance} />
-        </>
+        <div className="time-dock__drawer-grid">
+          <div className="time-dock__section">
+            <p className="time-dock__section-title">Scene layers</p>
+            <DensitySlider />
+            <DebrisToggle count={counts.debris} />
+            <CoverageToggle />
+            <HeatmapToggle />
+          </div>
+          <div className="time-dock__section">
+            <p className="time-dock__section-title">Catalogue &amp; replay</p>
+            <DataProvenance provenance={provenance} />
+            <ReplayControl replay={replay} onReplay2009={onReplay2009} />
+          </div>
+        </div>
       }
     />
   );

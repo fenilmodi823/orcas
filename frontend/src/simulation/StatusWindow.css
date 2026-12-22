@@ -1,5 +1,5 @@
-/* The top-right instrument window (Stage B.2 Fix 3): equal top and right
-   insets, one surface, two sections divided by one hairline. */
+/* Top-right instrument window: collapsible on desktop (slim epoch bar at rest,
+   auto-expands for urgent alerts or 2009 Replay) and sheet-based on phones. */
 .status-window {
   position: absolute;
   top: var(--edge-inset);
@@ -27,7 +27,56 @@
   gap: var(--space-1);
 }
 
+.status-window__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.status-window__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  min-height: 26px;
+  padding: 2px 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--deep) 65%, transparent);
+  color: var(--orca-cyan);
+  font: var(--t-12);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.status-window__toggle:hover {
+  border-color: var(--orca-cyan);
+  background: color-mix(in srgb, var(--orca-cyan) 12%, transparent);
+}
+
+.status-window__toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
 .status-window__passes {
+  border-top: 1px solid var(--rule);
+}
+
+.status-window__eyebrow {
+  margin: 0 0 var(--space-1);
+  font: var(--t-label);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-lo);
+}
+
+.status-window__hist-wrap {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
   border-top: 1px solid var(--rule);
 }
 
@@ -36,27 +85,29 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  margin-top: var(--space-3);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--rule);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-cell);
+  background: color-mix(in srgb, var(--deep) 65%, transparent);
+  border: 1px solid var(--rule);
   font: var(--t-12);
-  color: var(--text-mid);
+  color: var(--text-hi);
 }
 
 .status-window__hist-btn {
-  border: none;
-  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--orca-cyan) 45%, transparent);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--orca-cyan) 10%, transparent);
   color: var(--orca-cyan);
   font: var(--t-12);
   font-weight: 600;
-  padding: var(--space-1) 0;
+  padding: 3px 10px;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .status-window__hist-btn:hover {
-  color: var(--orca-glow);
-  text-decoration: underline;
+  border-color: var(--orca-cyan);
+  background: color-mix(in srgb, var(--orca-cyan) 18%, transparent);
 }
 
 .status-window__hist-btn:focus-visible {
@@ -67,6 +118,17 @@
 /* A due pass: a rule in --critical beside the section, with the badge and text it already carries. */
 .status-window[data-critical] .status-window__passes {
   box-shadow: inset 2px 0 0 var(--critical);
+}
+
+/* Desktop collapsed state: slim top-right epoch header pill only. */
+@media (min-width: 48rem) and (min-height: 30.01rem) {
+  .status-window[data-desktop-collapsed] .status-window__passes,
+  .status-window[data-desktop-collapsed] .status-window__notices {
+    display: none;
+  }
+  .status-window[data-desktop-collapsed] .status-window__data {
+    padding: var(--space-2) var(--space-3);
+  }
 }
 
 /* Phones and short screens only (Task 6). */
@@ -99,6 +161,9 @@
     top: var(--space-6);
     width: auto;
     max-width: 8rem;
+  }
+  .status-window__toggle {
+    display: none;
   }
   .status-window__chip {
     display: grid;
@@ -147,8 +212,6 @@
   }
 }
 
-/* Short screens: the open sheet starts below the header's trail (Task 8, F1).
-   After the block above, which it overrides at the same specificity. */
 @media (max-height: 30rem) {
   .status-window[data-open] .status-window__surface {
     top: var(--space-16);
