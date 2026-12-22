@@ -114,8 +114,8 @@
 
 .tour-explorer__card {
   position: fixed;
-  left: var(--edge-inset);
-  bottom: calc(var(--edge-inset) + 6.5rem);
+  right: var(--edge-inset);
+  bottom: calc(var(--edge-inset) + 8.5rem);
   width: min(21rem, calc(100dvw - 2 * var(--edge-inset)));
   padding: var(--space-3);
   z-index: 18;
