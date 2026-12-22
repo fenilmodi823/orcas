@@ -6,6 +6,7 @@ import { sunPositionJ2000Km } from '@orcas/physics';
 import type { FrameState } from '../../simulation/frame-state.js';
 import { usePlanetEphemeris } from '../../data/use-planet-ephemeris.js';
 import { createEarthSunMoon } from './earth-sun-moon-system.js';
+import { markFirstPaint } from '../first-paint-gate.js';
 import type { BodyScreenPosition } from './body-screen.js';
 import type { BodyLabelRefs } from './BodyLabels.js';
 import type { ObjectLabelHandle } from '../../ui/ObjectLabel.js';
@@ -72,6 +73,7 @@ export function EarthSunMoon({ frameStateRef, labelsRef, spacecraftRef, hiddenSp
   useFrame(({ camera, size }) => {
     const epochMs = frameStateRef.current.epochMs;
     if (epochMs <= 0) return; // the simulation clock has not ticked yet
+    markFirstPaint();
     const at = new Date(epochMs);
     const fov = camera instanceof PerspectiveCamera ? camera.fov : DEFAULT_FOV_DEG;
     const viewport = { cssWidth: size.width, cssHeight: size.height, dpr: gl.getPixelRatio() };

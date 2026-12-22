@@ -1,8 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import { parsePlanetEphemeris, type PlanetEphemeris } from './planet-ephemeris.js';
+import { whenAfterFirstPaint } from '../renderer/first-paint-gate.js';
 
 const EPHEMERIS_URL = '/ephemeris/planets-de421.bin';
+
+function needsImmediatePlanets(): boolean {
+  if (typeof window === 'undefined') return true;
+  return new URLSearchParams(window.location.search).has('body');
+}
 
 // One fetch for the page: the scene, the camera and the panel all read the same bake (S5a).
 let loading: Promise<PlanetEphemeris | null> | null = null;
@@ -31,11 +37,15 @@ export function usePlanetEphemeris(): MutableRefObject<PlanetEphemeris | null> {
   const ref = useRef<PlanetEphemeris | null>(null);
   useEffect(() => {
     let cancelled = false;
-    void loadPlanetEphemeris().then((ephemeris) => {
-      if (!cancelled) ref.current = ephemeris;
-    });
+    const cancelDefer = whenAfterFirstPaint(() => {
+      if (cancelled) return;
+      void loadPlanetEphemeris().then((ephemeris) => {
+        if (!cancelled) ref.current = ephemeris;
+      });
+    }, needsImmediatePlanets());
     return () => {
       cancelled = true;
+      cancelDefer();
     };
   }, []);
   return ref;
@@ -46,11 +56,15 @@ export function usePlanetEphemerisState(): PlanetEphemeris | null {
   const [ephemeris, setEphemeris] = useState<PlanetEphemeris | null>(null);
   useEffect(() => {
     let cancelled = false;
-    void loadPlanetEphemeris().then((loaded) => {
-      if (!cancelled) setEphemeris(loaded);
-    });
+    const cancelDefer = whenAfterFirstPaint(() => {
+      if (cancelled) return;
+      void loadPlanetEphemeris().then((loaded) => {
+        if (!cancelled) setEphemeris(loaded);
+      });
+    }, needsImmediatePlanets());
     return () => {
       cancelled = true;
+      cancelDefer();
     };
   }, []);
   return ephemeris;
