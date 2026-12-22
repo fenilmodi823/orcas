@@ -6,6 +6,7 @@ import { resolveSelectableObject } from '../renderer/points/points-selection-res
 import { classifyOrbitClass } from '../renderer/points/points-filters.js';
 import { ObjectPanel } from '../ui/ObjectPanel.js';
 import { ExportEphemerisButton } from '../ui/ExportEphemerisButton.js';
+import { PassPredictor } from '../ui/PassPredictor.js';
 import { useDetailGroups } from '../ui/use-detail-groups.js';
 import { useSelectionStore, type SelectableObject } from '../state/selection-store.js';
 import { useSimulationClock } from './use-simulation-clock.js';
@@ -14,6 +15,7 @@ interface SimulationObjectPanelProps {
   readonly scene: LiveSceneState;
   readonly meta: ObjectMeta;
   readonly provenance: CatalogProvenance;
+  readonly onJumpToTime?: (utcMs: number) => void;
 }
 
 /**
@@ -23,7 +25,7 @@ interface SimulationObjectPanelProps {
  * `scene.resolvedSelected`, which froze while an object sat selected
  * (memory 2026-09-26).
  */
-export function SimulationObjectPanel({ scene, meta, provenance }: SimulationObjectPanelProps) {
+export function SimulationObjectPanel({ scene, meta, provenance, onJumpToTime }: SimulationObjectPanelProps) {
   const currentTime = useSimulationClock(scene.loop);
   const groups = useDetailGroups(meta, currentTime.getTime(), provenance.nowMs, provenance.origin !== 'replay');
   const setSelected = useSelectionStore((s) => s.setSelected);
@@ -44,7 +46,12 @@ export function SimulationObjectPanel({ scene, meta, provenance }: SimulationObj
       readouts={live}
       groups={groups}
       onClose={close}
-      actions={<ExportEphemerisButton object={meta} startMs={currentTime.getTime()} />}
+      actions={
+        <>
+          <ExportEphemerisButton object={meta} startMs={currentTime.getTime()} />
+          <PassPredictor object={meta} startMs={currentTime.getTime()} onJumpToTime={onJumpToTime} />
+        </>
+      }
     />
   );
 }
