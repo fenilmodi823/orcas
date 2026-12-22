@@ -2,11 +2,13 @@ import {
   HISTORICAL_2009_COSMOS_NORAD,
   HISTORICAL_2009_FACTS,
   HISTORICAL_2009_IRIDIUM_NORAD,
+  HISTORICAL_2009_RECORDS,
   HISTORICAL_2009_TCA_MS,
 } from '../data/historical-2009.js';
 import type { LiveSceneState } from '../renderer/live/use-live-scene.js';
 import { useSimulationClock } from '../simulation/use-simulation-clock.js';
 import { useSimulationStore } from '../state/simulation-store.js';
+import { ManeuverSandbox } from './ManeuverSandbox.js';
 import './Historical2009Panel.css';
 
 interface Props {
@@ -106,6 +108,14 @@ export function Historical2009Panel({ scene, onExit }: Props) {
           Exit replay
         </button>
       </div>
+
+      <ManeuverSandbox
+        primaryName="IRIDIUM 33"
+        secondaryName="COSMOS 2251"
+        primaryOmm={HISTORICAL_2009_RECORDS[0]!}
+        secondaryOmm={HISTORICAL_2009_RECORDS[1]!}
+        nominalTcaMs={HISTORICAL_2009_TCA_MS}
+      />
     </div>
   );
 }
