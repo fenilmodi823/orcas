@@ -8,6 +8,7 @@ import { ModelEnvironment } from '../models/ModelEnvironment.js';
 import { MAX_MODELS, MODEL_VOLUME_STRIDE } from '../models/model-registry.js';
 import type { SpacecraftBodies } from '../solar/spacecraft-bodies.js';
 import { OrbitPaths } from '../paths/OrbitPaths.js';
+import { HorizonFootprint } from '../paths/HorizonFootprint.js';
 import { GroundTracks } from '../paths/GroundTracks.js';
 import { ObjectLabels } from '../points/ObjectLabels.js';
 import { StarSky } from '../sky/StarSky.js';
@@ -160,6 +161,7 @@ export function LiveScene({ scene, canvasChildren }: { scene: LiveSceneState; ca
               camera, but keeping every projection consumer downstream of
               the controller is the load-bearing order M1.7a established. */}
           <OrbitPaths frameStateRef={loop.frameStateRef} objects={objects} byNorad={byNorad} />
+          <HorizonFootprint frameStateRef={loop.frameStateRef} byNorad={byNorad} />
           <StarSky />
           {/* A faint ambient only: the night side stays dark (brief §F.1). */}
           <ambientLight intensity={0.08} />

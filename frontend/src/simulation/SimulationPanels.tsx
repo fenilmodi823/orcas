@@ -58,7 +58,7 @@ export function SimulationPanels({
                 chromeId="object-sheet"
               >
                 {meta ? (
-                  <SimulationObjectPanel scene={scene} meta={meta} provenance={provenance} />
+                  <SimulationObjectPanel scene={scene} meta={meta} provenance={provenance} onJumpToTime={onJumpToTime} />
                 ) : body ? (
                   <SimulationBodyPanel scene={scene} body={body} range={range} onJumpToTime={onJumpToTime} />
                 ) : (
