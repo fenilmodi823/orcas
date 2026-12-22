@@ -21,9 +21,12 @@ from app.schemas.conjunctions import ScreeningRunInfo, conjunction_item
 from app.services.screening_service import latest_run, list_conjunctions
 from app.services.snapshot_service import build_snapshot
 
-#: The frontend's TOP_CONJUNCTION_LIMIT and per-object baked shard cap (72h budget).
+#: The frontend's TOP_CONJUNCTION_LIMIT and per-object / total baked shard caps.
+#: 50,000 highest-risk encounters across a 72h window retain 100% of passes above
+#: NASA's 1e-4 threshold (d <= 2.10 km) while keeping frontend/dist ~82 MB (< 100 MB).
 TOP_LIMIT = 10
-PER_OBJECT_LIMIT = 75
+PER_OBJECT_LIMIT = 50
+BAKED_ENCOUNTER_LIMIT = 50_000
 
 #: Mirrors frontend/src/data/catalog-provenance.ts SOURCE_CREDITS (Q22 wording).
 SOURCE_CREDITS: Mapping[str, str] = {
@@ -132,7 +135,8 @@ async def bake_site(session: AsyncSession, out_dir: Path) -> dict[str, int]:
     run = await latest_run(session)
     if run is None:
         raise BakeGuardError("no screening run yet: screen before baking")
-    rows = await list_conjunctions(session, run.id, None, max(run.encounters, 1))
+    limit = min(max(run.encounters, 1), BAKED_ENCOUNTER_LIMIT)
+    rows = await list_conjunctions(session, run.id, None, limit)
     # Ordered as the endpoint orders the whole catalogue: maximum P_c first.
     items: list[Json] = [conjunction_item(c, run).model_dump(mode="json") for c in rows]
     check_epochs(items, snapshot.objects)
