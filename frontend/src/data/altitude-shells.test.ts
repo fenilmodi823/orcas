@@ -13,6 +13,11 @@ function obj(norad: string, meanMotion: number, type: ObjType, orbitClass = Orbi
     sourceType: 'real',
     source: 'spacetrack-gp',
     epochMs: Date.UTC(2026, 11, 21),
+    owner: null,
+    launchDate: null,
+    launchSite: null,
+    opsStatusCode: null,
+    rcsM2: null,
     record: { MEAN_MOTION: meanMotion, ECCENTRICITY: 0.001, INCLINATION: 53 } as ObjectMeta['record'],
   };
 }

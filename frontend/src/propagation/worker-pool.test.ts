@@ -16,6 +16,11 @@ function objectMeta(norad: string, record: OmmRecord): ObjectMeta {
     sourceType: 'real',
     source: 'celestrak',
     epochMs: Date.parse('2026-01-01T00:00:00.000Z'),
+    owner: null,
+    launchDate: null,
+    launchSite: null,
+    opsStatusCode: null,
+    rcsM2: null,
     record,
   };
 }

@@ -20,6 +20,11 @@ function fakeObject(overrides: Partial<ObjectMeta> = {}): ObjectMeta {
     sourceType: 'live',
     source: 'celestrak',
     epochMs: Date.parse(REAL_EPOCH),
+    owner: null,
+    launchDate: null,
+    launchSite: null,
+    opsStatusCode: null,
+    rcsM2: null,
     record: {
       OBJECT_NAME: 'ISS (ZARYA)',
       OBJECT_ID: '1998-067A',

@@ -14,6 +14,11 @@ const ISS: ObjectMeta = {
   sourceType: 'real',
   source: 'spacetrack-gp',
   epochMs: Date.UTC(2026, 11, 21),
+  owner: null,
+  launchDate: null,
+  launchSite: null,
+  opsStatusCode: null,
+  rcsM2: null,
   record: {
     OBJECT_NAME: 'ISS (ZARYA)',
     OBJECT_ID: '1998-067A',

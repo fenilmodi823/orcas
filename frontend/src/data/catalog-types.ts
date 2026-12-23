@@ -42,6 +42,11 @@ export interface ObjectMeta {
   /** Element-set epoch, ms since Unix epoch (not TAI — this is a debug/UI
    * timestamp, not a propagation input). */
   readonly epochMs: number;
+  readonly owner: string | null;
+  readonly launchDate: string | null;
+  readonly launchSite: string | null;
+  readonly opsStatusCode: string | null;
+  readonly rcsM2: number | null;
   /** The full canonical record, for propagation — see @orcas/physics. */
   readonly record: OmmRecord;
 }

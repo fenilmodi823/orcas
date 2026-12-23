@@ -27,6 +27,11 @@ function object(overrides: Partial<ObjectMeta> = {}): ObjectMeta {
     sourceType: 'real',
     source: 'celestrak',
     epochMs: NOW_MS - 2 * HOUR,
+    owner: null,
+    launchDate: null,
+    launchSite: null,
+    opsStatusCode: null,
+    rcsM2: null,
     record: {} as ObjectMeta['record'],
     ...overrides,
   };

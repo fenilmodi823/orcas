@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { deriveOrbitClass, validateRecord } from './catalog-validate.js';
 import { ObjType, OrbitClass } from './catalog-types.js';
+import { HISTORICAL_2009_RECORDS, HISTORICAL_2009_TCA_MS } from './historical-2009.js';
 import type { OmmRecord } from '@orcas/physics';
 
 const NOW_MS = Date.parse('2026-08-22T00:00:00.000Z');
@@ -121,5 +122,89 @@ describe('validateRecord', () => {
     const result = validateRecord(decayed, NOW_MS);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.rejection.reason).toBe('propagation-failed');
+  });
+
+  it('parses optional SATCAT metadata when present and defaults to null when omitted', () => {
+    const withSatcat = validateRecord(
+      {
+        ...VALID,
+        OWNER: ' US ',
+        LAUNCH_DATE: '1998-11-20',
+        LAUNCH_SITE: 'TYMSC',
+        OPS_STATUS_CODE: '+',
+        RCS: 402.15,
+      },
+      NOW_MS,
+    );
+    expect(withSatcat.ok).toBe(true);
+    if (withSatcat.ok) {
+      expect(withSatcat.meta.owner).toBe('US');
+      expect(withSatcat.meta.launchDate).toBe('1998-11-20');
+      expect(withSatcat.meta.launchSite).toBe('TYMSC');
+      expect(withSatcat.meta.opsStatusCode).toBe('+');
+      expect(withSatcat.meta.rcsM2).toBe(402.15);
+    }
+
+    const withoutSatcat = validateRecord(VALID, NOW_MS);
+    expect(withoutSatcat.ok).toBe(true);
+    if (withoutSatcat.ok) {
+      expect(withoutSatcat.meta.owner).toBeNull();
+      expect(withoutSatcat.meta.launchDate).toBeNull();
+      expect(withoutSatcat.meta.launchSite).toBeNull();
+      expect(withoutSatcat.meta.opsStatusCode).toBeNull();
+      expect(withoutSatcat.meta.rcsM2).toBeNull();
+    }
+  });
+
+  it('ignores empty SATCAT strings and non-finite or negative RCS values', () => {
+    const emptyStrings = validateRecord(
+      {
+        ...VALID,
+        OWNER: '   ',
+        LAUNCH_DATE: '',
+        LAUNCH_SITE: '  ',
+        OPS_STATUS_CODE: '',
+        RCS: 0,
+      },
+      NOW_MS,
+    );
+    expect(emptyStrings.ok).toBe(true);
+    if (emptyStrings.ok) {
+      expect(emptyStrings.meta.owner).toBeNull();
+      expect(emptyStrings.meta.launchDate).toBeNull();
+      expect(emptyStrings.meta.launchSite).toBeNull();
+      expect(emptyStrings.meta.opsStatusCode).toBeNull();
+      expect(emptyStrings.meta.rcsM2).toBe(0);
+    }
+
+    for (const badRcs of [-0.5, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, '12.3']) {
+      const res = validateRecord({ ...VALID, RCS: badRcs }, NOW_MS);
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.meta.rcsM2).toBeNull();
+      }
+    }
+  });
+
+  it('validates HISTORICAL_2009_RECORDS with their Space-Track SATCAT metadata', () => {
+    const iridium = validateRecord(HISTORICAL_2009_RECORDS[0], HISTORICAL_2009_TCA_MS);
+    expect(iridium.ok).toBe(true);
+    if (iridium.ok) {
+      expect(iridium.meta.owner).toBe('US');
+      expect(iridium.meta.launchDate).toBe('1997-09-14');
+      expect(iridium.meta.launchSite).toBe('TYMSC');
+      expect(iridium.meta.opsStatusCode).toBe('+');
+      expect(iridium.meta.rcsM2).toBeNull();
+    }
+
+    const cosmos = validateRecord(HISTORICAL_2009_RECORDS[1], HISTORICAL_2009_TCA_MS);
+    expect(cosmos.ok).toBe(true);
+    if (cosmos.ok) {
+      expect(cosmos.meta.owner).toBe('CIS');
+      expect(cosmos.meta.launchDate).toBe('1993-06-16');
+      expect(cosmos.meta.launchSite).toBe('PLMSC');
+      expect(cosmos.meta.opsStatusCode).toBe('-');
+      expect(cosmos.meta.rcsM2).toBeNull();
+    }
   });
 });

@@ -35,6 +35,11 @@ const OBJECTS: ObjectMeta[] = [
     sourceType: 'live',
     source: 'celestrak',
     epochMs: 0,
+    owner: null,
+    launchDate: null,
+    launchSite: null,
+    opsStatusCode: null,
+    rcsM2: null,
     record: { MEAN_MOTION: 15.5, ECCENTRICITY: 0.0007, INCLINATION: 51.63 } as ObjectMeta['record'],
   },
 ];

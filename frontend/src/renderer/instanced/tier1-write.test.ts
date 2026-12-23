@@ -24,6 +24,11 @@ function fakeObjects(count: number): ObjectMeta[] {
     sourceType: 'live',
     source: 'celestrak',
     epochMs: 0,
+    owner: null,
+    launchDate: null,
+    launchSite: null,
+    opsStatusCode: null,
+    rcsM2: null,
     record: {} as ObjectMeta['record'],
   }));
 }
