@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import type { ObjectMeta } from '../data/catalog-types.js';
 import type { CatalogProvenance } from '../data/catalog-provenance.js';
+import { satelliteAbout } from '../data/satellite-descriptions.js';
 import type { LiveSceneState } from '../renderer/live/use-live-scene.js';
 import { resolveSelectableObject } from '../renderer/points/points-selection-resolve.js';
 import { classifyOrbitClass } from '../renderer/points/points-filters.js';
@@ -44,6 +45,7 @@ export function SimulationObjectPanel({ scene, meta, provenance, onJumpToTime }:
       object={identity}
       objectMeta={meta}
       readouts={live}
+      about={satelliteAbout(meta)}
       groups={groups}
       onClose={close}
       actions={

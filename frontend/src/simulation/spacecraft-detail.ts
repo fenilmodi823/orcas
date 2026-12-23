@@ -1,9 +1,11 @@
 import { moonSystem, moonSystemStatus } from '../data/moon-systems.js';
-import { etSecondsFromUtcMs } from '../data/planet-ephemeris.js';
+import { etSecondsFromUtcMs, type PlanetEphemeris } from '../data/planet-ephemeris.js';
 import { flownBoundary, moonAccuracy, requestedSpans, type HorizonsManifest } from '../data/horizons-manifest.js';
+import { spacecraftFactsFor } from '../data/spacecraft-facts.js';
 import type { Body } from '../renderer/solar/bodies.js';
 import { CENTRE_BODY, SPACECRAFT } from '../renderer/solar/spacecraft.js';
 import type { DetailField, DetailGroup } from '../ui/object-detail-model.js';
+import { spacecraftKinematicsFields } from './body-kinematics.js';
 
 const FAILED = 'The export’s details could not be loaded, so its flown and predicted dates are not shown, and its path is not drawn.';
 
@@ -60,23 +62,34 @@ function positionGroup(naifId: number, manifest: HorizonsManifest | null | undef
 }
 
 /** A spacecraft's panel groups (S6c1), quoting its data sheet. `manifest` is undefined while it loads and null if it failed. */
-export function spacecraftDetailGroups(body: Body, manifest: HorizonsManifest | null | undefined): DetailGroup[] {
+export function spacecraftDetailGroups(
+  body: Body,
+  manifest: HorizonsManifest | null | undefined,
+  epochMs?: number,
+  ephemeris?: PlanetEphemeris | null,
+): DetailGroup[] {
   const craft = SPACECRAFT.find((s) => s.id === body.id);
   if (body.kind !== 'spacecraft' || !craft) return [];
   const { naifId } = craft;
   const facts = manifest?.objects.get(naifId);
-  const groups: DetailGroup[] = [
-    {
-      id: 'identity',
-      title: 'Spacecraft',
-      fields: [
-        { label: 'Type', value: 'Spacecraft', text: true },
-        { label: 'Designator', value: facts?.designator ?? 'Not stated', text: true },
-        { label: 'Data', value: `${craft.years[0]} – ${craft.years[1]}`, text: true },
-      ],
-    },
-    positionGroup(naifId, manifest),
+  const scFacts = spacecraftFactsFor(body.id);
+  const identityFields: DetailField[] = [
+    { label: 'Type', value: 'Spacecraft', text: true },
+    { label: 'Designator', value: facts?.designator ?? 'Not stated', text: true },
+    { label: 'Data', value: `${craft.years[0]} – ${craft.years[1]}`, text: true },
   ];
+  if (scFacts) {
+    identityFields.push(
+      { label: 'Agency', value: scFacts.agency, text: true },
+      { label: 'Launched', value: scFacts.launchDate },
+      { label: 'Status', value: scFacts.status, text: true },
+      { label: 'Regime', value: scFacts.regime, text: true, wide: true },
+    );
+  }
+  const groups: DetailGroup[] = [{ id: 'identity', title: 'Spacecraft', fields: identityFields }];
+  const kinematicsFields = epochMs !== undefined ? spacecraftKinematicsFields(body, epochMs, ephemeris ?? null) : [];
+  if (kinematicsFields.length > 0) groups.push({ id: 'kinematics', title: 'Kinematics', fields: kinematicsFields });
+  groups.push(positionGroup(naifId, manifest));
   if (!manifest) return groups;
   const boundary = flownBoundary(manifest, naifId);
   groups.push({

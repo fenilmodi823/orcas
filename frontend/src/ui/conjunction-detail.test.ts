@@ -54,19 +54,21 @@ describe('buildConjunctionGroup', () => {
   it('states the window when nothing came within the reporting distance', () => {
     const g = buildConjunctionGroup({ kind: 'report', report: report([]) }, '24946', NOW);
     expect(value(g, 'Status')).toBe('None within 5 km');
-    expect(g.note).toMatch(/Screened 2026-09-27 13:00:00 UTC to 2026-09-28 13:00:00 UTC/);
+    expect(g.note).toMatch(
+      /Screened 2026-09-27 18:30:00 IST \(13:00:00 UTC\) to 2026-09-28 18:30:00 IST \(13:00:00 UTC\)/,
+    );
   });
 
   it('shows the next approach with everything a maximum P_c needs beside it', () => {
     const items = [approach('2026-09-27T14:00:00Z'), approach('2026-09-27T18:00:00Z'), approach('2026-09-28T02:00:00Z')];
     const g = buildConjunctionGroup({ kind: 'report', report: report(items) }, '24946', NOW);
 
-    expect(value(g, 'Closest approach (TCA)')).toBe('2026-09-27 18:00:00 UTC');
+    expect(value(g, 'Closest approach (TCA)')).toBe('2026-09-27 23:30:00 IST (18:00:00 UTC)');
     expect(value(g, 'With')).toBe('COSMOS 2251 (22675)');
     expect(value(g, 'Maximum P_c')).toBe(9.06e-4);
     expect(value(g, 'Assumed ellipse')).toBe('3:1');
     expect(value(g, 'Hard-body radius')).toBe(20);
-    expect(value(g, 'Their element set')).toBe('2026-09-26 12:00:00 UTC');
+    expect(value(g, 'Their element set')).toBe('2026-09-26 17:30:00 IST (12:00:00 UTC)');
     expect(value(g, 'Approaches in window')).toBe(3);
     expect(g.note).toMatch(/Alfano 2005/);
     expect(g.note).toMatch(/not an operational warning/);
@@ -93,6 +95,6 @@ describe('buildConjunctionGroup', () => {
 
   it('labels the last approach as such once the clock has passed them all', () => {
     const g = buildConjunctionGroup({ kind: 'report', report: report([approach('2026-09-27T14:00:00Z')]) }, '24946', NOW);
-    expect(value(g, 'Last screened approach')).toBe('2026-09-27 14:00:00 UTC');
+    expect(value(g, 'Last screened approach')).toBe('2026-09-27 19:30:00 IST (14:00:00 UTC)');
   });
 });

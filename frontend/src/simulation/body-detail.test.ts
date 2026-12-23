@@ -67,8 +67,87 @@ const textLabels = (groups: readonly { fields: readonly { label: string; text?: 
 
 describe('bodyDetailGroups', () => {
   it('marks its words as text and leaves its data mono (Design.md §4, UI audit B.30)', () => {
-    const groups = bodyDetailGroups(body('jupiter'), { ephemerisLoaded: true, centreFromHorizons: false, manifest: null });
-    expect(textLabels(groups)).toEqual(['Type', 'Source', 'Source']);
+    const groups = bodyDetailGroups(body('jupiter'), {
+      ephemerisLoaded: true,
+      centreFromHorizons: false,
+      manifest: null,
+      epochMs: AT_MS,
+      ephemeris,
+    });
+    expect(textLabels(groups)).toEqual(['Type', 'Rotation period', 'Source', 'Source']);
+  });
+
+  it('provides Physical, Kinematics, and Orbit groups for planets, Sun, and Earth’s Moon', () => {
+    const earthGroups = bodyDetailGroups(body('earth'), {
+      ephemerisLoaded: true,
+      centreFromHorizons: false,
+      manifest: null,
+      epochMs: AT_MS,
+      ephemeris,
+    });
+    expect(earthGroups.map((g) => [g.id, g.title])).toEqual([
+      ['identity', 'Physical'],
+      ['kinematics', 'Kinematics'],
+      ['orbit', 'Orbit'],
+      ['provenance', 'Position'],
+      ['map', 'Map'],
+    ]);
+    const earthSpeed = earthGroups.find((g) => g.id === 'kinematics')?.fields.find((f) => f.label === 'Orbital speed')?.value as number;
+    expect(earthSpeed).toBeGreaterThan(29);
+    expect(earthSpeed).toBeLessThan(31);
+
+    const sunGroups = bodyDetailGroups(body('sun'), {
+      ephemerisLoaded: true,
+      centreFromHorizons: false,
+      manifest: null,
+      epochMs: AT_MS,
+      ephemeris,
+    });
+    expect(sunGroups.map((g) => g.id)).toEqual(['identity', 'provenance']);
+    expect(sunGroups[0]?.fields.find((f) => f.label === 'Type')?.value).toBe('G2V main-sequence star');
+    expect(sunGroups[0]?.fields.find((f) => f.label === 'Photosphere')?.value).toBe(5772);
+
+    const moonGroups = bodyDetailGroups(body('moon'), {
+      ephemerisLoaded: true,
+      centreFromHorizons: false,
+      manifest: null,
+      epochMs: AT_MS,
+      ephemeris,
+    });
+    expect(moonGroups.map((g) => g.id)).toEqual(['identity', 'kinematics', 'orbit', 'provenance', 'map']);
+    expect(moonGroups.find((g) => g.id === 'identity')?.fields.find((f) => f.label === 'Moon of')?.value).toBe('Earth');
+    expect(moonGroups.find((g) => g.id === 'orbit')?.fields.find((f) => f.label === 'Mean perigee')?.value).toBe('362,600 km');
+    expect(moonGroups.find((g) => g.id === 'orbit')?.fields.find((f) => f.label === 'Mean apogee')?.value).toBe('405,400 km');
+    expect(moonGroups.find((g) => g.id === 'kinematics')?.fields.map((f) => f.label)).toEqual([
+      'Orbital speed',
+      'Illumination',
+      'Phase',
+    ]);
+    expect(textLabels(moonGroups)).toEqual(['Type', 'Moon of', 'Rotation period', 'Phase', 'Source', 'Source']);
+  });
+
+  it('drops Kinematics for a planet when ephemeris is not loaded', () => {
+    const groups = bodyDetailGroups(body('jupiter'), {
+      ephemerisLoaded: false,
+      centreFromHorizons: false,
+      manifest: null,
+      epochMs: AT_MS,
+      ephemeris: null,
+    });
+    expect(groups.map((g) => g.id)).not.toContain('kinematics');
+  });
+
+  it('notes 1-bar equatorial gravity for giant planets and omits Polar radius when equal to equatorial', () => {
+    const jupiter = bodyDetailGroups(body('jupiter'), { ephemerisLoaded: true, centreFromHorizons: false, manifest: null }).find(
+      (g) => g.id === 'identity',
+    );
+    expect(jupiter?.fields.find((f) => f.label === 'Gravity (1-bar eq.)')?.value).toBe(24.79);
+    expect(jupiter?.note).toContain('1-bar');
+
+    const venus = bodyDetailGroups(body('venus'), { ephemerisLoaded: true, centreFromHorizons: false, manifest: null }).find(
+      (g) => g.id === 'identity',
+    );
+    expect(venus?.fields.some((f) => f.label === 'Polar radius')).toBe(false);
   });
 
   it('names the barycentre where DE421 gives only that', () => {
@@ -110,11 +189,14 @@ describe('bodyDetailGroups: maps and rings (S5b)', () => {
     expect(group('jupiter', 'rings')).toBeUndefined();
   });
 
-  it('claims IAU spin only for the planets ORCAS turns by it', () => {
+  it('claims IAU spin only for the planets ORCAS turns by it, and includes Earth and Moon map provenance', () => {
     expect(group('mars', 'identity')?.note).toContain('pole and spin');
     expect(group('earth', 'identity')?.note).not.toContain('spin');
     expect(group('moon', 'identity')?.note).not.toContain('spin');
-    expect(group('earth', 'map')).toBeUndefined();
+    expect(group('earth', 'map')?.fields[0]?.value).toBe('NASA Blue Marble / Black Marble');
+    expect(group('earth', 'map')?.note).toContain('fixed composite');
+    expect(group('moon', 'map')?.fields[0]?.value).toBe('NASA LRO WAC');
+    expect(group('sun', 'map')).toBeUndefined();
   });
 });
 

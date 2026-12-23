@@ -116,4 +116,20 @@ describe('SimulationBodyPanel', () => {
     expect(onJumpToTime).toHaveBeenCalledTimes(1);
     expect(await screen.findByText("Closest approaches unavailable: the spacecraft data didn't load.")).toBeTruthy();
   });
+
+  it('renders ObjectAbout for planets, moons, and deep-space spacecraft between summary/pending and detail groups', () => {
+    for (const [id, expectedSource] of [
+      ['jupiter', 'Source: NASA Science / JPL SSD'],
+      ['io', 'Source: NASA Science / JPL SSD'],
+      ['jwst', 'Source: NASA / ESA / CSA'],
+    ] as const) {
+      const b = bodyById(id)!;
+      const { container, unmount } = render(<SimulationBodyPanel scene={fakeScene} body={b} />);
+      const aboutEl = screen.getByRole('region', { name: 'About' });
+      const detailEl = container.querySelector('.object-detail')!;
+      expect(aboutEl.compareDocumentPosition(detailEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(screen.getByText(expectedSource)).toBeTruthy();
+      unmount();
+    }
+  });
 });

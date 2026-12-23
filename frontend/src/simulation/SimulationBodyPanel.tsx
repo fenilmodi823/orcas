@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import { bodyFactsFor } from '../data/body-facts.js';
+import { moonFactsFor } from '../data/moon-facts.js';
+import { spacecraftFactsFor } from '../data/spacecraft-facts.js';
 import { useHorizonsManifest } from '../data/use-horizons-manifest.js';
 import { modelAppearanceNote } from '../data/model-credits.js';
 import { useModelManifest } from '../data/use-model-manifest.js';
@@ -20,6 +23,7 @@ import { RelatedBlock } from '../ui/RelatedBlock.js';
 import { TelemetryReadout } from '../ui/TelemetryReadout.js';
 import { formatTelemetryValue } from '../ui/telemetry-format.js';
 import { fitChars } from '../ui/readout-fit.js';
+import { ObjectAbout } from '../ui/ObjectAbout.js';
 import { ObjectDetail } from '../ui/ObjectDetail.js';
 import { useChromeRect } from '../ui/use-chrome-rect.js';
 import { useIsPhone } from '../ui/use-is-phone.js';
@@ -106,7 +110,14 @@ export function SimulationBodyPanel({ scene, body, range = null, onJumpToTime }:
   // A moon wears its planet's hue, as its trail does (NASA: children inherit the parent's); the Moon keeps --moon.
   const token = body.kind === 'spacecraft' ? 'spacecraft' : body.horizons ? (body.parent ?? body.id) : body.id;
   const badge = body.kind === 'star' ? 'var(--text-hi)' : `var(--${token})`;
-  const facts = { ephemerisLoaded: ephemeris !== null, centreFromHorizons: planetCentreFromHorizons(body.poleNaifId, epochMs), manifest };
+  const about = spacecraftFactsFor(body.id)?.about ?? moonFactsFor(body.id)?.about ?? bodyFactsFor(body.id)?.about ?? null;
+  const facts = {
+    ephemerisLoaded: ephemeris !== null,
+    centreFromHorizons: planetCentreFromHorizons(body.poleNaifId, epochMs),
+    manifest,
+    epochMs,
+    ephemeris,
+  };
 
   return (
     <GlassSurface ref={root} variant="floating" elevation={3} className="object-panel">
@@ -146,6 +157,7 @@ export function SimulationBodyPanel({ scene, body, range = null, onJumpToTime }:
         ) : (
           <p className="object-panel__pending">{body.kind === 'spacecraft' ? spacecraftPendingNote(body, ephemeris !== null, manifest) : moonPendingNote(body, ephemeris !== null)}</p>
         )}
+        {!collapsed && about && <ObjectAbout about={about} />}
         {!collapsed && <ObjectDetail groups={bodyDetailGroups(body, facts)} />}
         {!collapsed && <RelatedBlock items={relatedItems} onSelect={setSelectedBody} />}
         {!collapsed && body.kind === 'spacecraft' && (

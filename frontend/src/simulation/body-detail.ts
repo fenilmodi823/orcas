@@ -1,9 +1,11 @@
 import { Vector3 } from 'three';
 import { AU_KM } from '@orcas/physics';
+import { bodyFactsFor, type BodyFacts } from '../data/body-facts.js';
 import type { PlanetEphemeris } from '../data/planet-ephemeris.js';
 import type { HorizonsManifest } from '../data/horizons-manifest.js';
 import type { CameraView } from '../renderer/camera/camera-status.js';
-import type { DetailGroup } from '../ui/object-detail-model.js';
+import type { DetailField, DetailGroup } from '../ui/object-detail-model.js';
+import { earthMoonKinematicsFields, planetKinematicsFields } from './body-kinematics.js';
 import { moonDetailGroups } from './moon-detail.js';
 import { spacecraftCentreDistance, spacecraftDetailGroups } from './spacecraft-detail.js';
 import { BODY_KIND_LABEL, bodyById, bodyPositionKm, type Body } from '../renderer/solar/bodies.js';
@@ -73,12 +75,84 @@ function provenanceNote(body: Body, ephemerisLoaded: boolean, centreFromHorizons
   return de421;
 }
 
-/** Where a planet's map came from (S5b), or why it has none. Null for the Sun, the Earth and the Moon. */
+const LOCAL_MAPS: Readonly<Record<string, { readonly source: string; readonly note: string }>> = {
+  earth: {
+    source: 'NASA Blue Marble / Black Marble',
+    note:
+      'NASA Visible Earth Blue Marble Next Generation (Dec 2004) for day, NASA Earth Observatory Black Marble 2016 ' +
+      '(Suomi NPP VIIRS) for night, and Blue Marble clouds. Clouds are a fixed composite, not current weather.',
+  },
+  moon: {
+    source: 'NASA LRO WAC',
+    note: 'NASA Scientific Visualization Studio CGI Moon Kit (Lunar Reconnaissance Orbiter LROC colour mosaic, pole to pole).',
+  },
+};
+
+/** Where a body's map came from (S5b), or why it has none. Null for the Sun. */
 function mapGroup(body: Body): DetailGroup | null {
+  const local = LOCAL_MAPS[body.id];
+  if (local) return { id: 'map', title: 'Map', fields: [{ label: 'Source', value: local.source, text: true }], note: local.note };
   const map = PLANET_MAPS[body.id];
   if (map) return { id: 'map', title: 'Map', fields: [{ label: 'Source', value: map.source, text: true }], note: map.note };
   const none = NO_MAP_NOTE[body.id];
   return none ? { id: 'map', title: 'Map', fields: [{ label: 'Source', value: 'None', text: true }], note: none } : null;
+}
+
+function physicalGroup(body: Body, bf: BodyFacts | null): DetailGroup {
+  const fields: DetailField[] = [{ label: 'Type', value: bf?.typeLabel ?? BODY_KIND_LABEL[body.kind], text: true }];
+  if (body.id === 'moon') fields.push({ label: 'Moon of', value: 'Earth', text: true });
+  fields.push({
+    label: 'Equatorial radius',
+    value: body.equatorialRadiusKm,
+    unit: 'km',
+    precision: body.equatorialRadiusKm < 1e4 ? 1 : 0,
+  });
+  if (bf) {
+    if (bf.polarRadiusKm !== undefined && bf.polarRadiusKm !== body.equatorialRadiusKm) {
+      fields.push({ label: 'Polar radius', value: bf.polarRadiusKm, unit: 'km', precision: bf.polarRadiusKm < 1e4 ? 1 : 0 });
+    }
+    if (bf.meanRadiusKm !== body.equatorialRadiusKm) {
+      fields.push({ label: 'Mean radius', value: bf.meanRadiusKm, unit: 'km', precision: bf.meanRadiusKm < 1e4 ? 1 : 0 });
+    }
+    fields.push(
+      { label: 'Mass', value: bf.massKg, unit: 'kg', precision: 3 },
+      { label: bf.gravityLabel ?? 'Surface gravity', value: bf.surfaceGravityMs2, unit: 'm/s²', precision: 2 },
+      { label: 'Mean density', value: bf.densityGCm3, unit: 'g/cm³', precision: 3 },
+      { label: 'Rotation period', value: bf.rotationPeriodLabel, text: true },
+    );
+    if (bf.axialTiltDeg !== undefined) fields.push({ label: 'Axial tilt', value: bf.axialTiltDeg, unit: '°', precision: 2 });
+    if (bf.photosphereK !== undefined) fields.push({ label: 'Photosphere', value: bf.photosphereK, unit: 'K', precision: 0 });
+  }
+  const iauNote =
+    body.kind === 'planet' && body.id !== 'earth'
+      ? 'Radius, pole and spin: IAU 2015 (Archinal et al. 2018), as NAIF’s pck00011 carries them.'
+      : 'Radius: IAU 2015 (Archinal et al. 2018), as NAIF’s pck00011 carries it.';
+  const gravityNote = bf?.gravityLabel ? ' Giant-planet gravity is equatorial at the 1-bar pressure level.' : '';
+  return {
+    id: 'identity',
+    title: 'Physical',
+    fields,
+    note: `${iauNote} Mass, gravity, density and rotation: NASA Planetary Fact Sheet / JPL SSD.${gravityNote}`,
+  };
+}
+
+function orbitGroup(body: Body, bf: BodyFacts | null): DetailGroup | null {
+  const o = bf?.orbit;
+  if (!o) return null;
+  const isMoon = body.id === 'moon';
+  return {
+    id: 'orbit',
+    title: 'Orbit',
+    fields: [
+      { label: 'Semi-major axis', value: o.semiMajorAxisLabel },
+      { label: 'Orbital period', value: o.periodLabel },
+      { label: 'Eccentricity', value: o.eccentricity, precision: 4 },
+      { label: 'Inclination', value: o.inclinationDeg, unit: '°', precision: 3 },
+      { label: isMoon ? 'Mean perigee' : 'Perihelion', value: o.periapsisLabel },
+      { label: isMoon ? 'Mean apogee' : 'Aphelion', value: o.apoapsisLabel },
+    ],
+    note: o.note,
+  };
 }
 
 const RINGS: DetailGroup = {
@@ -94,35 +168,41 @@ const RINGS: DetailGroup = {
     'Brightness follows single scattering, so the rings dim near equinox. The faint D ring and the F ring’s narrow core are not resolved.',
 };
 
-/** The panel's groups for a body. There is no description: none is written until one is sourced from NASA (B.23). */
-export function bodyDetailGroups(
-  body: Body,
-  facts: { ephemerisLoaded: boolean; centreFromHorizons: boolean; manifest: HorizonsManifest | null | undefined },
-): DetailGroup[] {
-  if (body.kind === 'spacecraft') return spacecraftDetailGroups(body, facts.manifest);
-  if (body.horizons) return moonDetailGroups(body, facts.manifest);
-  const extra = [mapGroup(body), body.id === 'saturn' ? RINGS : null].filter((g): g is DetailGroup => g !== null);
-  return [
-    {
-      id: 'identity',
-      title: 'Body',
-      fields: [
-        { label: 'Type', value: BODY_KIND_LABEL[body.kind], text: true },
-        { label: 'Equatorial radius', value: body.equatorialRadiusKm, unit: 'km', precision: body.equatorialRadiusKm < 1e4 ? 1 : 0 },
-      ],
-      note:
-        body.kind === 'planet' && body.id !== 'earth'
-          ? 'Radius, pole and spin: IAU 2015 (Archinal et al. 2018), as NAIF’s pck00011 carries them.'
-          : 'Radius: IAU 2015 (Archinal et al. 2018), as NAIF’s pck00011 carries it.',
-    },
-    {
-      id: 'provenance',
-      title: 'Position',
-      fields: [{ label: 'Source', value: body.id === 'moon' ? 'Meeus ch. 47' : body.id === 'earth' ? 'Origin' : 'JPL DE421', text: true }],
-      note: provenanceNote(body, facts.ephemerisLoaded, facts.centreFromHorizons),
-    },
-    ...extra,
-  ];
+export interface BodyDetailFacts {
+  readonly ephemerisLoaded: boolean;
+  readonly centreFromHorizons: boolean;
+  readonly manifest: HorizonsManifest | null | undefined;
+  readonly epochMs?: number;
+  readonly ephemeris?: PlanetEphemeris | null;
+}
+
+/** The panel's groups for the Sun, a planet, a moon, or a deep-space spacecraft. */
+export function bodyDetailGroups(body: Body, facts: BodyDetailFacts): DetailGroup[] {
+  if (body.kind === 'spacecraft') return spacecraftDetailGroups(body, facts.manifest, facts.epochMs, facts.ephemeris);
+  if (body.horizons) return moonDetailGroups(body, facts.manifest, facts.epochMs);
+  const bf = bodyFactsFor(body.id);
+  const kinematicsFields =
+    facts.epochMs === undefined
+      ? []
+      : body.id === 'moon'
+        ? earthMoonKinematicsFields(facts.epochMs)
+        : body.kind === 'planet'
+          ? planetKinematicsFields(body, facts.epochMs, facts.ephemeris ?? null)
+          : [];
+  const groups: DetailGroup[] = [physicalGroup(body, bf)];
+  if (kinematicsFields.length > 0) groups.push({ id: 'kinematics', title: 'Kinematics', fields: kinematicsFields });
+  const orbit = orbitGroup(body, bf);
+  if (orbit) groups.push(orbit);
+  groups.push({
+    id: 'provenance',
+    title: 'Position',
+    fields: [{ label: 'Source', value: body.id === 'moon' ? 'Meeus ch. 47' : body.id === 'earth' ? 'Origin' : 'JPL DE421', text: true }],
+    note: provenanceNote(body, facts.ephemerisLoaded, facts.centreFromHorizons),
+  });
+  const map = mapGroup(body);
+  if (map) groups.push(map);
+  if (body.id === 'saturn') groups.push(RINGS);
+  return groups;
 }
 
 /** NASA Eyes' camera options (CameraViewBlock): Nearby and System for planets and moons; the Sun's Inner and Outer. */

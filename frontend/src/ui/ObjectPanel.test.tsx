@@ -155,4 +155,24 @@ describe('ObjectPanel', () => {
     render(<ObjectPanel object={hst} readouts={hst} groups={GROUPS} onClose={vi.fn()} />);
     expect(screen.getByText('Actual appearance not available')).toBeTruthy();
   });
+
+  it('renders ObjectAbout between summary and detail groups, and hides it when collapsed or null', () => {
+    const about = { text: 'Crewed orbital laboratory in LEO.', source: 'NASA' };
+    const { container, rerender } = render(
+      <ObjectPanel object={ISS} readouts={ISS} groups={GROUPS} about={about} onClose={vi.fn()} />,
+    );
+    const aboutEl = screen.getByRole('region', { name: 'About' });
+    const summaryEl = container.querySelector('.object-panel__summary')!;
+    const detailEl = container.querySelector('.object-detail')!;
+    expect(summaryEl.compareDocumentPosition(aboutEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(aboutEl.compareDocumentPosition(detailEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText('Source: NASA')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse panel' }));
+    expect(screen.queryByRole('region', { name: 'About' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Expand panel' }));
+    rerender(<ObjectPanel object={ISS} readouts={ISS} groups={GROUPS} about={null} onClose={vi.fn()} />);
+    expect(screen.queryByRole('region', { name: 'About' })).toBeNull();
+  });
 });
