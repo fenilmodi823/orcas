@@ -11,7 +11,7 @@ import { readColorToken } from '../scene-colors.js';
 import { TIER1_ECLIPSE_FLOOR } from '../instanced/tier1-write.js';
 import type { SpacecraftBodies } from '../solar/spacecraft-bodies.js';
 import { readModelPositionKm } from './model-registry.js';
-import { antennaToEarthPose, cameraRelative, modelScaleKm, nadirPose } from './model-placement.js';
+import { antennaToEarthPose, cameraRelative, modelScaleKm, nadirPose, sunPointingPose } from './model-placement.js';
 import {
   applyModelEclipse,
   applyModelFade,
@@ -128,6 +128,14 @@ export function ModelInstance({
       const lit = sunlitFraction(_objKm, sun.km);
       const shade = TIER1_ECLIPSE_FLOOR + (1 - TIER1_ECLIPSE_FLOOR) * lit;
       applyModelEclipse(currentPrepared.materials, shade);
+    } else if (row.poseTarget === 'sun') {
+      const sun = sunRef.current;
+      if (!(Math.abs(frame.epochMs - sun.epochMs) < 60_000)) {
+        const s = sunPositionJ2000Km(new Date(frame.epochMs));
+        sun.km.set(s.x, s.y, s.z);
+        sun.epochMs = frame.epochMs;
+      }
+      sunPointingPose(_objKm, sun.km, row.poseAxis, model.quaternion);
     } else {
       antennaToEarthPose(_objKm, row.poseAxis, model.quaternion);
     }

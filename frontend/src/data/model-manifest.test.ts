@@ -52,8 +52,10 @@ describe('validateManifest', () => {
     );
     expect(validateManifest({ version: 1, models: shared })).toEqual([]);
   });
-  it('rejects a non-unit pose axis, a non-positive size, and a duplicate key', () => {
+  it('rejects a non-unit pose axis, invalid poseTarget, a non-positive size, and a duplicate key', () => {
     expect(validateManifest({ version: 1, models: [row({ poseAxis: [0, 2, 0] })] })).not.toEqual([]);
+    expect(validateManifest({ version: 1, models: [row({ poseTarget: 'sun' })] })).toEqual([]);
+    expect(validateManifest({ version: 1, models: [row({ poseTarget: 'mars' as unknown as 'sun' })] })).not.toEqual([]);
     expect(validateManifest({ version: 1, models: [row({ realSizeM: 0 })] })).not.toEqual([]);
     expect(validateManifest({ version: 1, models: [row(), row()] })).not.toEqual([]);
   });
@@ -63,6 +65,11 @@ describe('the shipped manifest', () => {
   const publicDir = resolve(process.cwd(), 'public');
   const m = JSON.parse(readFileSync(resolve(publicDir, 'models/manifest.json'), 'utf8')) as ModelManifest;
   it('is valid', () => expect(validateManifest(m)).toEqual([]));
+  it('points Parker Solar Probe heat shield (-Z) toward the Sun', () => {
+    const psp = m.models.find((r) => r.key.kind === 'spacecraft' && r.key.id === 'parker-solar-probe');
+    expect(psp?.poseAxis).toEqual([0, 0, -1]);
+    expect(psp?.poseTarget).toBe('sun');
+  });
   it('every file exists and its size matches bytesAfter', () => {
     for (const r of m.models) expect(statSync(resolve(publicDir, r.file.replace(/^\//, ''))).size, r.file).toBe(r.bytesAfter);
   });

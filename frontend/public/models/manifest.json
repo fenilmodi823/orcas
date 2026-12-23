@@ -617,8 +617,9 @@
       "poseAxis": [
         0,
         0,
-        1
+        -1
       ],
+      "poseTarget": "sun",
       "trianglesBefore": 39257,
       "trianglesAfter": 39257,
       "drawCalls": 15,

@@ -74,6 +74,7 @@ async function buildOne(entry, builtFiles) {
     realSizeCitation: entry.realSizeCitation,
     nativeLongestM: after.nativeLongestM,
     poseAxis: entry.poseAxis,
+    ...(entry.poseTarget ? { poseTarget: entry.poseTarget } : {}),
     trianglesBefore: before.triangles,
     trianglesAfter: after.triangles,
     drawCalls: after.drawCalls,
@@ -99,6 +100,9 @@ function validate(manifest) {
     if (r.bytesAfter > BUDGET.bytesEach) errs.push(`${id}: bytesAfter ${r.bytesAfter} > ${BUDGET.bytesEach}`);
     if (!(r.nativeLongestM > 0) || !(r.realSizeM > 0)) errs.push(`${id}: non-positive size`);
     if (Math.abs(Math.hypot(...r.poseAxis) - 1) > 1e-6) errs.push(`${id}: non-unit poseAxis`);
+    if (r.poseTarget !== undefined && r.poseTarget !== 'earth' && r.poseTarget !== 'sun') {
+      errs.push(`${id}: invalid poseTarget ${String(r.poseTarget)}`);
+    }
     if (!seenFiles.has(r.file)) {
       seenFiles.add(r.file);
       total += r.bytesAfter;

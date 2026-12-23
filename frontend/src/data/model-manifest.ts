@@ -3,6 +3,7 @@ export type ModelKey =
   | { readonly kind: 'spacecraft'; readonly id: string };
 
 export type PoseAxis = readonly [number, number, number];
+export type PoseTarget = 'earth' | 'sun';
 
 export interface ModelRow {
   readonly key: ModelKey;
@@ -15,6 +16,8 @@ export interface ModelRow {
   readonly realSizeCitation: string;
   readonly nativeLongestM: number;
   readonly poseAxis: PoseAxis;
+  /** What `poseAxis` points at for spacecraft (default: `'earth'`; `'sun'` for Sun-shielded probes like Parker Solar Probe). */
+  readonly poseTarget?: PoseTarget;
   readonly trianglesBefore: number;
   readonly trianglesAfter: number;
   readonly drawCalls: number;
@@ -67,6 +70,9 @@ export function validateManifest(m: ModelManifest): string[] {
     const mag = Math.hypot(ax, ay, az);
     if (!Number.isFinite(mag) || Math.abs(mag - 1) > 1e-6) {
       issues.push(`${label}: poseAxis length ${mag} is not unit`);
+    }
+    if (r.poseTarget !== undefined && r.poseTarget !== 'earth' && r.poseTarget !== 'sun') {
+      issues.push(`${label}: invalid poseTarget "${String(r.poseTarget)}"`);
     }
     if (!Number.isFinite(r.trianglesAfter) || r.trianglesAfter < 0 || r.trianglesAfter > MODEL_BUDGET.triangles) {
       issues.push(`${label}: trianglesAfter ${r.trianglesAfter} out of range 0..${MODEL_BUDGET.triangles}`);

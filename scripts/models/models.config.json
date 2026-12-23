@@ -405,7 +405,8 @@
     "logo": "none found",
     "realSizeM": 3,
     "realSizeCitation": "https://parkersolarprobe.jhuapl.edu/Spacecraft/index.php",
-    "poseAxis": [0, 0, 1],
+    "poseAxis": [0, 0, -1],
+    "poseTarget": "sun",
     "simplifyRatio": 1
   },
   {
