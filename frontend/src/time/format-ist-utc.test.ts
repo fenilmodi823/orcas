@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatIstEpochWithUtc, formatIstPassRange, formatIstWithUtc } from './format-ist-utc.js';
+import {
+  formatCompactIstChip,
+  formatCompactIstMini,
+  formatIstEpochWithUtc,
+  formatIstPassRange,
+  formatIstWithUtc,
+} from './format-ist-utc.js';
 
 describe('format-ist-utc', () => {
   it('formats same-day timestamps in IST with compact UTC in brackets', () => {
@@ -22,5 +28,12 @@ describe('format-ist-utc', () => {
     const aos = Date.parse('2026-12-22T13:26:00Z');
     const los = Date.parse('2026-12-22T13:32:00Z');
     expect(formatIstPassRange(aos, los)).toBe('18:56 → 19:02 IST (13:26–13:32 UTC)');
+  });
+
+  it('formats compact phone chip and minimized clock strings cleanly', () => {
+    const ms = Date.parse('2026-12-22T02:51:46Z');
+    expect(formatCompactIstChip(ms, Date.parse('2026-12-22T05:00:00Z'))).toBe('08:21 IST');
+    expect(formatCompactIstChip(ms, Date.parse('2026-12-24T05:00:00Z'))).toBe('12-22 08:21 IST');
+    expect(formatCompactIstMini(ms)).toEqual({ ist: '08:21:46 IST', utcBracket: '(02:51 UTC)' });
   });
 });

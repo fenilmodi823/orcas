@@ -17,7 +17,15 @@ describe('TourExplorer', () => {
     fireEvent.click(getByRole('button', { name: /next/i }));
     expect(getByText('Tour 3 / 7')).toBeTruthy();
 
+    // ArrowRight / ArrowLeft step through stops; caption collapses cleanly on phones.
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(getByText('Tour 4 / 7')).toBeTruthy();
+    fireEvent.click(getByRole('button', { name: /collapse tour caption/i }));
+    expect(queryByText('Previous')).toBeNull();
+    fireEvent.click(getByRole('button', { name: /expand tour caption/i }));
+    expect(getByText('Previous')).toBeTruthy();
+
     fireEvent.click(getByRole('button', { name: /exit tour/i }));
-    expect(queryByText(/Tour 3 \/ 7/)).toBeNull();
+    expect(queryByText(/Tour 4 \/ 7/)).toBeNull();
   });
 });

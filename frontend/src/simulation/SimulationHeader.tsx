@@ -3,6 +3,7 @@ import { isHistorical2009Ms } from '../data/historical-2009.js';
 import type { LiveSceneState } from '../renderer/live/use-live-scene.js';
 import { bodyById } from '../renderer/solar/bodies.js';
 import { useCameraStatus } from '../renderer/camera/camera-status.js';
+import { getChromeRect, subscribeChromeRects } from '../state/chrome-rects.js';
 import { useSelectionStore } from '../state/selection-store.js';
 import { Breadcrumb, type Crumb } from '../ui/Breadcrumb.js';
 import type { ReplayHandle } from '../ui/ReplayControl.js';
@@ -33,6 +34,24 @@ export function SimulationHeader({ scene, replay, onReplay2009 }: SimulationHead
 
   const root = useRef<HTMLElement>(null);
   useChromeRect(root, 'header');
+
+  // Mirror the live measured width of StatusWindow so the header never overlaps it at any tier or zoom.
+  useEffect(() => {
+    const sync = () => {
+      const el = root.current;
+      if (!el) return;
+      const r = getChromeRect('status');
+      if (r && r.width > 0) el.style.setProperty('--status-live-w', `${Math.ceil(r.width)}px`);
+      else el.style.removeProperty('--status-live-w');
+    };
+    sync();
+    const off = subscribeChromeRects(sync);
+    window.addEventListener('resize', sync);
+    return () => {
+      off();
+      window.removeEventListener('resize', sync);
+    };
+  }, []);
   const atEarth = useCameraStatus((s) => s.scene) === 'earth';
   const crumbs: Crumb[] = [];
   const parent = meta ? bodyById('earth') : body?.parent ? bodyById(body.parent) : undefined;

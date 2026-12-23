@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { ChevronUp, Pause, Play } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { formatRate } from '../time/rate-ladder.js';
-import { formatIstParts } from '../time/format-ist-utc.js';
+import { formatCompactIstMini, formatIstParts } from '../time/format-ist-utc.js';
 import { GlassSurface } from './GlassSurface.js';
 import { TimeTransport } from './TimeTransport.js';
 import { TimeScrubber } from './TimeScrubber.js';
@@ -75,6 +75,7 @@ export function TimeDock(props: TimeDockProps) {
 
   if (props.mode === 'time' && minimized) {
     const clock = formatIstParts(props.currentTime.getTime());
+    const mini = formatCompactIstMini(props.currentTime.getTime());
     return (
       <GlassSurface variant="docked" elevation={3} className="time-dock time-dock--minimized">
         <button
@@ -85,8 +86,11 @@ export function TimeDock(props: TimeDockProps) {
         >
           {props.playing ? <Pause size={14} aria-hidden /> : <Play size={14} aria-hidden />}
         </button>
-        <span className="time-dock__mini-clock">
+        <span className="time-dock__mini-clock time-dock__mini-clock--full">
           {clock.ist} <span className="time-dock__mini-utc">{clock.utcBracket}</span>
+        </span>
+        <span className="time-dock__mini-clock time-dock__mini-clock--short" aria-hidden="true">
+          {mini.ist} <span className="time-dock__mini-utc">{mini.utcBracket}</span>
         </span>
         {props.rate !== 1 && <span className="time-dock__mini-rate">{formatRate(props.rate)}</span>}
         <button

@@ -9,6 +9,7 @@ import { Historical2009Panel } from '../ui/Historical2009Panel.js';
 import { PanelErrorBoundary } from '../ui/PanelErrorBoundary.js';
 import { SiteNotices } from '../ui/SiteNotices.js';
 import { StatusPill } from '../ui/StatusPill.js';
+import { formatCompactIstChip } from '../time/format-ist-utc.js';
 import { epochWords } from '../ui/epoch-words.js';
 import type { ReplayHandle } from '../ui/ReplayControl.js';
 import type { WarningView } from '../ui/use-conjunction-warning.js';
@@ -38,8 +39,9 @@ export function StatusWindow({ scene, provenance, replay, requestView, stale, on
   const chip = useRef<HTMLButtonElement>(null);
   const surface = useRef<HTMLDivElement>(null);
   useChromeRect(root, 'status');
+  const is2009 = isHistorical2009Ms(replay.atMs);
   const [kind, setKind] = useState<WarningView['kind']>('loading');
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => is2009);
   const [desktopExpanded, setDesktopExpanded] = useState(false);
   const id = useId();
   const passesId = useId();
@@ -48,11 +50,11 @@ export function StatusWindow({ scene, provenance, replay, requestView, stale, on
     setOpen(false);
     chip.current?.focus();
   }, []);
-  const is2009 = isHistorical2009Ms(replay.atMs);
   const critical = is2009 || kind === 'message';
   const showBody = critical || desktopExpanded;
   const epoch = new Date(provenance.medianEpochMs);
   const { label, value } = epochWords(epoch, provenance.nowMs, stale);
+  const chipValue = formatCompactIstChip(epoch.getTime(), provenance.nowMs);
 
   // Escape closes the open mobile status sheet before global Escape can dismiss a hidden panel underneath (I-2).
   useEffect(() => {
@@ -86,12 +88,21 @@ export function StatusWindow({ scene, provenance, replay, requestView, stale, on
       ref={root}
       className="status-window"
       data-critical={critical ? '' : undefined}
+      data-replay-2009={is2009 ? '' : undefined}
       data-open={open ? '' : undefined}
       data-desktop-collapsed={!showBody ? '' : undefined}
     >
-      <button ref={chip} type="button" className="status-window__chip" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
-        <span className="status-window__chip-label">{is2009 ? '2009 Replay' : critical ? 'Close approach' : label}</span>
-        <span className="status-window__chip-value">{is2009 ? 'Iridium–Cosmos' : critical ? 'due' : value}</span>
+      <button
+        ref={chip}
+        type="button"
+        className="status-window__chip"
+        aria-expanded={open}
+        aria-controls={id}
+        title={`${label} ${value}`}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className="status-window__chip-label">{is2009 ? '2009 Replay' : critical ? 'Close approach' : 'Elements'}</span>
+        <span className="status-window__chip-value">{is2009 ? 'Iridium–Cosmos' : critical ? 'due' : chipValue}</span>
       </button>
       {/* Outside the button (its children are presentational) and outside any display:none ancestor. */}
       <span className="status-window__sr" aria-live="polite">{critical ? 'Close approach due' : ''}</span>

@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { LiveSceneState } from '../renderer/live/use-live-scene.js';
 import { useCameraStatus } from '../renderer/camera/camera-status.js';
+import { setChromeRect } from '../state/chrome-rects.js';
 import { useSelectionStore } from '../state/selection-store.js';
 import { SimulationHeader } from './SimulationHeader.js';
 
@@ -14,6 +15,7 @@ function crumbLabels(): string[] {
 afterEach(() => {
   useCameraStatus.getState().setScene('earth');
   useSelectionStore.getState().setSelectedBody(null);
+  setChromeRect('status', null);
 });
 
 describe('SimulationHeader trail (Stage A review I-1)', () => {
@@ -46,5 +48,14 @@ describe('SimulationHeader right end', () => {
     const { container } = render(<SimulationHeader scene={scene} />);
     expect(container.querySelector('.status-pill')).toBeNull();
     expect(container.querySelector('[data-slot="search"]')).not.toBeNull();
+  });
+
+  it('syncs --status-live-w from the measured StatusWindow rect so header controls never overlap it', () => {
+    const { container } = render(<SimulationHeader scene={scene} />);
+    const header = container.querySelector<HTMLElement>('.simulation__header')!;
+    act(() => {
+      setChromeRect('status', { left: 1000, top: 16, right: 1489.4, bottom: 60, width: 489.4, height: 44, x: 1000, y: 16, toJSON: () => ({}) });
+    });
+    expect(header.style.getPropertyValue('--status-live-w')).toBe('490px');
   });
 });

@@ -4,7 +4,7 @@
 .header-search__icon { position: absolute; left: var(--space-2); color: var(--text-mid); pointer-events: none; }
 
 .header-search__input {
-  width: clamp(10rem, 16vw, 18rem);
+  width: clamp(9.5rem, 15vw, 18rem);
   height: 32px;
   padding: 0 var(--space-6) 0 calc(var(--space-2) + 20px);
   border: 1px solid var(--glass-edge);
@@ -12,6 +12,12 @@
   background: var(--glass-fill);
   color: var(--text-hi);
   font: var(--t-13);
+}
+
+@media (min-width: 90rem) {
+  .header-search__input {
+    width: clamp(13rem, 16vw, 22rem);
+  }
 }
 .header-search__input::placeholder { color: var(--text-mid); }
 .header-search__input:focus-visible,
@@ -133,7 +139,7 @@
 }
 .header-search__sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 
-@media (min-width: 48rem) and (max-width: 63.99rem) {
+@media (min-width: 48rem) and (max-width: 68rem) {
   .header-search__desktop { display: none; }
   .header-search__mobile-btn { display: grid; }
   .header-search__sheet-wrap {

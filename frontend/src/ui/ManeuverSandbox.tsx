@@ -42,6 +42,60 @@ function formatDv(ms: number): string {
   return `${sign}${ms.toFixed(2)} m/s`;
 }
 
+function clampDv(v: number): number {
+  return Math.max(-0.5, Math.min(0.5, Math.round(v * 100) / 100));
+}
+
+function DvControl({
+  label,
+  sub,
+  ariaName,
+  value,
+  onChange,
+}: {
+  readonly label: string;
+  readonly sub: string;
+  readonly ariaName: string;
+  readonly value: number;
+  readonly onChange: (next: number) => void;
+}) {
+  return (
+    <div className="maneuver-sandbox__slider">
+      <div className="maneuver-sandbox__slider-head">
+        <span>{label}<sub>{sub}</sub></span>
+        <span className="maneuver-sandbox__mono">{formatDv(value)}</span>
+      </div>
+      <div className="maneuver-sandbox__track-row">
+        <button
+          type="button"
+          className="maneuver-sandbox__step"
+          aria-label={`Decrease ${ariaName} by 0.01 m/s`}
+          onClick={() => onChange(clampDv(value - 0.01))}
+        >
+          −
+        </button>
+        <input
+          type="range"
+          min={-0.5}
+          max={0.5}
+          step={0.01}
+          value={value}
+          aria-label={`${ariaName} in metres per second`}
+          onChange={(e) => onChange(Number(e.target.value))}
+        />
+        <button
+          type="button"
+          className="maneuver-sandbox__step"
+          aria-label={`Increase ${ariaName} by 0.01 m/s`}
+          onClick={() => onChange(clampDv(value + 0.01))}
+        >
+          +
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Interactive What-If Δv collision avoidance sandbox (Stage 6).
  * Runs a J2-perturbed RK4 differential offset anchored to SGP4 in the browser
@@ -132,37 +186,8 @@ export function ManeuverSandbox({ primaryName, secondaryName, primaryOmm, second
           ))}
         </div>
 
-        <label className="maneuver-sandbox__slider">
-          <span className="maneuver-sandbox__slider-head">
-            <span>Along-track Δv<sub>T</sub></span>
-            <span className="maneuver-sandbox__mono">{formatDv(dvT)}</span>
-          </span>
-          <input
-            type="range"
-            min={-0.5}
-            max={0.5}
-            step={0.01}
-            value={dvT}
-            aria-label="Along-track delta-v in metres per second"
-            onChange={(e) => setDvT(Number(e.target.value))}
-          />
-        </label>
-
-        <label className="maneuver-sandbox__slider">
-          <span className="maneuver-sandbox__slider-head">
-            <span>Cross-track Δv<sub>N</sub></span>
-            <span className="maneuver-sandbox__mono">{formatDv(dvN)}</span>
-          </span>
-          <input
-            type="range"
-            min={-0.5}
-            max={0.5}
-            step={0.01}
-            value={dvN}
-            aria-label="Cross-track delta-v in metres per second"
-            onChange={(e) => setDvN(Number(e.target.value))}
-          />
-        </label>
+        <DvControl label="Along-track Δv" sub="T" ariaName="Along-track delta-v" value={dvT} onChange={setDvT} />
+        <DvControl label="Cross-track Δv" sub="N" ariaName="Cross-track delta-v" value={dvN} onChange={setDvN} />
 
         {result && status && (
           <div className="maneuver-sandbox__results">
@@ -188,15 +213,26 @@ export function ManeuverSandbox({ primaryName, secondaryName, primaryOmm, second
               <span className={`maneuver-sandbox__badge maneuver-sandbox__badge--${status.cls}`}>
                 {status.label}
               </span>
-              {hasBurn && (
-                <button
-                  type="button"
-                  className="maneuver-sandbox__reset"
-                  onClick={() => { setDvT(0); setDvN(0); }}
-                >
-                  Reset Δv
-                </button>
-              )}
+              <div className="maneuver-sandbox__footer-btns">
+                {!hasBurn && (
+                  <button
+                    type="button"
+                    className="maneuver-sandbox__preset"
+                    onClick={() => { setLeadId('3rev'); setDvT(-0.05); setDvN(0); }}
+                  >
+                    Safe burn (−0.05 m/s)
+                  </button>
+                )}
+                {hasBurn && (
+                  <button
+                    type="button"
+                    className="maneuver-sandbox__reset"
+                    onClick={() => { setDvT(0); setDvN(0); }}
+                  >
+                    Reset Δv
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )}

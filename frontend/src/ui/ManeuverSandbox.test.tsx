@@ -29,7 +29,7 @@ describe('ManeuverSandbox', () => {
     expect(useManeuverStore.getState().deflectedArcJ2000Km).toBeNull();
 
     // Dial -0.05 m/s retrograde 3 orbits prior -> opens miss > 2.1 km and drops max P_c below 10^-4.
-    const alongSlider = screen.getByLabelText(/Along-track delta-v/i);
+    const alongSlider = screen.getByLabelText('Along-track delta-v in metres per second');
     fireEvent.change(alongSlider, { target: { value: '-0.05' } });
 
     expect(screen.getByText(/Below 10⁻⁴ threshold/i)).toBeTruthy();
@@ -41,5 +41,11 @@ describe('ManeuverSandbox', () => {
     fireEvent.click(screen.getByRole('button', { name: /Reset Δv/i }));
     expect(screen.getByText(/Above 10⁻⁴ threshold/i)).toBeTruthy();
     expect(useManeuverStore.getState().deflectedArcJ2000Km).toBeNull();
+
+    // 1-click Safe burn preset applies -0.05 m/s and drops below threshold; fine stepper nudges by 0.01 m/s.
+    fireEvent.click(screen.getByRole('button', { name: /Safe burn/i }));
+    expect(screen.getByText(/Below 10⁻⁴ threshold/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Decrease Along-track delta-v by 0.01 m\/s/i }));
+    expect(screen.getByText('-0.06 m/s')).toBeTruthy();
   });
 });
