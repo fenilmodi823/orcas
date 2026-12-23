@@ -14,12 +14,18 @@ export function useChromeRect(ref: RefObject<HTMLElement | null>, id: string, la
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    let raf = 0;
     const update = () => setChromeRect(id, el.getBoundingClientRect());
+    const schedule = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(update);
+    };
     update();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
     observer?.observe(el);
     window.addEventListener('resize', update);
     return () => {
+      cancelAnimationFrame(raf);
       observer?.disconnect();
       window.removeEventListener('resize', update);
       setChromeRect(id, null);

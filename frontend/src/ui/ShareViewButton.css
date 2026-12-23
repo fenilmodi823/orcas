@@ -26,9 +26,12 @@
   background: color-mix(in srgb, var(--orca-cyan) 14%, var(--surface));
 }
 
-@media (max-width: 48rem) {
+@media (max-width: 68rem) {
   .share-view-btn {
-    padding: 0 var(--space-2);
+    width: 32px;
+    min-height: 32px;
+    padding: 0;
+    justify-content: center;
   }
   .share-view-btn__label {
     display: none;
@@ -37,8 +40,11 @@
 
 @media (pointer: coarse) {
   .share-view-btn {
-    min-height: 44px;
-    min-width: 44px;
-    justify-content: center;
+    position: relative;
+  }
+  .share-view-btn::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
   }
 }

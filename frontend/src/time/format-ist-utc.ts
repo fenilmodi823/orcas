@@ -60,3 +60,20 @@ export function formatIstPassRange(aosMs: number, losMs: number): string {
   const losUtc = new Date(losMs).toISOString().slice(11, 16);
   return `${aosIst} → ${losIst} IST (${aosUtc}–${losUtc} UTC)`;
 }
+
+/** Short 1-line epoch for the narrow phone status chip: `HH:MM IST` today, `MM-DD HH:MM IST` older. */
+export function formatCompactIstChip(ms: number, nowMs?: number): string {
+  const istIso = new Date(ms + IST_OFFSET_MS).toISOString();
+  const istDate = istIso.slice(0, 10);
+  const hm = istIso.slice(11, 16);
+  const sameIstDay =
+    nowMs === undefined || istDate === new Date(nowMs + IST_OFFSET_MS).toISOString().slice(0, 10);
+  return sameIstDay ? `${hm} IST` : `${istDate.slice(5)} ${hm} IST`;
+}
+
+/** Compact clock for narrow phone minimized TimeDock pill: `HH:MM:SS IST (HH:MM UTC)`. */
+export function formatCompactIstMini(ms: number): { readonly ist: string; readonly utcBracket: string } {
+  const istTime = new Date(ms + IST_OFFSET_MS).toISOString().slice(11, 19);
+  const utcHm = new Date(ms).toISOString().slice(11, 16);
+  return { ist: `${istTime} IST`, utcBracket: `(${utcHm} UTC)` };
+}

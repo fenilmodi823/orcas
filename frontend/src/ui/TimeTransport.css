@@ -115,13 +115,33 @@
   .time-transport__now { min-height: 44px; min-width: 44px; }
 }
 
-/* Narrow dock (phones, or a laptop with the panel and legend open): the time
-   on its own row, the controls under it, nothing cut (Stage B.2). */
+/* Tablet & narrow dock (<= 45rem): single-line responsive clock on top row,
+   all 7 transport controls on a single balanced row below (never a 3rd row). */
+@container (max-width: 45rem) {
+  .time-transport {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1);
+    row-gap: 2px;
+    padding: var(--space-1) var(--space-2);
+  }
+  .time-transport__rate {
+    min-width: 8ch;
+  }
+  .time-clock {
+    order: -1;
+    flex-basis: 100%;
+    text-align: center;
+    font-size: clamp(11.5px, 3.4cqi, 15px);
+    padding: 2px var(--space-1);
+  }
+}
+
 @container (max-width: 36rem) {
   .time-transport {
     flex-wrap: wrap;
     justify-content: space-between;
-    row-gap: var(--space-1);
+    row-gap: 2px;
   }
   .time-clock {
     order: -1;

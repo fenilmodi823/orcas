@@ -62,7 +62,7 @@ export function HeaderSearch({ objects = [] }: HeaderSearchProps) {
   }, []);
 
   const focusSearch = useCallback(() => {
-    const compact = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 63.99rem)').matches;
+    const compact = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 68rem)').matches;
     setFiltersOpen(false);
     if (compact) {
       setSheetOpen(true);

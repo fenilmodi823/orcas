@@ -31,8 +31,9 @@
 
 .congestion-chart__readout {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-2);
   margin: 0;
   font: var(--t-12);
   color: var(--text-mid);
@@ -59,6 +60,8 @@
   height: 76px;
   padding: var(--space-1) 0 0;
   border-bottom: 1px solid var(--rule);
+  touch-action: pan-y;
+  user-select: none;
 }
 
 .congestion-chart__bar-btn {
@@ -71,9 +74,11 @@
   cursor: pointer;
 }
 
-.congestion-chart__bar-btn:focus-visible {
-  outline: 1px solid var(--orca-cyan);
-  outline-offset: 1px;
+.congestion-chart__bar-btn:focus-visible,
+.congestion-chart__step:focus-visible,
+.congestion-chart__apply:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .congestion-chart__bar {
@@ -83,7 +88,7 @@
   width: 100%;
   border-radius: 1px 1px 0 0;
   background: var(--leo);
-  opacity: 0.8;
+  opacity: 0.78;
   overflow: hidden;
 }
 
@@ -93,6 +98,7 @@
 }
 
 .congestion-chart__bar-btn:hover .congestion-chart__bar,
+.congestion-chart__bar-btn[data-focused] .congestion-chart__bar,
 .congestion-chart__bar-btn[data-active] .congestion-chart__bar {
   opacity: 1;
   background: var(--orca-cyan);
@@ -107,8 +113,57 @@
   color: var(--text-lo);
 }
 
+.congestion-chart__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.congestion-chart__step {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--abyss);
+  color: var(--text-hi);
+  cursor: pointer;
+}
+
+.congestion-chart__apply {
+  flex: 1;
+  min-height: 30px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--abyss);
+  color: var(--text-hi);
+  font: var(--t-12);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.congestion-chart__apply:hover,
+.congestion-chart__step:hover,
+.congestion-chart__apply[data-active] {
+  border-color: var(--orca-cyan);
+  color: var(--orca-cyan);
+}
+
 .congestion-chart__note {
   margin: 0;
   font: var(--t-12);
   color: var(--text-lo);
+}
+
+@media (pointer: coarse) {
+  .congestion-chart__step {
+    width: 44px;
+    height: 44px;
+  }
+  .congestion-chart__apply {
+    min-height: 44px;
+  }
 }

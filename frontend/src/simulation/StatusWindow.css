@@ -34,6 +34,10 @@
   gap: var(--space-2);
 }
 
+.status-window__bar > .status-pill {
+  min-width: 0;
+}
+
 .status-window__toggle {
   display: inline-flex;
   align-items: center;
@@ -164,7 +168,7 @@
   .status-window {
     top: var(--space-6);
     width: auto;
-    max-width: 8rem;
+    max-width: 8.25rem;
   }
   .status-window__toggle {
     display: none;
@@ -172,19 +176,26 @@
   .status-window__chip {
     display: grid;
     justify-items: end;
-    padding: var(--space-1) var(--space-2);
+    align-content: center;
+    padding: 2px 6px;
     border: none;
     border-radius: var(--radius-control);
     background: var(--glass-fill);
     color: var(--text-mid);
-    font: var(--t-12);
+    font-size: 11px;
+    line-height: 1.25;
     font-family: var(--font-text);
     cursor: pointer;
   }
+  .status-window__chip-label {
+    white-space: nowrap;
+  }
   .status-window__chip-value {
     font-family: var(--font-mono);
+    font-size: 10.5px;
     font-variant-numeric: tabular-nums;
     color: var(--text-hi);
+    white-space: nowrap;
   }
   .status-window[data-critical] .status-window__chip-label {
     color: var(--critical);
@@ -204,6 +215,12 @@
     height: var(--sheet-full-h);
     max-height: none;
     z-index: 16;
+  }
+  /* 2009 Historical Replay & What-If Δv uses a bottom split-sheet (<= 44dvh) so
+     the upper 56% of the phone screen keeps Earth & the 3D deflected arc visible. */
+  .status-window[data-replay-2009][data-open] .status-window__surface {
+    height: auto;
+    max-height: 44dvh;
   }
   .status-window[data-open] .status-window__close {
     display: grid;
@@ -227,5 +244,14 @@
 @media (min-width: 48rem) and (max-width: 63.99rem) {
   .status-window {
     --status-w: min(26rem, 44vw);
+  }
+}
+
+@media (min-width: 48rem) and (max-width: 68rem) and (min-height: 30.01rem) {
+  .status-window[data-desktop-collapsed] {
+    max-width: min(20rem, 40vw);
+  }
+  .status-window[data-desktop-collapsed] .status-pill__value {
+    white-space: normal;
   }
 }

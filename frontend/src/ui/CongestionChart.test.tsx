@@ -30,5 +30,10 @@ describe('CongestionChart', () => {
     const bar = getByLabelText(/500 to 550 km/i);
     fireEvent.click(bar);
     expect(onSelectBand).toHaveBeenCalledWith(500, 550);
+
+    // Touch-friendly shell stepper advances focus to 550-600 km and applies via the 44px shell button.
+    fireEvent.click(getByLabelText(/Inspect higher 50 km altitude shell/i));
+    fireEvent.click(getByText(/Filter 550–600 km shell/i));
+    expect(onSelectBand).toHaveBeenCalledWith(550, 600);
   });
 });

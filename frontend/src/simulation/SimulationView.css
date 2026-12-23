@@ -16,7 +16,7 @@
   /* On the logo's line: its 28 px mark is at top --space-6, so the centre is y = 38. */
   top: var(--space-6);
   left: var(--breadcrumb-left);
-  right: calc(var(--status-w) + 2 * var(--edge-inset));
+  right: calc(var(--status-live-w, var(--status-w)) + 2 * var(--edge-inset));
   height: 28px;
   /* The empty middle passes drags to the scene; the children opt back in. */
   pointer-events: none;
@@ -166,7 +166,7 @@
     --breadcrumb-left: calc(var(--space-6) + 21px + var(--space-3));
   }
   .simulation__header {
-    right: calc(8rem + 2 * var(--edge-inset));
+    right: calc(var(--status-live-w, 7.25rem) + var(--edge-inset) + var(--space-2));
     gap: var(--space-2);
   }
   /* The panel is a sheet: no left reserve, and framer's inline x must not make

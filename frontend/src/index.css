@@ -60,6 +60,9 @@ body,
   overflow: clip;
   background: var(--void);
   color: var(--text-hi);
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: var(--glass-edge) transparent;
   font: var(--t-15);
   font-family: var(--font-text);
   font-synthesis: none;
