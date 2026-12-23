@@ -176,7 +176,7 @@ describe('cross-site UI surface and geometry contract (Design.md §14)', () => {
       expect(collapsedSurface).toContain('border-radius: var(--radius-control)');
       expect(collapsedSurface).toContain('box-shadow: none');
       // 30px content + 1px top/bottom border on .glass-surface = 32px outer height
-      expect(collapsedData).toMatch(/\bmin-height:\s*30px;/);
+      expect(collapsedData).toMatch(/\bheight:\s*30px;/);
     });
   });
 });
