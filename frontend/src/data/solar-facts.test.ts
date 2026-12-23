@@ -72,6 +72,7 @@ describe('BODY_FACTS (Sun, 8 planets, Earth Moon)', () => {
     }
 
     const moon = bodyFactsFor('moon')!;
+    expect(moon.equatorialRadiusKm).toBe(1738.1);
     expect(moon.meanRadiusKm).toBe(1737.4);
     expect(moon.polarRadiusKm).toBe(1736.0);
     expect(moon.massKg).toBe(7.346e22);

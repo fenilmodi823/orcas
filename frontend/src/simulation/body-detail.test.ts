@@ -115,7 +115,13 @@ describe('bodyDetailGroups', () => {
       ephemeris,
     });
     expect(moonGroups.map((g) => g.id)).toEqual(['identity', 'kinematics', 'orbit', 'provenance', 'map']);
-    expect(moonGroups.find((g) => g.id === 'identity')?.fields.find((f) => f.label === 'Moon of')?.value).toBe('Earth');
+    const moonPhysical = moonGroups.find((g) => g.id === 'identity');
+    expect(moonPhysical?.fields.find((f) => f.label === 'Moon of')?.value).toBe('Earth');
+    expect(moonPhysical?.fields.find((f) => f.label === 'Equatorial radius')?.value).toBe(1738.1);
+    expect(moonPhysical?.fields.find((f) => f.label === 'Polar radius')?.value).toBe(1736.0);
+    expect(moonPhysical?.fields.find((f) => f.label === 'Mean radius')?.value).toBe(1737.4);
+    expect(moonPhysical?.note).toContain('1,737.4 km');
+    expect(moonPhysical?.note).toContain('NASA Moon Fact Sheet / JPL SSD');
     expect(moonGroups.find((g) => g.id === 'orbit')?.fields.find((f) => f.label === 'Mean perigee')?.value).toBe('362,600 km');
     expect(moonGroups.find((g) => g.id === 'orbit')?.fields.find((f) => f.label === 'Mean apogee')?.value).toBe('405,400 km');
     expect(moonGroups.find((g) => g.id === 'kinematics')?.fields.map((f) => f.label)).toEqual([
@@ -148,6 +154,12 @@ describe('bodyDetailGroups', () => {
       (g) => g.id === 'identity',
     );
     expect(venus?.fields.some((f) => f.label === 'Polar radius')).toBe(false);
+
+    const unknownPhysical = bodyDetailGroups(
+      { ...body('mars'), id: 'unknown-planet' },
+      { ephemerisLoaded: true, centreFromHorizons: false, manifest: null },
+    ).find((g) => g.id === 'identity');
+    expect(unknownPhysical?.note).not.toContain('NASA Planetary Fact Sheet');
   });
 
   it('names the barycentre where DE421 gives only that', () => {

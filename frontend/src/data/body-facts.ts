@@ -25,6 +25,7 @@ export interface BodyOrbitFacts {
 export interface BodyFacts {
   readonly id: string;
   readonly typeLabel?: string;
+  readonly equatorialRadiusKm?: number;
   readonly meanRadiusKm: number;
   readonly polarRadiusKm?: number;
   readonly massKg: number;
@@ -194,6 +195,7 @@ export const BODY_FACTS: Readonly<Record<string, BodyFacts>> = {
   },
   moon: {
     id: 'moon',
+    equatorialRadiusKm: 1738.1,
     meanRadiusKm: 1737.4,
     polarRadiusKm: 1736.0,
     massKg: 7.346e22,

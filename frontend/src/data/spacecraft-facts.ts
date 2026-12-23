@@ -72,7 +72,7 @@ export const SPACECRAFT_FACTS: Readonly<Record<string, SpacecraftFacts>> = Objec
   ),
   entry(
     'voyager-2', 'NASA', '1977-08-20', 'Operational (interstellar)', 'Solar escape trajectory',
-    'Voyager 2 is the only spacecraft to visit all four giant planets—Jupiter, Saturn, Uranus, and Neptune—in a single Grand Tour alignment. It entered interstellar space in November 2018 and continues transmitting plasma and cosmic-ray data from beyond the heliopause.',
+    'Voyager 2 is the only spacecraft to visit all four giant planets—Jupiter, Saturn, Uranus, and Neptune—in a single Grand Tour alignment. It crossed the heliopause in November 2018 and continues transmitting magnetic-field and plasma-wave measurements from interstellar space.',
     'NASA JPL',
   ),
   entry(

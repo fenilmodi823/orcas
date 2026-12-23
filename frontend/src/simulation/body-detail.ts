@@ -101,17 +101,18 @@ function mapGroup(body: Body): DetailGroup | null {
 function physicalGroup(body: Body, bf: BodyFacts | null): DetailGroup {
   const fields: DetailField[] = [{ label: 'Type', value: bf?.typeLabel ?? BODY_KIND_LABEL[body.kind], text: true }];
   if (body.id === 'moon') fields.push({ label: 'Moon of', value: 'Earth', text: true });
+  const eqRadiusKm = bf?.equatorialRadiusKm ?? body.equatorialRadiusKm;
   fields.push({
     label: 'Equatorial radius',
-    value: body.equatorialRadiusKm,
+    value: eqRadiusKm,
     unit: 'km',
-    precision: body.equatorialRadiusKm < 1e4 ? 1 : 0,
+    precision: eqRadiusKm < 1e4 ? 1 : 0,
   });
   if (bf) {
-    if (bf.polarRadiusKm !== undefined && bf.polarRadiusKm !== body.equatorialRadiusKm) {
+    if (bf.polarRadiusKm !== undefined && bf.polarRadiusKm !== eqRadiusKm) {
       fields.push({ label: 'Polar radius', value: bf.polarRadiusKm, unit: 'km', precision: bf.polarRadiusKm < 1e4 ? 1 : 0 });
     }
-    if (bf.meanRadiusKm !== body.equatorialRadiusKm) {
+    if (bf.meanRadiusKm !== eqRadiusKm) {
       fields.push({ label: 'Mean radius', value: bf.meanRadiusKm, unit: 'km', precision: bf.meanRadiusKm < 1e4 ? 1 : 0 });
     }
     fields.push(
@@ -124,15 +125,22 @@ function physicalGroup(body: Body, bf: BodyFacts | null): DetailGroup {
     if (bf.photosphereK !== undefined) fields.push({ label: 'Photosphere', value: bf.photosphereK, unit: 'K', precision: 0 });
   }
   const iauNote =
-    body.kind === 'planet' && body.id !== 'earth'
-      ? 'Radius, pole and spin: IAU 2015 (Archinal et al. 2018), as NAIF’s pck00011 carries them.'
-      : 'Radius: IAU 2015 (Archinal et al. 2018), as NAIF’s pck00011 carries it.';
+    body.id === 'moon'
+      ? 'IAU 2015 (Archinal et al. 2018, pck00011) models the Moon as a 1,737.4 km sphere.'
+      : body.kind === 'planet' && body.id !== 'earth'
+        ? 'Radius, pole and spin: IAU 2015 (Archinal et al. 2018), as NAIF’s pck00011 carries them.'
+        : 'Radius: IAU 2015 (Archinal et al. 2018), as NAIF’s pck00011 carries it.';
+  const factsNote = !bf
+    ? ''
+    : body.id === 'moon'
+      ? ' Equatorial and polar radii, mass, gravity, density and rotation: NASA Moon Fact Sheet / JPL SSD.'
+      : ' Mass, gravity, density and rotation: NASA Planetary Fact Sheet / JPL SSD.';
   const gravityNote = bf?.gravityLabel ? ' Giant-planet gravity is equatorial at the 1-bar pressure level.' : '';
   return {
     id: 'identity',
     title: 'Physical',
     fields,
-    note: `${iauNote} Mass, gravity, density and rotation: NASA Planetary Fact Sheet / JPL SSD.${gravityNote}`,
+    note: `${iauNote}${factsNote}${gravityNote}`,
   };
 }
 

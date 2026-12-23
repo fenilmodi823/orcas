@@ -85,6 +85,7 @@ export function planetKinematicsFields(body: Body, epochMs: number, ephemeris: P
     bodyState.velocity.y - sunState.velocity.y,
     bodyState.velocity.z - sunState.velocity.z,
   );
+  if (!Number.isFinite(speedKmS)) return [];
   return [{ label: 'Orbital speed', value: speedKmS, unit: 'km/s', precision: 2 }];
 }
 
