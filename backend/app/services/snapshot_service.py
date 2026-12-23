@@ -10,6 +10,7 @@ import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TypedDict
 
 from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
@@ -24,7 +25,15 @@ SNAPSHOT_FILENAME = "catalog-snapshot.json.gz"
 META_FILENAME = "meta.json"
 
 
-class SnapshotObject(OmmRecord):
+class _SatcatSnapshotFields(TypedDict, total=False):
+    OWNER: str
+    LAUNCH_DATE: str
+    LAUNCH_SITE: str
+    OPS_STATUS_CODE: str
+    RCS: float
+
+
+class SnapshotObject(OmmRecord, _SatcatSnapshotFields):
     """One catalogue entry: the canonical OMM record (fed straight into
     satellite.js json2satrec() on the client, per Data-Strategy.md §9) plus
     the identity/status fields that live on space_object rather than
@@ -59,6 +68,48 @@ def _aggregate_sources(sources: set[str]) -> str:
     return "+".join(sorted(sources)) if sources else "celestrak"
 
 
+def _to_snapshot_object(space_object: SpaceObject, element_set: ElementSet) -> SnapshotObject:
+    """Map an ORM (SpaceObject, ElementSet) pair to a compact snapshot dict.
+
+    Optional SATCAT fields are omitted when ``None`` so rows without SATCAT
+    backfill add zero bytes to the compressed catalogue bundle.
+    """
+    obj = SnapshotObject(
+        OBJECT_NAME=space_object.name,
+        OBJECT_ID=space_object.intl_designator,
+        EPOCH=element_set.epoch.isoformat(),
+        MEAN_MOTION=element_set.mean_motion,
+        ECCENTRICITY=element_set.eccentricity,
+        INCLINATION=element_set.inclination,
+        RA_OF_ASC_NODE=element_set.ra_of_asc_node,
+        ARG_OF_PERICENTER=element_set.arg_of_pericenter,
+        MEAN_ANOMALY=element_set.mean_anomaly,
+        EPHEMERIS_TYPE=element_set.ephemeris_type,
+        CLASSIFICATION_TYPE=element_set.classification_type,
+        NORAD_CAT_ID=space_object.norad_id,
+        ELEMENT_SET_NO=element_set.element_set_no,
+        REV_AT_EPOCH=element_set.rev_at_epoch,
+        BSTAR=element_set.bstar,
+        MEAN_MOTION_DOT=element_set.mean_motion_dot,
+        MEAN_MOTION_DDOT=element_set.mean_motion_ddot,
+        OBJECT_TYPE=space_object.object_type,
+        IS_ACTIVE=space_object.is_active,
+        SOURCE_TYPE=element_set.source_type,
+        SOURCE=element_set.source,
+    )
+    if space_object.country is not None:
+        obj["OWNER"] = space_object.country
+    if space_object.launch_date is not None:
+        obj["LAUNCH_DATE"] = space_object.launch_date.date().isoformat()
+    if space_object.launch_site is not None:
+        obj["LAUNCH_SITE"] = space_object.launch_site
+    if space_object.ops_status_code is not None:
+        obj["OPS_STATUS_CODE"] = space_object.ops_status_code
+    if space_object.rcs is not None:
+        obj["RCS"] = space_object.rcs
+    return obj
+
+
 async def build_snapshot(session: AsyncSession, at: datetime | None = None) -> SnapshotResult:
     """Latest element_set per object, joined to identity.
 
@@ -88,31 +139,7 @@ async def build_snapshot(session: AsyncSession, at: datetime | None = None) -> S
     newest_epoch: datetime | None = None
     sources_seen: set[str] = set()
     for space_object, element_set in rows:
-        objects.append(
-            SnapshotObject(
-                OBJECT_NAME=space_object.name,
-                OBJECT_ID=space_object.intl_designator,
-                EPOCH=element_set.epoch.isoformat(),
-                MEAN_MOTION=element_set.mean_motion,
-                ECCENTRICITY=element_set.eccentricity,
-                INCLINATION=element_set.inclination,
-                RA_OF_ASC_NODE=element_set.ra_of_asc_node,
-                ARG_OF_PERICENTER=element_set.arg_of_pericenter,
-                MEAN_ANOMALY=element_set.mean_anomaly,
-                EPHEMERIS_TYPE=element_set.ephemeris_type,
-                CLASSIFICATION_TYPE=element_set.classification_type,
-                NORAD_CAT_ID=space_object.norad_id,
-                ELEMENT_SET_NO=element_set.element_set_no,
-                REV_AT_EPOCH=element_set.rev_at_epoch,
-                BSTAR=element_set.bstar,
-                MEAN_MOTION_DOT=element_set.mean_motion_dot,
-                MEAN_MOTION_DDOT=element_set.mean_motion_ddot,
-                OBJECT_TYPE=space_object.object_type,
-                IS_ACTIVE=space_object.is_active,
-                SOURCE_TYPE=element_set.source_type,
-                SOURCE=element_set.source,
-            )
-        )
+        objects.append(_to_snapshot_object(space_object, element_set))
         if newest_epoch is None or element_set.epoch > newest_epoch:
             newest_epoch = element_set.epoch
         sources_seen.add(element_set.source)

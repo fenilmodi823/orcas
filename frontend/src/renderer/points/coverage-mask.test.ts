@@ -18,6 +18,11 @@ function sat(norad: string, orbitClass: OrbitClass, epochMs: number): ObjectMeta
     sourceType: 'real',
     source: 'spacetrack-gp',
     epochMs,
+    owner: null,
+    launchDate: null,
+    launchSite: null,
+    opsStatusCode: null,
+    rcsM2: null,
     record: {} as ObjectMeta['record'],
   };
 }

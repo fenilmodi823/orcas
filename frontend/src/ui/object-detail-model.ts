@@ -2,6 +2,7 @@ import { eciToGeodeticDeg, GM_EARTH, gmstRad, propagate, WGS84_A_KM, type satrec
 import { ObjType, OrbitClass } from '../data/catalog-types.js';
 import type { ObjectMeta } from '../data/catalog-types.js';
 import { formatAge } from '../data/catalog-provenance.js';
+import { decodeLaunchSite, decodeOpsStatus, decodeOwner } from '../data/satcat-codes.js';
 import { formatIstWithUtc } from '../time/format-ist-utc.js';
 import { coverageOf } from '../simulation/coverage.js';
 
@@ -89,6 +90,54 @@ function kinematicsAt(satrec: SatRec, object: ObjectMeta, atMs: number): DetailF
   }
 }
 
+function buildIdentityGroup(object: ObjectMeta): DetailGroup {
+  const fields: DetailField[] = [
+    { label: 'NORAD ID', value: object.norad },
+    { label: 'International designator', value: object.objectId },
+    { label: 'Type', value: TYPE_LABELS[object.type], text: true },
+    { label: 'Orbit class', value: ORBIT_CLASS_LABELS[object.orbitClass], text: true },
+  ];
+
+  if (object.opsStatusCode) {
+    fields.push({ label: 'Status', value: decodeOpsStatus(object.opsStatusCode), text: true });
+  }
+  if (object.owner) {
+    fields.push({ label: 'Owner', value: decodeOwner(object.owner), text: true });
+  }
+  if (object.launchDate) {
+    fields.push({ label: 'Launched', value: object.launchDate });
+  }
+  if (object.launchSite) {
+    fields.push({ label: 'Launch site', value: decodeLaunchSite(object.launchSite), text: true, wide: true });
+  }
+  if (object.rcsM2 !== null) {
+    fields.push({
+      label: 'Radar cross-section',
+      value: object.rcsM2,
+      unit: 'm²',
+      precision: object.rcsM2 < 1 ? 3 : 2,
+    });
+  }
+
+  const isUnassigned =
+    object.type === ObjType.Unknown && (object.objectId === 'UNKNOWN' || /^TBA\b/i.test(object.name));
+  const hasSatcat =
+    Boolean(object.opsStatusCode) ||
+    Boolean(object.owner) ||
+    Boolean(object.launchDate) ||
+    Boolean(object.launchSite) ||
+    object.rcsM2 !== null;
+
+  let note: string | undefined;
+  if (isUnassigned) {
+    note = 'Unassigned Space-Track analyst object; pending public SATCAT identification.';
+  } else if (hasSatcat) {
+    note = 'Identity metadata: CelesTrak SATCAT.';
+  }
+
+  return { id: 'identity', title: 'Identity', fields, note };
+}
+
 /**
  * The info panel's field groups, in the brief's order (§13.4.2): Identity,
  * Kinematics, Orbit, Provenance — the Conjunction group comes from
@@ -112,16 +161,7 @@ export function buildDetailGroups(
   const covered = simulationMs >= coverage.startMs && simulationMs <= coverage.endMs;
 
   const groups: DetailGroup[] = [
-    {
-      id: 'identity',
-      title: 'Identity',
-      fields: [
-        { label: 'NORAD ID', value: object.norad },
-        { label: 'International designator', value: object.objectId },
-        { label: 'Type', value: TYPE_LABELS[object.type], text: true },
-        { label: 'Orbit class', value: ORBIT_CLASS_LABELS[object.orbitClass], text: true },
-      ],
-    },
+    buildIdentityGroup(object),
     {
       id: 'kinematics',
       title: 'Kinematics',

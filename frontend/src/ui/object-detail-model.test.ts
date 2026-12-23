@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { satrecFromOmm } from '@orcas/physics';
+import { ObjType } from '../data/catalog-types.js';
 import { apsidesKm, buildDetailGroups, periodMinutes } from './object-detail-model.js';
 import { makeTestCatalog } from '../simulation/test-fixtures.js';
 
@@ -102,6 +103,50 @@ describe('buildDetailGroups', () => {
     expect(field(buildDetailGroups(offsetForm, satrec, EPOCH, EPOCH), 'provenance', 'Element-set epoch')).toBe(
       '2026-01-01 05:30:00 IST (00:00:00 UTC)',
     );
+  });
+
+  it('appends decoded SATCAT identity fields and note when present, keeping dates and RCS mono', () => {
+    const enriched = {
+      ...leo,
+      opsStatusCode: '+',
+      owner: 'US',
+      launchDate: '1998-11-20',
+      launchSite: 'TYMSC',
+      rcsM2: 402.8,
+    };
+    const groups = buildDetailGroups(enriched, satrec, EPOCH, EPOCH);
+    const identity = groups.find((g) => g.id === 'identity');
+
+    expect(identity?.fields).toEqual([
+      { label: 'NORAD ID', value: enriched.norad },
+      { label: 'International designator', value: enriched.objectId },
+      { label: 'Type', value: 'Payload', text: true },
+      { label: 'Orbit class', value: 'LEO', text: true },
+      { label: 'Status', value: 'Operational', text: true },
+      { label: 'Owner', value: 'United States (US)', text: true },
+      { label: 'Launched', value: '1998-11-20' },
+      { label: 'Launch site', value: 'Baikonur Cosmodrome, Kazakhstan', text: true, wide: true },
+      { label: 'Radar cross-section', value: 402.8, unit: 'm²', precision: 2 },
+    ]);
+    expect(identity?.note).toBe('Identity metadata: CelesTrak SATCAT.');
+    expect(textLabels(groups)).toEqual(['Type', 'Orbit class', 'Status', 'Owner', 'Launch site', 'Source', 'Coverage']);
+  });
+
+  it('uses precision 3 for small radar cross-sections under 1 m²', () => {
+    const smallRcs = { ...leo, rcsM2: 0.125 };
+    const identity = buildDetailGroups(smallRcs, satrec, EPOCH, EPOCH).find((g) => g.id === 'identity');
+    expect(identity?.fields.find((f) => f.label === 'Radar cross-section')).toEqual({
+      label: 'Radar cross-section',
+      value: 0.125,
+      unit: 'm²',
+      precision: 3,
+    });
+  });
+
+  it('attaches an honest analyst-object note for unassigned TBA or UNKNOWN objects', () => {
+    const tba = { ...leo, name: 'TBA - TO BE ASSIGNED', objectId: 'UNKNOWN', type: ObjType.Unknown };
+    const identity = buildDetailGroups(tba, satrec, EPOCH, EPOCH).find((g) => g.id === 'identity');
+    expect(identity?.note).toBe('Unassigned Space-Track analyst object; pending public SATCAT identification.');
   });
 });
 

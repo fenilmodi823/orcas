@@ -153,3 +153,28 @@ async def test_build_snapshot_as_of_omits_objects_already_decayed() -> None:
 
     assert "987002" not in _fixture_ids(replayed)
     assert "987002" in _fixture_ids(before_decay)
+
+
+@pytest.mark.asyncio
+async def test_build_snapshot_exports_satcat_fields_when_present() -> None:
+    async with get_session() as session:
+        stmt = select(SpaceObject).where(SpaceObject.norad_id == "987002")
+        obj = (await session.execute(stmt)).scalar_one()
+        obj.country = "US"
+        obj.launch_date = datetime(2026, 1, 1, tzinfo=UTC)
+        obj.launch_site = "AFETR"
+        obj.ops_status_code = "+"
+        obj.rcs = 12.5
+
+    async with get_session() as session:
+        result = await build_snapshot(session)
+
+    by_id = _fixture_ids(result)
+    for key in ("OWNER", "LAUNCH_DATE", "LAUNCH_SITE", "OPS_STATUS_CODE", "RCS"):
+        assert key not in by_id["987001"]
+    assert by_id["987002"]["OWNER"] == "US"
+    assert by_id["987002"]["LAUNCH_DATE"] == "2026-01-01"
+    assert by_id["987002"]["LAUNCH_SITE"] == "AFETR"
+    assert by_id["987002"]["OPS_STATUS_CODE"] == "+"
+    assert by_id["987002"]["RCS"] == 12.5
+

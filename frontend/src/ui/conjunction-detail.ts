@@ -1,6 +1,6 @@
 import type { Conjunction, ConjunctionReport } from '../data/conjunction-client.js';
-import { formatEpochUtc } from '../data/catalog-provenance.js';
 import { isStaticSite } from '../data/site-mode.js';
+import { formatIstWithUtc } from '../time/format-ist-utc.js';
 import type { DetailField, DetailGroup } from './object-detail-model.js';
 
 /** What the panel knows about the selected object's conjunctions right now. */
@@ -25,7 +25,7 @@ function status(value: string, note?: string): DetailGroup {
 function approachFields(c: Conjunction, selfNorad: string, countInWindow: number): DetailField[] {
   const other = c.primary.noradId === selfNorad ? c.secondary : c.primary;
   return [
-    { label: 'Closest approach (TCA)', value: formatEpochUtc(c.tcaMs) },
+    { label: 'Closest approach (TCA)', value: formatIstWithUtc(c.tcaMs) },
     { label: 'With', value: `${other.name} (${other.noradId})` },
     { label: 'Miss distance', value: c.missDistanceKm * 1000, unit: 'm', precision: 0 },
     { label: 'Relative speed', value: c.relativeSpeedKmS, unit: 'km/s', precision: 2 },
@@ -34,7 +34,7 @@ function approachFields(c: Conjunction, selfNorad: string, countInWindow: number
     { label: 'Assumed ellipse', value: `${c.aspectRatio}:1` },
     { label: 'Hard-body radius', value: c.hardBodyRadiusKm * 1000, unit: 'm', precision: 0 },
     { label: 'Dilution σ', value: c.dilutionSigmaKm * 1000, unit: 'm', precision: 0 },
-    { label: 'Their element set', value: formatEpochUtc(other.elementSetEpochMs) },
+    { label: 'Their element set', value: formatIstWithUtc(other.elementSetEpochMs) },
     { label: 'Approaches in window', value: countInWindow, precision: 0 },
   ];
 }
@@ -58,7 +58,7 @@ export function buildConjunctionGroup(view: ConjunctionView, selfNorad: string, 
   if (run === null) {
     return status('Not screened yet', 'No screening run has completed. This is not the same as no close approaches.');
   }
-  const window = `${formatEpochUtc(run.windowStartMs)} to ${formatEpochUtc(run.windowEndMs)}`;
+  const window = `${formatIstWithUtc(run.windowStartMs)} to ${formatIstWithUtc(run.windowEndMs)}`;
   if (items.length === 0) {
     return status(`None within ${run.reportingDistanceKm} km`, `Screened ${window}. ${NOT_A_WARNING}`);
   }
@@ -66,7 +66,7 @@ export function buildConjunctionGroup(view: ConjunctionView, selfNorad: string, 
   const next = items.find((c) => c.tcaMs >= simulationMs);
   const shown = next ?? items[items.length - 1];
   const fields = approachFields(shown, selfNorad, items.length);
-  if (!next) fields[0] = { label: 'Last screened approach', value: formatEpochUtc(shown.tcaMs) };
+  if (!next) fields[0] = { label: 'Last screened approach', value: formatIstWithUtc(shown.tcaMs) };
   const validity = shown.valid2d ? '' : ` No maximum P_c: ${shown.validityReason ?? 'outside the 2D model'}.`;
   return group(fields, `${shown.method}${validity} ${TWO_MEASUREMENTS} Screened ${window}. ${NOT_A_WARNING}`);
 }

@@ -20,6 +20,11 @@ function fakeObject(norad: string, objectId: string, type = ObjType.Debris): Obj
     sourceType: 'real',
     source: 'spacetrack-gp',
     epochMs: Date.UTC(2026, 11, 21),
+    owner: null,
+    launchDate: null,
+    launchSite: null,
+    opsStatusCode: null,
+    rcsM2: null,
     record: {
       OBJECT_NAME: `OBJ-${norad}`,
       OBJECT_ID: objectId,

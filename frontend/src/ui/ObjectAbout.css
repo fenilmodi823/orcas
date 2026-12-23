@@ -1,0 +1,18 @@
+.object-about {
+  padding: var(--space-4);
+  border-top: 1px solid var(--rule);
+}
+
+.object-about__text {
+  margin: 0;
+  max-width: 64ch;
+  color: var(--text-hi);
+  font: var(--t-13);
+  line-height: 20px;
+}
+
+.object-about__source {
+  margin: var(--space-2) 0 0;
+  color: var(--text-mid);
+  font: var(--t-label);
+}

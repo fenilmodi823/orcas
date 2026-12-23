@@ -27,6 +27,11 @@ function object(orbitClass: OrbitClass, epochMs = EPOCH): ObjectMeta {
     sourceType: 'real',
     source: 'celestrak',
     epochMs,
+    owner: null,
+    launchDate: null,
+    launchSite: null,
+    opsStatusCode: null,
+    rcsM2: null,
     record: {} as ObjectMeta['record'],
   };
 }

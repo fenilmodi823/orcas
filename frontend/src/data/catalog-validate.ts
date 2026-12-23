@@ -74,6 +74,17 @@ function reject(reason: RejectedRecord['reason'], detail: string, raw: unknown):
   return { ok: false, rejection: { reason, detail, raw } };
 }
 
+function optionalString(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function optionalRcsM2(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return null;
+  return value;
+}
+
 /**
  * Validate one raw record (already-parsed JSON) as a canonical OMM
  * catalogue entry. Does not check for duplicates across a batch — see
@@ -144,6 +155,11 @@ export function validateRecord(raw: unknown, nowMs: number): ValidationResult {
       sourceType: sourceTypeRaw,
       source: typeof rec.SOURCE === 'string' ? rec.SOURCE : 'unknown',
       epochMs,
+      owner: optionalString(rec.OWNER),
+      launchDate: optionalString(rec.LAUNCH_DATE),
+      launchSite: optionalString(rec.LAUNCH_SITE),
+      opsStatusCode: optionalString(rec.OPS_STATUS_CODE),
+      rcsM2: optionalRcsM2(rec.RCS),
       record,
     }),
   };

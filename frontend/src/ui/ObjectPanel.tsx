@@ -5,9 +5,11 @@ import { GlassSurface } from './GlassSurface.js';
 import { TelemetryReadout } from './TelemetryReadout.js';
 import { formatTelemetryValue } from './telemetry-format.js';
 import { fitChars } from './readout-fit.js';
+import { ObjectAbout } from './ObjectAbout.js';
 import { ObjectDetail } from './ObjectDetail.js';
 import { objectMetaLine } from './object-meta.js';
 import type { DetailGroup } from './object-detail-model.js';
+import type { AboutInfo } from '../data/body-facts.js';
 import type { ObjectMeta } from '../data/catalog-types.js';
 import { isEmptyFilters, matchesFilters } from '../data/object-filters.js';
 import { modelAppearanceNote } from '../data/model-credits.js';
@@ -35,13 +37,15 @@ export interface ObjectPanelProps {
   objectMeta?: ObjectMeta;
   /** Live readouts, or null while its position has not been computed yet. */
   readouts: SelectableObject | null;
+  /** Concise sourced description, or null when omitted for this object. */
+  about?: AboutInfo | null;
   groups: readonly DetailGroup[];
   onClose: () => void;
   /** Controls under the groups, e.g. the ephemeris export. */
   actions?: ReactNode;
 }
 
-export function ObjectPanel({ object, objectMeta, readouts, groups, onClose, actions }: ObjectPanelProps) {
+export function ObjectPanel({ object, objectMeta, readouts, about = null, groups, onClose, actions }: ObjectPanelProps) {
   const root = useRef<HTMLDivElement>(null);
   const filters = useSelectionStore((s) => s.filters);
   const panelCollapsed = useViewStore((s) => s.panelCollapsed);
@@ -107,6 +111,7 @@ export function ObjectPanel({ object, objectMeta, readouts, groups, onClose, act
         ) : (
           <p className="object-panel__pending">Computing position…</p>
         )}
+        {!collapsed && about && <ObjectAbout about={about} />}
         {!collapsed && <ObjectDetail groups={groups} />}
         {!collapsed && actions && <div className="object-panel__actions">{actions}</div>}
       </div>

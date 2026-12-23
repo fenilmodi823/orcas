@@ -26,13 +26,28 @@ const value = (id: string, gid: string, label: string) => group(id, gid)?.fields
 afterEach(() => resetMoonSystems());
 
 describe("a spacecraft's panel (S6c1)", () => {
-  it('names its type, designator and years', () => {
+  it('names its type, designator, years, and mission facts (keeping Launched mono)', () => {
     const f = group('voyager-1', 'identity')?.fields;
     expect(f).toEqual([
       { label: 'Type', value: 'Spacecraft', text: true },
       { label: 'Designator', value: '1977-084A', text: true },
       { label: 'Data', value: '1977 – 2053', text: true },
+      { label: 'Agency', value: 'NASA', text: true },
+      { label: 'Launched', value: '1977-09-05' },
+      { label: 'Status', value: 'Operational (interstellar)', text: true },
+      { label: 'Regime', value: 'Solar escape trajectory', text: true, wide: true },
     ]);
+  });
+
+  it('adds live Kinematics group when spacecraft ephemeris is loaded at epochMs', () => {
+    const f = read('public/ephemeris/horizons/spacecraft.bin');
+    resetMoonSystems({ spacecraft: createHorizonsIndex(parseHorizonsEphemeris(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength))) });
+    const at = Date.UTC(2026, 9, 6, 12);
+    const v1Groups = spacecraftDetailGroups(body('voyager-1'), manifest, at, ephemeris);
+    expect(v1Groups.map((g) => g.id)).toEqual(['identity', 'kinematics', 'provenance', 'flown', 'rough']);
+    const speed = v1Groups.find((g) => g.id === 'kinematics')?.fields.find((x) => x.label.startsWith('Speed'))?.value as number;
+    expect(speed).toBeGreaterThan(16);
+    expect(speed).toBeLessThan(18);
   });
 
   it('says where its position comes from, with the export date', () => {

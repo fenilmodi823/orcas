@@ -40,6 +40,10 @@ interface HistoricalOmmRecord extends OmmRecord {
   readonly IS_ACTIVE: boolean;
   readonly SOURCE_TYPE: string;
   readonly SOURCE: string;
+  readonly OWNER: string;
+  readonly LAUNCH_DATE: string;
+  readonly LAUNCH_SITE: string;
+  readonly OPS_STATUS_CODE: string;
 }
 
 export const HISTORICAL_2009_RECORDS: readonly HistoricalOmmRecord[] = Object.freeze([
@@ -65,6 +69,10 @@ export const HISTORICAL_2009_RECORDS: readonly HistoricalOmmRecord[] = Object.fr
     IS_ACTIVE: true,
     SOURCE_TYPE: 'historical',
     SOURCE: 'spacetrack-gp',
+    OWNER: 'US',
+    LAUNCH_DATE: '1997-09-14',
+    LAUNCH_SITE: 'TYMSC',
+    OPS_STATUS_CODE: '+',
   }),
   Object.freeze({
     OBJECT_NAME: 'COSMOS 2251',
@@ -88,6 +96,10 @@ export const HISTORICAL_2009_RECORDS: readonly HistoricalOmmRecord[] = Object.fr
     IS_ACTIVE: false,
     SOURCE_TYPE: 'historical',
     SOURCE: 'spacetrack-gp',
+    OWNER: 'CIS',
+    LAUNCH_DATE: '1993-06-16',
+    LAUNCH_SITE: 'PLMSC',
+    OPS_STATUS_CODE: '-',
   }),
 ]);
 

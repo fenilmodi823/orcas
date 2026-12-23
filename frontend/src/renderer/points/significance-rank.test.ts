@@ -16,6 +16,11 @@ function fakeObject(name: string, orbitClass: OrbitClass, type: ObjType, meanMot
     sourceType: 'live',
     source: 'celestrak',
     epochMs: 0,
+    owner: null,
+    launchDate: null,
+    launchSite: null,
+    opsStatusCode: null,
+    rcsM2: null,
     record: { MEAN_MOTION: meanMotion } as ObjectMeta['record'],
   };
 }
