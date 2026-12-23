@@ -96,6 +96,6 @@
 .design-tether-stage {
   position: relative;
   height: 200px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-cell);
   overflow: hidden;
 }

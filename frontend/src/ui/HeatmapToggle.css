@@ -11,5 +11,5 @@
 .heatmap-key__ramp {
   flex: 1;
   height: 0.45rem;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-control);
 }

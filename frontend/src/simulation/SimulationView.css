@@ -97,17 +97,9 @@
   --reserve-r: calc(var(--legend-w) + 2 * var(--edge-inset));
 }
 
-.simulation__bottom:has(.credit-line__sources[open]) {
-  z-index: 40;
-}
-
-.simulation[data-object-panel] .simulation__bottom {
-  --reserve-l: calc(var(--panel-w) + 2 * var(--edge-inset));
-}
-
-.simulation[data-legend-folded] .simulation__bottom {
-  --reserve-r: calc(var(--space-8) + 2 * var(--edge-inset));
-}
+.simulation__bottom:has(.credit-line__sources[open]) { z-index: 40; }
+.simulation[data-object-panel] .simulation__bottom { --reserve-l: calc(var(--panel-w) + 2 * var(--edge-inset)); }
+.simulation[data-legend-folded] .simulation__bottom { --reserve-r: calc(var(--space-8) + 2 * var(--edge-inset)); }
 
 .simulation__centre {
   --centre-w: min(880px, calc(100% - var(--reserve-l) - var(--reserve-r)));
@@ -140,10 +132,7 @@
   margin: 0;
   color: var(--text-lo);
 }
-
-.simulation__status[data-error] {
-  color: var(--critical);
-}
+.simulation__status[data-error] { color: var(--critical); }
 
 /* The selected object's panel, full height on the left under the logo (B.15,
    NASA Eyes' layout). The logo ends at 52px (LandingSequence.css). */
@@ -155,10 +144,7 @@
   width: min(var(--panel-w), calc(100% - 2 * var(--space-4)));
   z-index: 13;
 }
-
-.simulation__panel--compact {
-  bottom: auto;
-}
+.simulation__panel--compact { bottom: auto; }
 
 @media (max-width: 47.99rem) {
   /* The mark alone (21px: the mark's drawn width at 28 px tall, measured 2026-11-30 (20.5 px)), after the intro (the wordmark hides, LandingSequence.phone.css). */

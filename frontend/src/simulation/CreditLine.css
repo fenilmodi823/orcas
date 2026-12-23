@@ -75,8 +75,7 @@
   display: grid;
   place-items: center;
   padding: var(--space-4);
-  background: color-mix(in srgb, var(--void) 74%, transparent);
-  backdrop-filter: blur(4px);
+  background: color-mix(in srgb, var(--void) 72%, transparent);
 }
 
 .credit-line__list {
@@ -85,7 +84,7 @@
   width: min(40rem, calc(100dvw - 2 * var(--space-4)));
   max-height: min(76dvh, 38rem);
   border: 1px solid var(--glass-edge);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-cell);
   background: var(--glass-fill-solid);
   box-shadow: var(--elev-3, var(--elev-2));
   color: var(--text-mid);
