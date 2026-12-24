@@ -5,7 +5,9 @@ export const NO_MODEL_LABEL = 'Actual appearance not available';
 
 /** One-line model note under the panel identity block. */
 export function modelAppearanceNote(row: ModelRow | null): string {
-  return row ? `3D model: ${row.credit}. Orientation is approximate.` : NO_MODEL_LABEL;
+  return row
+    ? `3D model: ${row.credit}${row.sisterNote ? ` (${row.sisterNote})` : ''}. Orientation is approximate.`
+    : NO_MODEL_LABEL;
 }
 
 function modelLabel(row: ModelRow): string {

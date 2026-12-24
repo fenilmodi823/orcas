@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { modelKeyId, validateManifest, MODEL_BUDGET, type ModelManifest, type ModelRow } from './model-manifest.js';
-import { modelCreditSources } from './model-credits.js';
+import { modelAppearanceNote, modelCreditSources } from './model-credits.js';
 
 const row = (over: Partial<ModelRow> = {}): ModelRow => ({
   key: { kind: 'norad', norad: '25544' },
@@ -96,5 +96,43 @@ describe('the shipped manifest', () => {
       expect(assetsMd, `${id} sourceUrl`).toContain(r.sourceUrl);
       expect(assetsMd, `${id} licence`).toContain(r.licence);
     }
+  });
+  it('ships Juno, SOHO, DSCOVR, Terra, and Pioneer 11 (44 rows / 35 unique GLBs) with clean Terra textures and sister-craft note', () => {
+    expect(m.models).toHaveLength(44);
+    expect(new Set(m.models.map((r) => r.file)).size).toBe(35);
+
+    const byId = new Map(m.models.map((r) => [modelKeyId(r.key), r]));
+    const juno = byId.get('spacecraft juno');
+    const soho = byId.get('spacecraft soho');
+    const dscovr = byId.get('spacecraft dscovr');
+    const terra = byId.get('norad 25994');
+    const p11 = byId.get('spacecraft pioneer-11');
+
+    expect(juno).toMatchObject({ file: '/models/juno.glb', poseAxis: [0, 1, 0], poseTarget: 'sun', realSizeM: 20 });
+    expect(soho).toMatchObject({ file: '/models/soho.glb', poseAxis: [0, 0, 1], poseTarget: 'sun', realSizeM: 9.5 });
+    expect(dscovr).toMatchObject({ file: '/models/dscovr.glb', poseAxis: [0, 0, 1], poseTarget: 'earth', realSizeM: 3.4 });
+    expect(terra).toMatchObject({ file: '/models/terra.glb', poseAxis: [0, -1, 0], realSizeM: 15 });
+    expect(p11).toMatchObject({
+      file: '/models/pioneer-10.glb',
+      poseAxis: [0, 0, 1],
+      realSizeM: 8.25,
+      sisterNote: 'Pioneer 10 sister-craft model',
+    });
+
+    expect(modelAppearanceNote(p11 ?? null)).toContain('Pioneer 10 sister-craft model');
+    expect(modelAppearanceNote(p11 ?? null)).toBe(
+      '3D model: NASA/JPL/Eyes on the Solar System (Pioneer 10 sister-craft model). Orientation is approximate.',
+    );
+    expect(modelAppearanceNote(juno ?? null)).toBe(
+      '3D model: NASA/JPL-Caltech (NASA 3D Resources). Orientation is approximate.',
+    );
+
+    const terraBuf = readFileSync(resolve(publicDir, 'models/terra.glb'));
+    const jlen = terraBuf.readUInt32LE(12);
+    const terraJson = JSON.parse(terraBuf.subarray(20, 20 + jlen).toString('utf8')) as {
+      images?: Array<{ uri?: string }>;
+    };
+    const externalUris = (terraJson.images ?? []).filter((im) => typeof im.uri === 'string');
+    expect(externalUris).toEqual([]);
   });
 });

@@ -11,6 +11,7 @@ export interface ModelRow {
   readonly sourceUrl: string;
   readonly licence: string;
   readonly credit: string;
+  readonly sisterNote?: string;
   readonly logo: 'none found' | 'removed';
   readonly realSizeM: number;
   readonly realSizeCitation: string;
