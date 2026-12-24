@@ -1,11 +1,13 @@
 import type { ModelManifest, ModelRow } from './model-manifest.js';
 
-/** Shown on every unmodelled Earth orbiter and spacecraft panel (Stage E choice 3). */
-export const NO_MODEL_LABEL = 'Actual appearance not available';
+/** Shown on every unmodelled Earth orbiter and spacecraft panel (Rules.md §7 / Lever B). */
+export const NO_MODEL_LABEL = 'Schematic 3D class shape — actual appearance not available';
 
 /** One-line model note under the panel identity block. */
 export function modelAppearanceNote(row: ModelRow | null): string {
-  return row ? `3D model: ${row.credit}. Orientation is approximate.` : NO_MODEL_LABEL;
+  return row
+    ? `3D model: ${row.credit}${row.sisterNote ? ` (${row.sisterNote})` : ''}. Orientation is approximate.`
+    : NO_MODEL_LABEL;
 }
 
 function modelLabel(row: ModelRow): string {

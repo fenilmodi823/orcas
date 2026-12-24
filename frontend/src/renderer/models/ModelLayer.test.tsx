@@ -9,7 +9,7 @@ import { useSelectionStore } from '../../state/selection-store.js';
 import { useViewStore } from '../../state/view-store.js';
 import type { SpacecraftBodies } from '../solar/spacecraft-bodies.js';
 
-type FrameCallback = (state: { camera: PerspectiveCamera }, delta: number) => void;
+type FrameCallback = (state: { camera: PerspectiveCamera; size?: { width: number; height: number } }, delta: number) => void;
 const frameCallbacks = new Set<FrameCallback>();
 
 vi.mock('@react-three/fiber', () => ({
@@ -26,6 +26,7 @@ vi.mock('@react-three/drei', () => ({
   }),
 }));
 
+import { SPACECRAFT_INDEX } from '../solar/spacecraft.js';
 import { MAX_MODELS } from './model-registry.js';
 import { ModelLayer } from './ModelLayer.js';
 import { resetActiveModelFilesForTest } from './model-lifecycle.js';
@@ -37,6 +38,26 @@ function makeNoradRow(id: string, norad: string): ModelRow {
     realSizeM: 109,
     realSizeCitation: 'https://example.org',
     nativeLongestM: 1.09,
+    poseAxis: [0, -1, 0],
+    credit: 'NASA',
+    licence: 'Public domain (NASA)',
+    logo: 'none found',
+    sourceUrl: 'https://science.nasa.gov/3d-resources/test/',
+    trianglesBefore: 2000,
+    trianglesAfter: 1000,
+    drawCalls: 2,
+    bytesBefore: 100_000,
+    bytesAfter: 50_000,
+  };
+}
+
+function makeSpacecraftRow(id: string): ModelRow {
+  return {
+    key: { kind: 'spacecraft', id },
+    file: `/models/${id}.glb`,
+    realSizeM: 21.197,
+    realSizeCitation: 'https://example.org',
+    nativeLongestM: 21,
     poseAxis: [0, -1, 0],
     credit: 'NASA',
     licence: 'Public domain (NASA)',
@@ -74,17 +95,38 @@ function makeFrame(coords: number[], flags?: number[]): FrameState {
   } as unknown as FrameState;
 }
 
-function LayerHarness({ frame, byNorad, hidden }: { frame: FrameState; byNorad: Record<string, number>; hidden: Int32Array }) {
+function LayerHarness({
+  frame,
+  byNorad,
+  hidden,
+  craft = null,
+  hiddenSpacecraft,
+}: {
+  frame: FrameState;
+  byNorad: Record<string, number>;
+  hidden: Int32Array;
+  craft?: SpacecraftBodies | null;
+  hiddenSpacecraft?: Set<string>;
+}) {
   const frameRef = useRef(frame);
-  const scRef = useRef<SpacecraftBodies | null>(null);
+  const scRef = useRef<SpacecraftBodies | null>(craft);
   const hiddenRef = useRef(hidden);
-  return <ModelLayer frameStateRef={frameRef} byNorad={byNorad} spacecraftRef={scRef} hiddenIndicesRef={hiddenRef} />;
+  const hiddenScRef = useRef<Set<string>>(hiddenSpacecraft ?? new Set());
+  return (
+    <ModelLayer
+      frameStateRef={frameRef}
+      byNorad={byNorad}
+      spacecraftRef={scRef}
+      hiddenIndicesRef={hiddenRef}
+      hiddenSpacecraftRef={hiddenScRef}
+    />
+  );
 }
 
-function tickFrames(camPos: Vector3, delta = 0.016) {
+function tickFrames(camPos: Vector3, delta = 0.016, size = { width: 1440, height: 900 }) {
   const cam = new PerspectiveCamera();
   cam.position.copy(camPos);
-  act(() => { for (const cb of [...frameCallbacks]) cb({ camera: cam }, delta); });
+  act(() => { for (const cb of [...frameCallbacks]) cb({ camera: cam, size }, delta); });
 }
 
 describe('ModelLayer integration', () => {
@@ -148,5 +190,66 @@ describe('ModelLayer integration', () => {
     tickFrames(new Vector3(7000.1, 0, 0));
     expect(Array.from(hidden)).toEqual([-1, -1, -1]);
     errSpy.mockRestore();
+  });
+
+  it('mounts SpacecraftProxyInstance for unmodelled spacecraft lucy and suppresses its dot once visible', () => {
+    const jwst = makeSpacecraftRow('jwst');
+    resetModelManifestForTest({ version: 1, models: [jwst] });
+    const lucyPos = new Vector3(1_500_000, 0, 0);
+    const scKm = Array.from({ length: SPACECRAFT_INDEX.size }, () => new Vector3(2_000_000, 0, 0));
+    scKm[SPACECRAFT_INDEX.get('lucy')!]!.copy(lucyPos);
+    const craft = {
+      scKm,
+      drawn: Array.from({ length: SPACECRAFT_INDEX.size }, () => true),
+    } as unknown as SpacecraftBodies;
+    const hidden = new Int32Array(MAX_MODELS).fill(-1);
+    const hiddenSc = new Set<string>();
+
+    useSelectionStore.getState().setSelectedBody('lucy');
+    const { container } = render(
+      <LayerHarness frame={makeFrame([])} byNorad={{}} hidden={hidden} craft={craft} hiddenSpacecraft={hiddenSc} />,
+    );
+
+    // Far away: proxy mounts, GLTF is not loaded, 2 px dot stays visible.
+    tickFrames(new Vector3(0, 0, 0));
+    tickFrames(new Vector3(0, 0, 0));
+    expect(useGLTFMock).not.toHaveBeenCalled();
+    expect(container.querySelector('[name="spacecraft-proxy-lucy"]')).not.toBeNull();
+    expect(hiddenSc.has('lucy')).toBe(false);
+
+    // Close inspection: 2 px dot is suppressed once proxy is ready and >= loPx.
+    tickFrames(new Vector3(1_500_000.05, 0, 0));
+    expect(hiddenSc.has('lucy')).toBe(true);
+
+    // Deselect: proxy unmounts and dot suppression clears.
+    act(() => useSelectionStore.getState().clearSelection());
+    tickFrames(new Vector3(1_500_000.05, 0, 0));
+    expect(container.querySelector('[name="spacecraft-proxy-lucy"]')).toBeNull();
+    expect(hiddenSc.has('lucy')).toBe(false);
+  });
+
+  it('mounts ModelInstance (not SpacecraftProxyInstance) for modelled spacecraft jwst', () => {
+    const jwst = makeSpacecraftRow('jwst');
+    resetModelManifestForTest({ version: 1, models: [jwst] });
+    const spy = mockScene();
+    useGLTFMock.mockImplementation(() => ({ scene: spy.scene }));
+    const scKm = Array.from({ length: SPACECRAFT_INDEX.size }, () => new Vector3(1_500_000, 0, 0));
+    const craft = {
+      scKm,
+      drawn: Array.from({ length: SPACECRAFT_INDEX.size }, () => true),
+    } as unknown as SpacecraftBodies;
+    const hidden = new Int32Array(MAX_MODELS).fill(-1);
+    const hiddenSc = new Set<string>();
+
+    useSelectionStore.getState().setSelectedBody('jwst');
+    const { container } = render(
+      <LayerHarness frame={makeFrame([])} byNorad={{}} hidden={hidden} craft={craft} hiddenSpacecraft={hiddenSc} />,
+    );
+
+    tickFrames(new Vector3(1_500_000.05, 0, 0));
+    tickFrames(new Vector3(1_500_000.05, 0, 0));
+    expect(useGLTFMock).toHaveBeenCalledWith('/models/jwst.glb', false, true);
+    expect(container.querySelector('[name="spacecraft-proxy-jwst"]')).toBeNull();
+    expect(hiddenSc.has('jwst')).toBe(true);
   });
 });

@@ -39,8 +39,9 @@
   --spacing-12: var(--space-12);
   --spacing-16: var(--space-16);
 
-  --radius-xs: var(--radius-xs);
-  --radius-md: var(--radius-md);
+  --radius-control: var(--radius-control);
+  --radius-cell: var(--radius-cell);
+  --radius-panel: var(--radius-panel);
   --radius-pill: var(--radius-pill);
 
   --shadow-elev-1: var(--elev-1);

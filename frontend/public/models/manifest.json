@@ -147,6 +147,31 @@
     },
     {
       "key": {
+        "kind": "spacecraft",
+        "id": "dscovr"
+      },
+      "file": "/models/dscovr.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/deep-space-climate-observatory-dscovr-triana/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; approved by Fenil under NASA repo README)",
+      "credit": "NASA/NOAA (NASA 3D Resources)",
+      "logo": "none found",
+      "realSizeM": 3.4,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/dscovr",
+      "nativeLongestM": 266.371309,
+      "poseAxis": [
+        0,
+        0,
+        1
+      ],
+      "poseTarget": "earth",
+      "trianglesBefore": 8786,
+      "trianglesAfter": 8786,
+      "drawCalls": 5,
+      "bytesBefore": 112488,
+      "bytesAfter": 100404
+    },
+    {
+      "key": {
         "kind": "norad",
         "norad": "33053"
       },
@@ -284,10 +309,10 @@
         0
       ],
       "trianglesBefore": 2707621,
-      "trianglesAfter": 163047,
+      "trianglesAfter": 165955,
       "drawCalls": 33,
       "bytesBefore": 95875648,
-      "bytesAfter": 2726468
+      "bytesAfter": 2815304
     },
     {
       "key": {
@@ -312,6 +337,31 @@
       "drawCalls": 37,
       "bytesBefore": 924688,
       "bytesAfter": 466664
+    },
+    {
+      "key": {
+        "kind": "spacecraft",
+        "id": "juno"
+      },
+      "file": "/models/juno.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/juno-b/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; approved by Fenil under NASA repo README)",
+      "credit": "NASA/JPL-Caltech (NASA 3D Resources)",
+      "logo": "none found",
+      "realSizeM": 20,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/juno",
+      "nativeLongestM": 23.259755,
+      "poseAxis": [
+        0,
+        1,
+        0
+      ],
+      "poseTarget": "sun",
+      "trianglesBefore": 29856,
+      "trianglesAfter": 29856,
+      "drawCalls": 2,
+      "bytesBefore": 262360,
+      "bytesAfter": 263252
     },
     {
       "key": {
@@ -617,8 +667,9 @@
       "poseAxis": [
         0,
         0,
-        1
+        -1
       ],
+      "poseTarget": "sun",
       "trianglesBefore": 39257,
       "trianglesAfter": 39257,
       "drawCalls": 15,
@@ -637,6 +688,31 @@
       "logo": "none found",
       "realSizeM": 8.25,
       "realSizeCitation": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1972-012A (6.6 m MAG boom + opposite 3 m RTG trusses at 120 deg; 8.25 m span in NASA/JPL 1:1 m Eyes model)",
+      "nativeLongestM": 8.246823,
+      "poseAxis": [
+        0,
+        0,
+        1
+      ],
+      "trianglesBefore": 8189,
+      "trianglesAfter": 8189,
+      "drawCalls": 12,
+      "bytesBefore": 2049840,
+      "bytesAfter": 189836
+    },
+    {
+      "key": {
+        "kind": "spacecraft",
+        "id": "pioneer-11"
+      },
+      "file": "/models/pioneer-10.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/pioneer/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/JPL/Eyes on the Solar System; Pioneer 10 sister-craft model approved by Fenil)",
+      "credit": "NASA/JPL/Eyes on the Solar System",
+      "sisterNote": "Pioneer 10 sister-craft model",
+      "logo": "none found",
+      "realSizeM": 8.25,
+      "realSizeCitation": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1973-019A",
       "nativeLongestM": 8.246823,
       "poseAxis": [
         0,
@@ -672,6 +748,31 @@
       "drawCalls": 32,
       "bytesBefore": 2108496,
       "bytesAfter": 469244
+    },
+    {
+      "key": {
+        "kind": "spacecraft",
+        "id": "soho"
+      },
+      "file": "/models/soho.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/solar-and-heliospheric-observatory-soho/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; approved by Fenil under NASA repo README)",
+      "credit": "NASA/ESA (NASA 3D Resources)",
+      "logo": "none found",
+      "realSizeM": 9.5,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/soho",
+      "nativeLongestM": 43.268524,
+      "poseAxis": [
+        0,
+        0,
+        1
+      ],
+      "poseTarget": "sun",
+      "trianglesBefore": 26547,
+      "trianglesAfter": 26547,
+      "drawCalls": 1,
+      "bytesBefore": 83268,
+      "bytesAfter": 116588
     },
     {
       "key": {
@@ -792,6 +893,30 @@
       "drawCalls": 3,
       "bytesBefore": 1795448,
       "bytesAfter": 417384
+    },
+    {
+      "key": {
+        "kind": "norad",
+        "norad": "25994"
+      },
+      "file": "/models/terra.glb",
+      "sourceUrl": "https://science.nasa.gov/3d-resources/terra/",
+      "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christian A. Lopez)",
+      "credit": "NASA/Christian A. Lopez",
+      "logo": "none found",
+      "realSizeM": 15,
+      "realSizeCitation": "https://www.eoportal.org/satellite-missions/terra",
+      "nativeLongestM": 26053.829697,
+      "poseAxis": [
+        0,
+        -1,
+        0
+      ],
+      "trianglesBefore": 117120,
+      "trianglesAfter": 87850,
+      "drawCalls": 2,
+      "bytesBefore": 2150600,
+      "bytesAfter": 282792
     },
     {
       "key": {

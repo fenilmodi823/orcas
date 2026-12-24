@@ -10,6 +10,8 @@
   border: 1px solid var(--glass-edge);
   border-radius: var(--radius-control);
   background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   color: var(--text-hi);
   font: var(--t-13);
 }
@@ -54,6 +56,8 @@
   border: 1px solid var(--glass-edge);
   border-radius: var(--radius-control);
   background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   color: var(--text-hi);
   font: var(--t-label);
   white-space: nowrap;
@@ -111,8 +115,15 @@
   border: 1px solid var(--glass-edge);
   border-radius: var(--radius-control);
   background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   color: var(--text-hi);
   cursor: pointer;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .header-search__input,
+  .header-search__filter-btn,
+  .header-search__mobile-btn { background: var(--glass-fill-solid); }
 }
 .header-search__sheet-wrap { display: none; }
 .header-search__sheet { display: flex; flex-direction: column; height: 100%; padding-top: var(--space-8); }

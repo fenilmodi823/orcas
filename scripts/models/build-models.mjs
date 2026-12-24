@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { applyLogoMasks, inspectGlb } from './model-helpers.mjs';
+import { applyLogoMasks, inspectGlb, stripExternalTextures } from './model-helpers.mjs';
 import { optimizeHeavyGlb } from './optimize-heavy.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -27,6 +27,9 @@ async function buildOne(entry, builtFiles) {
     let cur = join(work, '0-copy.glb');
     if (entry.logoMask) {
       await applyLogoMasks(srcPath, cur, entry.logoMask, dirname(srcPath));
+      if (entry.stripExternalTextures) stripExternalTextures(cur, cur);
+    } else if (entry.stripExternalTextures) {
+      stripExternalTextures(srcPath, cur);
     } else {
       runCli(['copy', srcPath, cur]);
     }
@@ -69,11 +72,13 @@ async function buildOne(entry, builtFiles) {
     sourceUrl: entry.sourceUrl,
     licence: entry.licence,
     credit: entry.credit,
+    ...(entry.sisterNote ? { sisterNote: entry.sisterNote } : {}),
     logo: entry.logo,
     realSizeM: entry.realSizeM,
     realSizeCitation: entry.realSizeCitation,
     nativeLongestM: after.nativeLongestM,
     poseAxis: entry.poseAxis,
+    ...(entry.poseTarget ? { poseTarget: entry.poseTarget } : {}),
     trianglesBefore: before.triangles,
     trianglesAfter: after.triangles,
     drawCalls: after.drawCalls,
@@ -99,6 +104,9 @@ function validate(manifest) {
     if (r.bytesAfter > BUDGET.bytesEach) errs.push(`${id}: bytesAfter ${r.bytesAfter} > ${BUDGET.bytesEach}`);
     if (!(r.nativeLongestM > 0) || !(r.realSizeM > 0)) errs.push(`${id}: non-positive size`);
     if (Math.abs(Math.hypot(...r.poseAxis) - 1) > 1e-6) errs.push(`${id}: non-unit poseAxis`);
+    if (r.poseTarget !== undefined && r.poseTarget !== 'earth' && r.poseTarget !== 'sun') {
+      errs.push(`${id}: invalid poseTarget ${String(r.poseTarget)}`);
+    }
     if (!seenFiles.has(r.file)) {
       seenFiles.add(r.file);
       total += r.bytesAfter;

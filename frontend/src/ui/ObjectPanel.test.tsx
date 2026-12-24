@@ -150,10 +150,10 @@ describe('ObjectPanel', () => {
     expect(screen.getByText('3D model: NASA/Michael D. Carbajal. Orientation is approximate.')).toBeTruthy();
   });
 
-  it('says "Actual appearance not available" for an unmodelled object', () => {
+  it('says "Schematic 3D class shape — actual appearance not available" for an unmodelled object', () => {
     const hst: SelectableObject = { ...ISS, id: '20580', name: 'HST', noradId: '20580' };
     render(<ObjectPanel object={hst} readouts={hst} groups={GROUPS} onClose={vi.fn()} />);
-    expect(screen.getByText('Actual appearance not available')).toBeTruthy();
+    expect(screen.getByText('Schematic 3D class shape — actual appearance not available')).toBeTruthy();
   });
 
   it('renders ObjectAbout between summary and detail groups, and hides it when collapsed or null', () => {

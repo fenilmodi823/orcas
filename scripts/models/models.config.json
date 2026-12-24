@@ -85,6 +85,22 @@
     "maxTexturePx": 1024
   },
   {
+    "id": "dscovr",
+    "key": { "kind": "spacecraft", "id": "dscovr" },
+    "source": "data/models-src/dscovr/Deep Space Climate Observatory (DSCOVR) (Triana).glb",
+    "sourceUrl": "https://science.nasa.gov/3d-resources/deep-space-climate-observatory-dscovr-triana/",
+    "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; approved by Fenil under NASA repo README)",
+    "credit": "NASA/NOAA (NASA 3D Resources)",
+    "logo": "none found",
+    "realSizeM": 3.4,
+    "realSizeCitation": "https://www.eoportal.org/satellite-missions/dscovr",
+    "poseAxis": [0, 0, 1],
+    "poseTarget": "earth",
+    "simplifyRatio": 1,
+    "palette": true,
+    "join": true
+  },
+  {
     "id": "fermi",
     "key": { "kind": "norad", "norad": "33053" },
     "source": "data/models-src/fermi/Fermi Gamma-ray Large Area Space Telescope.glb",
@@ -211,6 +227,22 @@
     "poseAxis": [0, -1, 0],
     "simplifyRatio": 1,
     "maxTexturePx": 1024
+  },
+  {
+    "id": "juno",
+    "key": { "kind": "spacecraft", "id": "juno" },
+    "source": "data/models-src/juno-b/Juno (B).glb",
+    "sourceUrl": "https://science.nasa.gov/3d-resources/juno-b/",
+    "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; approved by Fenil under NASA repo README)",
+    "credit": "NASA/JPL-Caltech (NASA 3D Resources)",
+    "logo": "none found",
+    "realSizeM": 20,
+    "realSizeCitation": "https://www.eoportal.org/satellite-missions/juno",
+    "poseAxis": [0, 1, 0],
+    "poseTarget": "sun",
+    "simplifyRatio": 1,
+    "palette": true,
+    "join": true
   },
   {
     "id": "jwst",
@@ -405,7 +437,8 @@
     "logo": "none found",
     "realSizeM": 3,
     "realSizeCitation": "https://parkersolarprobe.jhuapl.edu/Spacecraft/index.php",
-    "poseAxis": [0, 0, 1],
+    "poseAxis": [0, 0, -1],
+    "poseTarget": "sun",
     "simplifyRatio": 1
   },
   {
@@ -422,6 +455,21 @@
     "simplifyRatio": 1
   },
   {
+    "id": "pioneer-11",
+    "outputFile": "pioneer-10.glb",
+    "key": { "kind": "spacecraft", "id": "pioneer-11" },
+    "source": "data/models-src/pioneer-10/Pioneer 10.glb",
+    "sourceUrl": "https://science.nasa.gov/3d-resources/pioneer/",
+    "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/JPL/Eyes on the Solar System; Pioneer 10 sister-craft model approved by Fenil)",
+    "credit": "NASA/JPL/Eyes on the Solar System",
+    "sisterNote": "Pioneer 10 sister-craft model",
+    "logo": "none found",
+    "realSizeM": 8.25,
+    "realSizeCitation": "https://nssdc.gsfc.nasa.gov/nmc/spacecraft/display.action?id=1973-019A",
+    "poseAxis": [0, 0, 1],
+    "simplifyRatio": 1
+  },
+  {
     "id": "sentinel-6b",
     "key": { "kind": "norad", "norad": "66514" },
     "source": "data/models-src/sentinel-6/Jason Continuity of Service (Sentinel-6).glb",
@@ -434,6 +482,22 @@
     "poseAxis": [0, -1, 0],
     "simplifyRatio": 1,
     "maxTexturePx": 1024
+  },
+  {
+    "id": "soho",
+    "key": { "kind": "spacecraft", "id": "soho" },
+    "source": "data/models-src/soho/Solar and Heliospheric Observatory.glb",
+    "sourceUrl": "https://science.nasa.gov/3d-resources/solar-and-heliospheric-observatory-soho/",
+    "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; approved by Fenil under NASA repo README)",
+    "credit": "NASA/ESA (NASA 3D Resources)",
+    "logo": "none found",
+    "realSizeM": 9.5,
+    "realSizeCitation": "https://www.eoportal.org/satellite-missions/soho",
+    "poseAxis": [0, 0, 1],
+    "poseTarget": "sun",
+    "simplifyRatio": 1,
+    "palette": true,
+    "join": true
   },
   {
     "id": "suomi-npp",
@@ -509,6 +573,22 @@
     "realSizeCitation": "https://www.eoportal.org/satellite-missions/tdrs",
     "poseAxis": [0, -1, 0],
     "simplifyRatio": 0.85,
+    "palette": true,
+    "join": true
+  },
+  {
+    "id": "terra",
+    "key": { "kind": "norad", "norad": "25994" },
+    "source": "data/models-src/terra/Terra.glb",
+    "sourceUrl": "https://science.nasa.gov/3d-resources/terra/",
+    "licence": "NASA-3D-Resources README: \"These assets are free and without copyright.\" (NASA Brand Center Media Guidelines; Source: NASA/Christian A. Lopez)",
+    "credit": "NASA/Christian A. Lopez",
+    "logo": "none found",
+    "realSizeM": 15,
+    "realSizeCitation": "https://www.eoportal.org/satellite-missions/terra",
+    "poseAxis": [0, -1, 0],
+    "stripExternalTextures": true,
+    "simplifyRatio": 0.75,
     "palette": true,
     "join": true
   },

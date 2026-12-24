@@ -20,7 +20,7 @@
   background: transparent;
   border: none;
   outline: none;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-control);
   color: var(--text-hi);
   font: var(--t-15);
   font-family: var(--font-text);

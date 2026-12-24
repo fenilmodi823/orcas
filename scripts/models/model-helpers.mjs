@@ -69,6 +69,81 @@ export function inspectGlb(filePath) {
   };
 }
 
+function writeGlb(outGlb, json, bBuf) {
+  let jBuf = Buffer.from(JSON.stringify(json), 'utf8');
+  const jPad = (4 - (jBuf.length % 4)) % 4;
+  if (jPad) jBuf = Buffer.concat([jBuf, Buffer.alloc(jPad, 0x20)]);
+  const bPad = bBuf ? (4 - (bBuf.length % 4)) % 4 : 0;
+  const bin = bBuf ? (bPad ? Buffer.concat([bBuf, Buffer.alloc(bPad)]) : bBuf) : null;
+  const totalLen = 12 + 8 + jBuf.length + (bin ? 8 + bin.length : 0);
+  const hdr = Buffer.alloc(12);
+  hdr.writeUInt32LE(0x46546c67, 0);
+  hdr.writeUInt32LE(2, 4);
+  hdr.writeUInt32LE(totalLen, 8);
+  const jHdr = Buffer.alloc(8);
+  jHdr.writeUInt32LE(jBuf.length, 0);
+  jHdr.writeUInt32LE(0x4e4f534a, 4);
+  if (!bin) {
+    writeFileSync(outGlb, Buffer.concat([hdr, jHdr, jBuf]));
+    return;
+  }
+  const bHdr = Buffer.alloc(8);
+  bHdr.writeUInt32LE(bin.length, 0);
+  bHdr.writeUInt32LE(0x004e4942, 4);
+  writeFileSync(outGlb, Buffer.concat([hdr, jHdr, jBuf, bHdr, bin]));
+}
+
+/** Remove external image URIs and dangling texture references while keeping PBR factor colours. */
+export function stripExternalTextures(inGlb, outGlb) {
+  const buf = readFileSync(inGlb);
+  const jlen = buf.readUInt32LE(12);
+  const json = JSON.parse(buf.subarray(20, 20 + jlen).toString('utf8'));
+  const binChunkOff = 20 + jlen;
+  const bBuf = binChunkOff < buf.length
+    ? buf.subarray(binChunkOff + 8, binChunkOff + 8 + buf.readUInt32LE(binChunkOff))
+    : null;
+
+  const imgMap = new Map();
+  const keptImages = [];
+  for (let i = 0; i < (json.images ?? []).length; i++) {
+    const im = json.images[i];
+    if (typeof im.uri === 'string' && !im.uri.startsWith('data:')) continue;
+    imgMap.set(i, keptImages.length);
+    keptImages.push(im);
+  }
+  if (keptImages.length > 0) json.images = keptImages;
+  else delete json.images;
+
+  const texMap = new Map();
+  const keptTextures = [];
+  for (let i = 0; i < (json.textures ?? []).length; i++) {
+    const t = json.textures[i];
+    if (t.source !== undefined && !imgMap.has(t.source)) continue;
+    texMap.set(i, keptTextures.length);
+    keptTextures.push(t.source !== undefined ? { ...t, source: imgMap.get(t.source) } : t);
+  }
+  if (keptTextures.length > 0) json.textures = keptTextures;
+  else {
+    delete json.textures;
+    delete json.samplers;
+  }
+
+  const patchSlot = (obj, key) => {
+    if (!obj || obj[key] === undefined) return;
+    const mapped = texMap.get(obj[key].index);
+    if (mapped === undefined) delete obj[key];
+    else obj[key].index = mapped;
+  };
+  for (const mat of json.materials ?? []) {
+    patchSlot(mat.pbrMetallicRoughness, 'baseColorTexture');
+    patchSlot(mat.pbrMetallicRoughness, 'metallicRoughnessTexture');
+    patchSlot(mat, 'normalTexture');
+    patchSlot(mat, 'occlusionTexture');
+    patchSlot(mat, 'emissiveTexture');
+  }
+  writeGlb(outGlb, json, bBuf);
+}
+
 /** Mask restricted agency logos on one or more embedded GLB textures. */
 export async function applyLogoMasks(inGlb, outGlb, maskSpec, verifyDir) {
   const masks = Array.isArray(maskSpec)
@@ -119,19 +194,5 @@ export async function applyLogoMasks(inGlb, outGlb, maskSpec, verifyDir) {
   if (endPad) { pieces.push(Buffer.alloc(endPad)); cursor += endPad; }
   json.bufferViews = newViews;
   json.buffers[0].byteLength = cursor;
-  let jBuf = Buffer.from(JSON.stringify(json), 'utf8');
-  const jPad = (4 - (jBuf.length % 4)) % 4;
-  if (jPad) jBuf = Buffer.concat([jBuf, Buffer.alloc(jPad, 0x20)]);
-  const bBuf = Buffer.concat(pieces);
-  const hdr = Buffer.alloc(12);
-  hdr.writeUInt32LE(0x46546c67, 0);
-  hdr.writeUInt32LE(2, 4);
-  hdr.writeUInt32LE(12 + 8 + jBuf.length + 8 + bBuf.length, 8);
-  const jHdr = Buffer.alloc(8);
-  jHdr.writeUInt32LE(jBuf.length, 0);
-  jHdr.writeUInt32LE(0x4e4f534a, 4);
-  const bHdr = Buffer.alloc(8);
-  bHdr.writeUInt32LE(bBuf.length, 0);
-  bHdr.writeUInt32LE(0x004e4942, 4);
-  writeFileSync(outGlb, Buffer.concat([hdr, jHdr, jBuf, bHdr, bBuf]));
+  writeGlb(outGlb, json, Buffer.concat(pieces));
 }

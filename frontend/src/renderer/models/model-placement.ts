@@ -31,6 +31,15 @@ export function antennaToEarthPose(craftKm: Vector3, poseAxis: PoseAxis, out: Qu
   return out.setFromUnitVectors(_from, _to);
 }
 
+/** Sun-shielded probes: the pose axis points from the craft to the Sun (both geocentric J2000 km). */
+export function sunPointingPose(craftKm: Vector3, sunKm: Vector3, poseAxis: PoseAxis, out: Quaternion): Quaternion {
+  _from.set(poseAxis[0], poseAxis[1], poseAxis[2]).normalize();
+  _to.subVectors(sunKm, craftKm);
+  if (_to.lengthSq() === 0) return out.identity();
+  _to.normalize();
+  return out.setFromUnitVectors(_from, _to);
+}
+
 /** Camera-relative offset written to the group each frame; big numbers never reach float32. */
 export function cameraRelative(objKm: Vector3, camKm: Vector3, out: Vector3): Vector3 {
   return out.set(objKm.x - camKm.x, objKm.y - camKm.y, objKm.z - camKm.z);

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { MutableRefObject } from 'react';
-import { InstancedMesh, PerspectiveCamera, Vector3 } from 'three';
+import { InstancedMesh, MeshStandardMaterial, PerspectiveCamera, Vector3 } from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { sunPositionJ2000Km } from '@orcas/physics';
 import { OrbitClass, type ObjectMeta } from '../../data/catalog-types.js';
@@ -13,8 +13,13 @@ import { buildActiveSet, createActiveSetBuffer } from '../../simulation/active-s
 import { createTier1Buffer, selectTier1, TIER1_CAP } from '../lod/tier1-select.js';
 import { useCameraTunables } from '../camera/camera-tunables.js';
 import { LOD_BAND_PX } from '../lod/lod-band.js';
-import { writeTier1Instances } from './tier1-write.js';
-import { createSatelliteProxyGeometry } from './satellite-proxy.js';
+import { writeTier1ClassInstances } from './tier1-write.js';
+import {
+  classifyProxyShape,
+  createProxyGeometry,
+  PROXY_SHAPE_IDS,
+  PROXY_SHAPE_INDEX,
+} from './satellite-classes.js';
 
 /** Indexed by the OrbitClass enum (LEO=0..Unknown=4) — the same order
  * TierZeroPoints.tsx's uOrbitClassColors uniform assumes (P4.D23/24). */
@@ -74,9 +79,17 @@ export function Tier1Objects({
   hiddenVolumesRef,
 }: Props): React.ReactElement {
   const { camera, size } = useThree();
-  const meshRef = useRef<InstancedMesh>(null);
+  const meshRefs = useRef<(InstancedMesh | null)[]>(Array.from({ length: PROXY_SHAPE_IDS.length }, () => null));
+  const countsRef = useRef<Int32Array>(new Int32Array(PROXY_SHAPE_IDS.length));
   const members = useMemo(() => createTier1Buffer(), []);
   const activeSet = useMemo(() => createActiveSetBuffer(), []);
+  const shapeByIndex = useMemo(() => {
+    const arr = new Uint8Array(objects.length);
+    for (let i = 0; i < objects.length; i++) {
+      arr[i] = PROXY_SHAPE_INDEX[classifyProxyShape(objects[i])];
+    }
+    return arr;
+  }, [objects]);
   // A ref, not a memo: it is mutated inside useFrame, which the React
   // compiler rightly refuses for a memoised value.
   const bandRef = useRef({ loPx: LOD_BAND_PX.loPx, hiPx: LOD_BAND_PX.hiPx });
@@ -94,12 +107,23 @@ export function Tier1Objects({
   // Instance colours tint only the diffuse term, so the shadow-side emissive is one uniform token.
   const proxyEmissive = useMemo(() => readColorToken('--text-mid', '#a6b2c6'), []);
   const orbitClassColors = useMemo(() => ORBIT_CLASS_ORDER.map((orbitClass) => readOrbitClassColor(orbitClass)), []);
-  const geometry = useMemo(() => createSatelliteProxyGeometry(), []);
-  useEffect(() => () => geometry.dispose(), [geometry]);
+  const geometries = useMemo(() => PROXY_SHAPE_IDS.map((id) => createProxyGeometry(id)), []);
+  const sharedMaterial = useMemo(
+    () => new MeshStandardMaterial({ roughness: 0.6, emissive: proxyEmissive, emissiveIntensity: 0.12 }),
+    [proxyEmissive],
+  );
+  useEffect(
+    () => () => {
+      for (const g of geometries) g.dispose();
+    },
+    [geometries],
+  );
+  useEffect(() => () => sharedMaterial.dispose(), [sharedMaterial]);
 
   useEffect(() => {
-    const mesh = meshRef.current;
-    if (mesh) mesh.count = 0; // nothing promoted until the first frame says so
+    for (const mesh of meshRefs.current) {
+      if (mesh) mesh.count = 0; // nothing promoted until the first frame says so
+    }
   }, []);
 
   useEffect(() => {
@@ -114,8 +138,7 @@ export function Tier1Objects({
   }, [byNorad]);
 
   useFrame(() => {
-    const mesh = meshRef.current;
-    if (!mesh || !(camera instanceof PerspectiveCamera)) return;
+    if (!(camera instanceof PerspectiveCamera)) return;
     const frame = frameStateRef.current;
     const pixelsPerRadian = size.height / ((camera.fov * Math.PI) / 180);
     // One read per frame, shared by membership and brightness — and it is
@@ -147,8 +170,10 @@ export function Tier1Objects({
       sun.epochMs = frame.epochMs;
     }
 
-    mesh.count = writeTier1Instances({
-      mesh,
+    const written = writeTier1ClassInstances({
+      meshes: meshRefs.current,
+      counts: countsRef.current,
+      shapeByIndex,
       frame,
       members,
       memberCount,
@@ -163,7 +188,7 @@ export function Tier1Objects({
       hiddenIndices: hiddenIndicesRef?.current,
       hiddenVolumes: hiddenVolumesRef?.current,
     });
-    if (memberCountRef) memberCountRef.current = memberCount;
+    if (memberCountRef) memberCountRef.current = written;
 
     // ACTIVE SET = selected ∪ hovered ∪ tier 1 (brief §G.6), the full
     // 2048-cap set the ground tracks read (activeMembersRef).
@@ -181,9 +206,17 @@ export function Tier1Objects({
   });
 
   return (
-    <instancedMesh ref={meshRef} args={[geometry, undefined, TIER1_CAP]} frustumCulled={false}>
-      {/* a faint self-tint so a proxy in the Earth's shadow reads as a silhouette (Stage A, B.32 #7); not sunlight */}
-      <meshStandardMaterial roughness={0.6} emissive={proxyEmissive} emissiveIntensity={0.12} />
-    </instancedMesh>
+    <>
+      {PROXY_SHAPE_IDS.map((shapeId, idx) => (
+        <instancedMesh
+          key={shapeId}
+          ref={(el) => {
+            meshRefs.current[idx] = el;
+          }}
+          args={[geometries[idx], sharedMaterial, TIER1_CAP]}
+          frustumCulled={false}
+        />
+      ))}
+    </>
   );
 }

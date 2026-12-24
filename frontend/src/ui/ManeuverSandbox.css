@@ -173,9 +173,9 @@
 }
 
 .maneuver-sandbox__badge--alert {
-  color: var(--alert);
-  background: color-mix(in srgb, var(--alert) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--alert) 45%, transparent);
+  color: var(--critical);
+  background: color-mix(in srgb, var(--critical) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--critical) 45%, transparent);
 }
 
 .maneuver-sandbox__footer-btns {

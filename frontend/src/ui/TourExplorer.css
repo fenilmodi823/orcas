@@ -15,15 +15,16 @@
   border: 1px solid var(--glass-edge);
   border-radius: var(--radius-control);
   background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   color: var(--text-hi);
   font: var(--t-label);
   white-space: nowrap;
   cursor: pointer;
 }
-
-.tour-explorer__btn[data-active] {
-  border-color: var(--orca-cyan);
-  color: var(--orca-cyan);
+.tour-explorer__btn[data-active] { border-color: var(--orca-cyan); color: var(--orca-cyan); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tour-explorer__btn { background: var(--glass-fill-solid); }
 }
 
 .tour-explorer__btn:focus-visible,
@@ -45,7 +46,6 @@
   overscroll-behavior: contain;
   z-index: 22;
 }
-
 .tour-explorer__menu-head {
   display: flex;
   align-items: baseline;
@@ -53,22 +53,9 @@
   padding: var(--space-3) var(--space-3) var(--space-2);
   border-bottom: 1px solid var(--rule);
 }
-
-.tour-explorer__menu-title {
-  font: var(--t-label);
-  color: var(--text-hi);
-}
-
-.tour-explorer__menu-sub {
-  font: var(--t-12);
-  color: var(--text-lo);
-}
-
-.tour-explorer__list {
-  list-style: none;
-  margin: 0;
-  padding: var(--space-1);
-}
+.tour-explorer__menu-title { font: var(--t-label); color: var(--text-hi); }
+.tour-explorer__menu-sub { font: var(--t-12); color: var(--text-lo); }
+.tour-explorer__list { list-style: none; margin: 0; padding: var(--space-1); }
 
 .tour-explorer__item {
   display: flex;
@@ -83,12 +70,10 @@
   text-align: left;
   cursor: pointer;
 }
-
 .tour-explorer__item:hover,
 .tour-explorer__item[data-active] {
   background: color-mix(in srgb, var(--orca-cyan) 14%, transparent);
 }
-
 .tour-explorer__num {
   flex: none;
   font-family: var(--font-mono);
@@ -97,23 +82,9 @@
   color: var(--orca-cyan);
   padding-top: 2px;
 }
-
-.tour-explorer__item-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.tour-explorer__item-title {
-  font: var(--t-13);
-  color: var(--text-hi);
-}
-
-.tour-explorer__item-sub {
-  font: var(--t-12);
-  color: var(--text-mid);
-}
+.tour-explorer__item-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tour-explorer__item-title { font: var(--t-13); color: var(--text-hi); }
+.tour-explorer__item-sub { font: var(--t-12); color: var(--text-mid); }
 
 .tour-explorer__card {
   position: fixed;
@@ -126,18 +97,13 @@
   flex-direction: column;
   gap: var(--space-2);
 }
-
-.tour-explorer__card[data-compact] {
-  padding: var(--space-2) var(--space-3);
-}
-
+.tour-explorer__card[data-compact] { padding: var(--space-2) var(--space-3); }
 .tour-explorer__card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
 }
-
 .tour-explorer__step {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -150,7 +116,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
 .tour-explorer__compact-title {
   font-family: var(--font-text);
   font-size: 12px;
@@ -158,13 +123,7 @@
   letter-spacing: normal;
   text-transform: none;
 }
-
-.tour-explorer__card-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex: none;
-}
+.tour-explorer__card-actions { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 
 .tour-explorer__close,
 .tour-explorer__icon-btn {
@@ -179,38 +138,17 @@
   color: var(--text-mid);
   cursor: pointer;
 }
-
 .tour-explorer__close:hover,
-.tour-explorer__icon-btn:hover {
-  border-color: var(--orca-cyan);
-  color: var(--orca-cyan);
-}
-
-.tour-explorer__card-title {
-  margin: 0;
-  font: var(--t-17);
-  color: var(--text-hi);
-}
-
-.tour-explorer__card-caption {
-  margin: 0;
-  font: var(--t-13);
-  color: var(--text-hi);
-}
-
-.tour-explorer__card-prov {
-  margin: 0;
-  font: var(--t-12);
-  color: var(--text-lo);
-}
-
+.tour-explorer__icon-btn:hover { border-color: var(--orca-cyan); color: var(--orca-cyan); }
+.tour-explorer__card-title { margin: 0; font: var(--t-17); color: var(--text-hi); }
+.tour-explorer__card-caption { margin: 0; font: var(--t-13); color: var(--text-hi); }
+.tour-explorer__card-prov { margin: 0; font: var(--t-12); color: var(--text-lo); }
 .tour-explorer__card-nav {
   display: flex;
   justify-content: space-between;
   gap: var(--space-2);
   padding-top: var(--space-1);
 }
-
 .tour-explorer__nav-btn {
   display: inline-flex;
   align-items: center;
@@ -226,14 +164,8 @@
 }
 
 @media (max-width: 68rem) {
-  .tour-explorer__btn {
-    width: 32px;
-    padding: 0;
-    justify-content: center;
-  }
-  .tour-explorer__btn-label {
-    display: none;
-  }
+  .tour-explorer__btn { width: 32px; padding: 0; justify-content: center; }
+  .tour-explorer__btn-label { display: none; }
 }
 
 @media (max-width: 47.99rem) {
@@ -267,8 +199,5 @@
     position: absolute;
     inset: -8px;
   }
-  .tour-explorer__nav-btn {
-    min-height: 44px;
-    padding: 0 var(--space-3);
-  }
+  .tour-explorer__nav-btn { min-height: 44px; padding: 0 var(--space-3); }
 }

@@ -5,6 +5,7 @@ import {
   modelFrameRadiusKm,
   nadirPose,
   antennaToEarthPose,
+  sunPointingPose,
   cameraRelative,
 } from './model-placement.js';
 
@@ -31,6 +32,22 @@ describe('model placement (Stage E Task 2)', () => {
     expect(axis.x).toBeCloseTo(0, 9);
     expect(axis.y).toBeCloseTo(-1, 9);
     expect(axis.z).toBeCloseTo(0, 9);
+  });
+
+  it('sun-pointing pose aligns Parker Solar Probe heat shield (-Z) toward the Sun even when Earth is opposite', () => {
+    // Craft at 0.5 AU along +X, Sun at 1.0 AU along +X, Earth at origin: Sun is +X, Earth is -X.
+    const craftKm = new Vector3(7.5e7, 0, 0);
+    const sunKm = new Vector3(1.5e8, 0, 0);
+    const q = sunPointingPose(craftKm, sunKm, [0, 0, -1], new Quaternion());
+    const shieldDir = new Vector3(0, 0, -1).applyQuaternion(q);
+    expect(shieldDir.x).toBeCloseTo(1, 9);
+    expect(shieldDir.y).toBeCloseTo(0, 9);
+    expect(shieldDir.z).toBeCloseTo(0, 9);
+    // Anti-parallel case (Sun at -Z relative to craft, poseAxis +Z) stays finite.
+    const qAnti = sunPointingPose(new Vector3(0, 0, 1e7), new Vector3(0, 0, 0), [0, 0, 1], new Quaternion());
+    const dirAnti = new Vector3(0, 0, 1).applyQuaternion(qAnti);
+    expect(Number.isFinite(dirAnti.x) && Number.isFinite(dirAnti.y) && Number.isFinite(dirAnti.z)).toBe(true);
+    expect(dirAnti.z).toBeCloseTo(-1, 6);
   });
 
   it('handles anti-parallel vectors without NaN', () => {
