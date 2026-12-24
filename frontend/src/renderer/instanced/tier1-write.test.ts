@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Color, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
-import { TIER1_DIM_FACTOR, TIER1_ECLIPSE_FLOOR, writeTier1Instances } from './tier1-write.js';
+import { TIER1_DIM_FACTOR, TIER1_ECLIPSE_FLOOR, writeTier1ClassInstances, writeTier1Instances } from './tier1-write.js';
 import { createSatelliteProxyGeometry } from './satellite-proxy.js';
+import { createProxyGeometry, PROXY_SHAPE_IDS } from './satellite-classes.js';
 import { LOD_BAND_PX } from '../lod/lod-band.js';
 import { ObjType, OrbitClass, type ObjectMeta } from '../../data/catalog-types.js';
 
@@ -349,5 +350,114 @@ describe('writeTier1Instances — hiddenIndices for 3D models', () => {
     expect(col.setFromMatrixColumn(m0, 0).length()).toBe(0);
     expect(col.setFromMatrixColumn(m1, 0).length()).toBe(0);
     expect(col.setFromMatrixColumn(m2, 0).length()).toBeGreaterThan(0);
+  });
+});
+
+describe('writeTier1ClassInstances', () => {
+  it('routes members into their class buckets, sets mesh counts, and returns total written', () => {
+    const mat = new MeshStandardMaterial();
+    const meshes = PROXY_SHAPE_IDS.map((id) => new InstancedMesh(createProxyGeometry(id), mat, 8));
+    const counts = new Int32Array(PROXY_SHAPE_IDS.length);
+    const shapeByIndex = new Uint8Array([0, 3, 4, 0, 5]);
+    const frame = {
+      positions: new Float32Array([
+        7000, 0, 0,
+        7000, 0, 0.02,
+        7000, 0, 0.04,
+        7000, 0, 0.06,
+        7000, 0, 0.08,
+      ]),
+      velocities: new Float32Array(15),
+      epochMs: 0,
+      count: 5,
+      generation: 0,
+      flags: new Uint8Array(5),
+    } as unknown as Parameters<typeof writeTier1Instances>[0]['frame'];
+
+    const total = writeTier1ClassInstances({
+      meshes,
+      counts,
+      shapeByIndex,
+      frame,
+      members: new Uint32Array([0, 1, 2, 3, 4]),
+      memberCount: 5,
+      camPosKm: new Vector3(7000.05, 0, 0),
+      pixelsPerRadian: PX_PER_RAD,
+      objects: fakeObjects(5),
+      orbitClassColors: WHITE_ORBIT_CLASS_COLORS,
+      selectedColor: WHITE_SELECTED_COLOR,
+      band: LOD_BAND_PX,
+    });
+
+    expect(total).toBe(5);
+    expect(meshes[0].count).toBe(2); // bucket 0 (constellation-flat): members 0 and 3
+    expect(meshes[1].count).toBe(0);
+    expect(meshes[2].count).toBe(0);
+    expect(meshes[3].count).toBe(1); // bucket 3 (rocket-body): member 1
+    expect(meshes[4].count).toBe(1); // bucket 4 (debris): member 2
+    expect(meshes[5].count).toBe(1); // bucket 5 (standard-payload): member 4
+
+    // Reusing the same counts array on a subsequent frame with fewer members resets old counts
+    const total2 = writeTier1ClassInstances({
+      meshes,
+      counts,
+      shapeByIndex,
+      frame,
+      members: new Uint32Array([2]),
+      memberCount: 1,
+      camPosKm: new Vector3(7000.05, 0, 0),
+      pixelsPerRadian: PX_PER_RAD,
+      objects: fakeObjects(5),
+      orbitClassColors: WHITE_ORBIT_CLASS_COLORS,
+      selectedColor: WHITE_SELECTED_COLOR,
+      band: LOD_BAND_PX,
+    });
+    expect(total2).toBe(1);
+    expect(meshes[0].count).toBe(0);
+    expect(meshes[4].count).toBe(1);
+  });
+
+  it('skips null mesh slots cleanly and preserves camera-relative origin + hiddenIndices', () => {
+    const mat = new MeshStandardMaterial();
+    const m0 = new InstancedMesh(createProxyGeometry('constellation-flat'), mat, 4);
+    const meshes: (InstancedMesh | null)[] = [m0, null, null, null, null, null];
+    const counts = new Int32Array(PROXY_SHAPE_IDS.length);
+    const shapeByIndex = new Uint8Array([0, 2, 0]);
+    const frame = {
+      positions: new Float32Array([7000, 0, 0, 7000, 0, 0.02, 7000, 0, 0.04]),
+      velocities: new Float32Array(9),
+      epochMs: 0,
+      count: 3,
+      generation: 0,
+      flags: new Uint8Array(3),
+    } as unknown as Parameters<typeof writeTier1Instances>[0]['frame'];
+
+    const total = writeTier1ClassInstances({
+      meshes,
+      counts,
+      shapeByIndex,
+      frame,
+      members: new Uint32Array([0, 1, 2]),
+      memberCount: 3,
+      camPosKm: new Vector3(7000.05, 0, 0),
+      pixelsPerRadian: PX_PER_RAD,
+      objects: fakeObjects(3),
+      orbitClassColors: WHITE_ORBIT_CLASS_COLORS,
+      selectedColor: WHITE_SELECTED_COLOR,
+      band: LOD_BAND_PX,
+      hiddenIndices: new Int32Array([2, -1, -1]),
+    });
+
+    expect(total).toBe(2);
+    expect(m0.count).toBe(2);
+    expect(m0.position).toEqual(new Vector3(7000.05, 0, 0));
+
+    const mat0 = new Matrix4();
+    const mat1 = new Matrix4();
+    const col = new Vector3();
+    m0.getMatrixAt(0, mat0);
+    m0.getMatrixAt(1, mat1);
+    expect(col.setFromMatrixColumn(mat0, 0).length()).toBeGreaterThan(0);
+    expect(col.setFromMatrixColumn(mat1, 0).length()).toBe(0);
   });
 });

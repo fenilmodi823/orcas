@@ -68,17 +68,17 @@ describe('SimulationBodyPanel', () => {
     expect(screen.getByText('3D model: NASA/Christopher R. Meaney. Orientation is approximate.')).toBeTruthy();
   });
 
-  it('says "Actual appearance not available" for an unmodelled spacecraft, but not for planets', () => {
+  it('says "Schematic 3D class shape — actual appearance not available" for an unmodelled spacecraft, but not for planets', () => {
     const nh = bodyById('new-horizons');
     if (!nh) throw new Error('no new-horizons');
     const { unmount } = render(<SimulationBodyPanel scene={fakeScene} body={nh} />);
-    expect(screen.getByText('Actual appearance not available')).toBeTruthy();
+    expect(screen.getByText('Schematic 3D class shape — actual appearance not available')).toBeTruthy();
     unmount();
 
     const jupiter = bodyById('jupiter');
     if (!jupiter) throw new Error('no jupiter');
     render(<SimulationBodyPanel scene={fakeScene} body={jupiter} />);
-    expect(screen.queryByText('Actual appearance not available')).toBeNull();
+    expect(screen.queryByText('Schematic 3D class shape — actual appearance not available')).toBeNull();
     expect(screen.queryByText(/^3D model:/)).toBeNull();
   });
 

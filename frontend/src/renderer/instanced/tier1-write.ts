@@ -83,40 +83,23 @@ export interface Tier1WriteArgs {
   readonly hiddenVolumes?: Float64Array;
 }
 
-/**
- * Write one frame of instance matrices and per-instance brightness.
- * Returns the number of instances written, which the caller assigns to
- * `mesh.count` so the GPU draws only the live members.
- *
- * ⭐ CAMERA-RELATIVE ORIGIN (brief §C.2, scoped to this tier). Instance
- * matrices live in a Float32Array and `modelViewMatrix * instanceMatrix`
- * is evaluated on the GPU in float32. A world-space translation of
- * ~7,000 km quantises to ~0.4 m there, and the view-matrix product then
- * cancels two ~7,000 km terms down to ~0.08 km — catastrophic
- * cancellation. At the ~82 m the fly-to arrives at, one pixel is ~0.07 m,
- * so that error is roughly SIX PIXELS of shimmer, re-rounded every frame
- * as the camera moves. It is what the M1.7a review saw as the octahedron
- * "shaking rapidly" on approach.
- *
- * The fix is the standard one and it is cheap here: carry the big number
- * on the mesh's own transform, which three.js keeps in float64 and folds
- * into `modelViewMatrix` on the CPU, and write only the small camera-
- * relative offsets into float32. Every float32 value is then ~0.1 km,
- * where the quantum is ~6 nm.
- *
- * This does NOT make the tier floating-origin correct in general — Tier 0
- * still uploads absolute positions, and the full re-origin is M1.9's job.
- * It fixes the one place where the error is visible, because it is the
- * only place the camera gets within metres of the geometry.
- *
- * Allocation-free: every temporary is module-scope and reused forever.
- */
-export function writeTier1Instances(args: Tier1WriteArgs): number {
+export interface Tier1ClassWriteArgs extends Omit<Tier1WriteArgs, 'mesh'> {
+  /** One InstancedMesh per PROXY_SHAPE_IDS bucket (null slots skipped). */
+  readonly meshes: readonly (InstancedMesh | null)[];
+  /** Pre-allocated bucket counters (length >= meshes.length), zeroed in-place. */
+  readonly counts: Int32Array;
+  /** Precomputed PROXY_SHAPE_INDEX per catalogue index `i`. */
+  readonly shapeByIndex: Uint8Array;
+}
+
+function writeOneInstance(
+  mesh: InstancedMesh,
+  slot: number,
+  i: number,
+  args: Omit<Tier1WriteArgs, 'mesh'>,
+): void {
   const {
-    mesh,
     frame,
-    members,
-    memberCount,
     camPosKm,
     pixelsPerRadian,
     objects,
@@ -128,32 +111,80 @@ export function writeTier1Instances(args: Tier1WriteArgs): number {
     hiddenVolumes,
   } = args;
   const selectedIndex = args.selectedIndex ?? -1;
+  _pos.set(frame.positions[i * 3], frame.positions[i * 3 + 1], frame.positions[i * 3 + 2]);
+  // Nadir is a direction from Earth's centre, so the pose is derived from
+  // the ABSOLUTE position — before the camera offset is taken out.
+  lvlhQuaternion(_pos, _quat);
+  // Shadow is also a function of the absolute position.
+  const lit = sunJ2000Km ? sunlitFraction(_pos, sunJ2000Km) : 1;
+  const insideModel = hiddenVolumes !== undefined && isInsideModelVolume(_pos.x, _pos.y, _pos.z, hiddenVolumes);
+  _pos.sub(camPosKm);
+  const hidden = (hiddenIndices !== undefined && hiddenIndices.includes(i)) || insideModel;
+  _scale.setScalar(hidden ? 0 : TIER1_PROXY_SCALE_KM);
+  _matrix.compose(_pos, _quat, _scale);
+  mesh.setMatrixAt(slot, _matrix);
+
+  // _pos is now the camera->object vector, so its length IS the distance.
+  const brightness = instanceBrightness(_pos.length(), pixelsPerRadian, PLACEHOLDER_RADIUS_KM, band);
+  const isSelected = i === selectedIndex;
+  const dim = selectedIndex === -1 || isSelected ? 1 : TIER1_DIM_FACTOR;
+  const baseColor = isSelected ? selectedColor : orbitClassColors[objects[i].orbitClass];
+  const shade = TIER1_ECLIPSE_FLOOR + (1 - TIER1_ECLIPSE_FLOOR) * lit;
+  _color.copy(baseColor).multiplyScalar(brightness * dim * shade);
+  mesh.setColorAt(slot, _color);
+}
+
+/**
+ * Write one frame of instance matrices and per-instance brightness.
+ * Returns the number of instances written, which the caller assigns to
+ * `mesh.count` so the GPU draws only the live members.
+ *
+ * Allocation-free: every temporary is module-scope and reused forever.
+ */
+export function writeTier1Instances(args: Tier1WriteArgs): number {
+  const { mesh, members, memberCount, camPosKm } = args;
   mesh.position.copy(camPosKm);
   for (let slot = 0; slot < memberCount; slot++) {
-    const i = members[slot];
-    _pos.set(frame.positions[i * 3], frame.positions[i * 3 + 1], frame.positions[i * 3 + 2]);
-    // Nadir is a direction from Earth's centre, so the pose is derived from
-    // the ABSOLUTE position — before the camera offset is taken out.
-    lvlhQuaternion(_pos, _quat);
-    // Shadow is also a function of the absolute position.
-    const lit = sunJ2000Km ? sunlitFraction(_pos, sunJ2000Km) : 1;
-    const insideModel = hiddenVolumes !== undefined && isInsideModelVolume(_pos.x, _pos.y, _pos.z, hiddenVolumes);
-    _pos.sub(camPosKm);
-    const hidden = (hiddenIndices !== undefined && hiddenIndices.includes(i)) || insideModel;
-    _scale.setScalar(hidden ? 0 : TIER1_PROXY_SCALE_KM);
-    _matrix.compose(_pos, _quat, _scale);
-    mesh.setMatrixAt(slot, _matrix);
-
-    // _pos is now the camera->object vector, so its length IS the distance.
-    const brightness = instanceBrightness(_pos.length(), pixelsPerRadian, PLACEHOLDER_RADIUS_KM, band);
-    const isSelected = i === selectedIndex;
-    const dim = selectedIndex === -1 || isSelected ? 1 : TIER1_DIM_FACTOR;
-    const baseColor = isSelected ? selectedColor : orbitClassColors[objects[i].orbitClass];
-    const shade = TIER1_ECLIPSE_FLOOR + (1 - TIER1_ECLIPSE_FLOOR) * lit;
-    _color.copy(baseColor).multiplyScalar(brightness * dim * shade);
-    mesh.setColorAt(slot, _color);
+    writeOneInstance(mesh, slot, members[slot], args);
   }
   mesh.instanceMatrix.needsUpdate = true;
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   return memberCount;
+}
+
+/**
+ * Partition live Tier 1 members across the 6 procedural class InstancedMeshes
+ * in-place using caller-owned `counts` (zero per-frame heap allocations).
+ */
+export function writeTier1ClassInstances(args: Tier1ClassWriteArgs): number {
+  const { meshes, counts, shapeByIndex, members, memberCount, camPosKm } = args;
+  counts.fill(0);
+  for (let b = 0; b < meshes.length; b++) {
+    const mesh = meshes[b];
+    if (mesh) mesh.position.copy(camPosKm);
+  }
+  for (let slot = 0; slot < memberCount; slot++) {
+    const i = members[slot];
+    const bucket = shapeByIndex[i] ?? 0;
+    const mesh = meshes[bucket];
+    if (!mesh) continue;
+    const outSlot = counts[bucket];
+    if (outSlot >= mesh.instanceMatrix.count) continue;
+    writeOneInstance(mesh, outSlot, i, args);
+    counts[bucket] = outSlot + 1;
+  }
+  let total = 0;
+  for (let b = 0; b < meshes.length; b++) {
+    const mesh = meshes[b];
+    const count = counts[b];
+    if (mesh) {
+      mesh.count = count;
+      if (count > 0) {
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      }
+    }
+    total += count;
+  }
+  return total;
 }
