@@ -6,6 +6,7 @@ import type { ModelManifest } from '../../data/model-manifest.js';
 import { spacecraftMetaLine } from '../../ui/object-meta.js';
 import { modelFrameRadiusKm } from '../models/model-placement.js';
 import { modelFor } from '../models/model-registry.js';
+import { SPACECRAFT_PROXY_SCALE_KM } from '../models/spacecraft-proxy.js';
 import { MOONS, type Moon } from './moons.js';
 import { applyPlanetCentre, horizonsGeocentricKm } from './system-centres.js';
 import { EARTH_NAIF_ID, PLANETS, SUN_NAIF_ID } from './planets.js';
@@ -91,11 +92,14 @@ export function isBodyId(id: string): boolean {
   return byId.has(id);
 }
 
-/** Frame radius, km: real model extent for modelled spacecraft, otherwise the body's equatorial/placeholder radius. */
+/** Frame radius, km: real model extent for modelled spacecraft, procedural proxy radius for unmodelled spacecraft, otherwise the body's equatorial radius. */
 export function bodyFrameRadiusKm(body: Body, manifest: ModelManifest | null = null): number {
-  if (body.kind === 'spacecraft' && manifest) {
-    const row = modelFor(manifest, { kind: 'spacecraft', id: body.id });
-    if (row) return modelFrameRadiusKm(row);
+  if (body.kind === 'spacecraft') {
+    if (manifest) {
+      const row = modelFor(manifest, { kind: 'spacecraft', id: body.id });
+      if (row) return modelFrameRadiusKm(row);
+    }
+    return SPACECRAFT_PROXY_SCALE_KM;
   }
   return body.equatorialRadiusKm;
 }

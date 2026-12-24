@@ -6,8 +6,8 @@ import { BodyCamera } from '../camera/body-camera.js';
 import { arrivalDistanceKm } from '../camera/body-flight.js';
 import { createRig } from '../camera/camera-rig.js';
 import { modelFrameRadiusKm } from '../models/model-placement.js';
+import { SPACECRAFT_PROXY_SCALE_KM } from '../models/spacecraft-proxy.js';
 import { bodyById, bodyFrameRadiusKm } from './bodies.js';
-import { SPACECRAFT_FRAME_RADIUS_KM } from './spacecraft.js';
 import { bodyTarget, ECLIPTIC_NORTH_J2000, homeOffsetKm, HOME_DISTANCE_KM } from './body-target.js';
 
 const AT_MS = Date.UTC(2026, 9, 6, 12);
@@ -50,7 +50,7 @@ describe('bodyTarget', () => {
     expect(bodyTarget(sun, { current: null }).sunKm(AT_MS, new Vector3())).toBeNull();
   });
 
-  it('frames a modelled spacecraft by its real extent and keeps SPACECRAFT_FRAME_RADIUS_KM for unmodelled ones (Review Focus 4)', () => {
+  it('frames a modelled spacecraft by its real extent and unmodelled ones by SPACECRAFT_PROXY_SCALE_KM (Review Focus 4)', () => {
     const jwst = bodyById('jwst');
     const psyche = bodyById('psyche');
     if (!jwst || !psyche) throw new Error('missing spacecraft');
@@ -76,7 +76,8 @@ describe('bodyTarget', () => {
     };
     const expectedRadius = modelFrameRadiusKm({ realSizeM: 21.197 });
     expect(bodyFrameRadiusKm(jwst, manifest)).toBeCloseTo(expectedRadius, 12);
-    expect(bodyFrameRadiusKm(psyche, manifest)).toBe(SPACECRAFT_FRAME_RADIUS_KM);
+    expect(bodyFrameRadiusKm(psyche, manifest)).toBe(SPACECRAFT_PROXY_SCALE_KM);
+    expect(bodyFrameRadiusKm(psyche, null)).toBe(SPACECRAFT_PROXY_SCALE_KM);
 
     // Review Focus 4: flight from 1.5e8 km to JWST ends at JWST's real frame distance
     const rig = createRig();
@@ -91,5 +92,19 @@ describe('bodyTarget', () => {
       { rig, targetRig, refUp: new Vector3(0, 0, 1), epochMs: AT_MS, reducedMotion: true },
     );
     expect(rig.radiusKm).toBeCloseTo(arrivalDistanceKm(expectedRadius, rig.fovDeg), 9);
+
+    // Unmodelled deep-space spacecraft flight ends at procedural proxy frame distance
+    const psycheRig = createRig();
+    const psycheTargetRig = createRig();
+    psycheRig.radiusKm = 1.5e8;
+    psycheTargetRig.radiusKm = 1.5e8;
+    const psycheBase = bodyTarget(psyche, { current: null }, manifest);
+    const psychePos = new Vector3(2.5e8, 0, 0);
+    const psycheCam = new BodyCamera();
+    psycheCam.begin(
+      { ...psycheBase, positionKm: (_t, out) => out.copy(psychePos) },
+      { rig: psycheRig, targetRig: psycheTargetRig, refUp: new Vector3(0, 0, 1), epochMs: AT_MS, reducedMotion: true },
+    );
+    expect(psycheRig.radiusKm).toBeCloseTo(arrivalDistanceKm(SPACECRAFT_PROXY_SCALE_KM, psycheRig.fovDeg), 6);
   });
 });
