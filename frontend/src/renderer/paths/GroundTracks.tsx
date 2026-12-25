@@ -4,13 +4,18 @@ import { Line } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { satrecFromOmm } from '@orcas/physics';
 import type { SatRec } from 'satellite.js';
+import type { Group } from 'three';
 import type { LineSegments2 } from 'three-stdlib';
 import type { FrameState } from '../../simulation/frame-state.js';
 import type { ObjectMeta } from '../../data/catalog-types.js';
 import { useSelectionStore } from '../../state/selection-store.js';
 import { readOrbitClassColor } from './path-orbit-class-tint.js';
 import { readCyanToken } from '../scene-colors.js';
-import { sampleGroundTrack, DEFAULT_GROUND_TRACK_SAMPLES } from './ground-track.js';
+import {
+  sampleGroundTrack,
+  groundTrackEarthToJ2000Matrix,
+  DEFAULT_GROUND_TRACK_SAMPLES,
+} from './ground-track.js';
 import { toGroundTrackSegments } from './ground-track-split.js';
 import { reconcilePool } from './slot-pool.js';
 import { patchLineMaterial } from '../live/line-trim.js';
@@ -74,17 +79,14 @@ function makeSlot(): Slot {
 /**
  * Sub-satellite ground tracks for the **active set only** (brief §I M1.7 —
  * never the full catalogue, the featured set, or the trail focus set).
- * Same imperative-per-frame shape as `OrbitPaths`/`Trails`: fixed JSX, a
- * bounded pool of drei `<Line segments>` instances reassigned via
- * `reconcilePool` (reused from `trail-pool.ts`, not forked), resampled at
- * 0.2 Hz like `OrbitPaths`. `segments` renders each pair as an independent
- * `LineSegments2` instance rather than a connected polyline, which is what
- * lets the antimeridian split (`ground-track-split.ts`) leave a real gap
- * instead of drawing a chord through the globe.
+ * Bounded pool of drei `<Line segments>` instances reassigned via
+ * `reconcilePool` and resampled at 0.2 Hz in Earth-fixed `ECEF` (`km`) on
+ * the lifted WGS84 ellipsoid (`ground-track.ts`). `segments` splits the
+ * Pacific `±180°` antimeridian cleanly without drawing a chord through Earth.
  *
- * See `ground-track.ts`'s module doc for why each sample is a radial
- * projection of the satellite's own position, not a true geodetic
- * lat/lon — the scene's Earth mesh does not rotate yet (M1.11).
+ * The pool sits inside a `<group matrixAutoUpdate={false}>` whose matrix is
+ * updated each frame via `groundTrackEarthToJ2000Matrix` (`ECEF → J2000`)
+ * using a reused `Date` and scratch matrices so tracks rotate rigidly with Earth.
  */
 export function GroundTracks({
   frameStateRef,
@@ -99,6 +101,9 @@ export function GroundTracks({
   }, []);
 
   const slots = useMemo<Slot[]>(() => Array.from({ length: POOL_CAP }, makeSlot), []);
+  const earthGroupRef = useRef<Group | null>(null);
+  const frameDateRef = useRef<Date>(new Date(0));
+  const activeNoradsRef = useRef<string[]>([]);
   const lineRefs = useRef<(LineSegments2 | null)[]>([]);
 
   const selectedNoradRef = useRef<string | null>(null);
@@ -185,7 +190,16 @@ export function GroundTracks({
     const epochMs = frameStateRef.current.epochMs;
     if (epochMs <= 0) return; // the sim clock has not ticked yet
 
-    const activeNorads: string[] = [];
+    const group = earthGroupRef.current;
+    if (group) {
+      const at = frameDateRef.current;
+      at.setTime(epochMs);
+      groundTrackEarthToJ2000Matrix(at, group.matrix);
+      group.matrixWorldNeedsUpdate = true;
+    }
+
+    const activeNorads = activeNoradsRef.current;
+    activeNorads.length = 0;
     const members = activeMembersRef.current;
     if (members) {
       const n = Math.min(activeCountRef.current, POOL_CAP);
@@ -207,7 +221,7 @@ export function GroundTracks({
   });
 
   return (
-    <group>
+    <group ref={earthGroupRef} matrixAutoUpdate={false}>
       {slots.map((_, k) => (
         <Line
           key={k}
