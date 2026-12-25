@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { InstancedMesh, Object3D } from 'three';
 import { useFrame } from '@react-three/fiber';
+import { readSceneToken } from './scene-tokens.js';
 
 export interface SatellitePoint {
   id: string;
@@ -20,9 +21,10 @@ const dummy = new Object3D();
  * table — one draw call regardless of count. Positions are refs updated in
  * useFrame, never React state, per Rules.md ("React state updated every frame").
  */
-export function Satellites({ points, color = '#00E5FF' }: SatellitesProps) {
+export function Satellites({ points, color }: SatellitesProps) {
   const meshRef = useRef<InstancedMesh>(null);
   const count = points.length;
+  const resolvedColor = useMemo(() => color ?? readSceneToken('--orca-cyan'), [color]);
 
   useFrame(() => {
     const mesh = meshRef.current;
@@ -40,7 +42,7 @@ export function Satellites({ points, color = '#00E5FF' }: SatellitesProps) {
   return (
     <instancedMesh ref={meshRef} args={[undefined, undefined, count]}>
       <sphereGeometry args={geometryArgs} />
-      <meshBasicMaterial color={color} />
+      <meshBasicMaterial color={resolvedColor} />
     </instancedMesh>
   );
 }
