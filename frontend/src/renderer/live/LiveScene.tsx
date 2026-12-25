@@ -14,38 +14,23 @@ import { GroundTracks } from '../paths/GroundTracks.js';
 import { ObjectLabels } from '../points/ObjectLabels.js';
 import { StarSky } from '../sky/StarSky.js';
 import { EarthSunMoon } from '../earth/EarthSunMoon.js';
-import { BodyLabels, type BodyLabelRefs } from '../earth/BodyLabels.js';
+import { type BodyLabelRefs } from '../earth/BodyLabels.js';
 import { DensityHeatmap } from '../density/DensityHeatmap.js';
 import { isClickNotDrag } from '../points/points-pick-schedule.js';
-import { classifyOrbitClass } from '../points/points-filters.js';
 import { useCameraController } from '../camera/use-camera-controller.js';
 import { useContextLoss } from '../use-context-loss.js';
-import { ObjectTether } from '../../ui/ObjectTether.js';
 import { PanelErrorBoundary } from '../../ui/PanelErrorBoundary.js';
 import { useSelectionStore } from '../../state/selection-store.js';
-import type { FrameState } from '../../simulation/frame-state.js';
 import type { LiveSceneState } from './use-live-scene.js';
-import { SceneLabels } from './SceneLabels.js';
+import { LiveSceneOverlays } from './LiveSceneOverlays.js';
 import './LiveScene.css';
 
 // R_GEO — matches the camera rig's default radius so the first frame does not jump.
 const CAMERA_DISTANCE_KM = 42_164;
 
 /** Runs the real camera system inside the R3F context (needs useThree/useFrame). */
-function CameraController({
-  frameStateRef,
-  byNorad,
-  canvasContainerRef,
-  radiusKmRef,
-  targetDistanceKmRef,
-}: {
-  frameStateRef: MutableRefObject<FrameState>;
-  byNorad: Readonly<Record<string, number>>;
-  canvasContainerRef: MutableRefObject<HTMLElement | null>;
-  radiusKmRef: MutableRefObject<number>;
-  targetDistanceKmRef: MutableRefObject<number>;
-}) {
-  useCameraController({ frameStateRef, byNorad, canvasContainerRef, radiusKmRef, targetDistanceKmRef });
+function CameraController(props: Parameters<typeof useCameraController>[0]) {
+  useCameraController(props);
   return null;
 }
 
@@ -212,38 +197,20 @@ export function LiveScene({ scene, canvasChildren }: { scene: LiveSceneState; ca
           {canvasChildren}
         </Canvas>
       </PanelErrorBoundary>
-      {contextLoss.lost && (
-        /* Rules.md's error table: never a black canvas. The scene stays
-           mounted and repaints itself once the GPU hands the context back,
-           so this says what is happening instead of forcing a reload. */
-        <p className="live-scene__context-lost" role="status">
-          The graphics context was lost — usually the browser reclaiming GPU memory. The view will return on its own.
-        </p>
-      )}
-      {/* Name and class from the catalogue, which needs no position: on a cold
-          start the resolve is null and nothing re-renders once it isn't. */}
-      <ObjectTether
-        ref={selectedTetherRef}
-        name={selectedMeta?.name ?? ''}
-        orbitClass={selectedMeta ? (classifyOrbitClass(selectedMeta) ?? 'unknown') : 'unknown'}
-        altitudeKm={resolvedSelected?.altitudeKm ?? 0}
-        selected
-      />
-      <ObjectTether
-        ref={tetherRef}
-        name={resolvedHovered?.name ?? ''}
-        orbitClass={resolvedHovered?.orbitClass ?? 'unknown'}
-        altitudeKm={resolvedHovered?.altitudeKm ?? 0}
-      />
-      <SceneLabels
+      <LiveSceneOverlays
+        contextLost={contextLoss.lost}
+        tetherRef={tetherRef}
+        selectedTetherRef={selectedTetherRef}
         labelRefs={labelRefs}
+        bodyLabelsRef={bodyLabelsRef}
         objects={objects}
         byNorad={byNorad}
         featuredNames={featuredNames}
         featuredNorads={featuredNorads}
-        selectedName={selectedMeta?.name ?? ''}
+        selectedMeta={selectedMeta}
+        resolvedSelected={resolvedSelected}
+        resolvedHovered={resolvedHovered}
       />
-      <BodyLabels labelsRef={bodyLabelsRef} />
     </div>
   );
 }

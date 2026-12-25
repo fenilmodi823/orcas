@@ -35,9 +35,10 @@ Known limits of the data, stated so nobody has to rediscover them
    sentinel and rendered neutral rather than dropped — dropping them would
    bias the sky against the reddest and faintest objects.
 3. **Frame.** Positions are ICRS, which agrees with J2000 to well under a
-   milliarcsecond. ORCAS propagates satellites in TEME; TEME and J2000
-   differ by precession and nutation, currently uncorrected. See
-   ``star-sky.ts`` for what that means on screen.
+   milliarcsecond. ORCAS propagates satellites in TEME and applies IAU-1976
+   (Lieske) precession to J2000 in the frontend propagation layer, leaving
+   only arcsecond-level nutation uncorrected. See ``star-sky.ts`` for what
+   that means on screen.
 
 Format (little-endian, ``.bin``)
 --------------------------------
