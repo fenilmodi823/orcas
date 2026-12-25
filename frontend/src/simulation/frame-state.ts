@@ -1,6 +1,6 @@
 import type { ObjectMeta } from '../data/catalog-types.js';
 import type { KeyframeRing } from './keyframe-ring.js';
-import { sampleSegment } from '../propagation/segment-builder.js';
+import { SEGMENT_STRIDE } from '../propagation/segment-builder.js';
 import { Flag } from './flags.js';
 
 export { Flag };
@@ -73,28 +73,63 @@ export function evaluateFrame(
   mutable.epochMs = epochMs;
   mutable.generation = ring.generation;
 
-  for (let i = 0; i < objects.length; i++) {
-    const segment = ring.segments.get(objects[i].norad);
-    // M1.7b D-C: the brief's definition is "no segment covers this
-    // epoch", not just "no segment in the ring" — an object whose
-    // segment window has passed (the ring rebuild is in flight) is
-    // extrapolated by sampleSegment's clamp and would otherwise report
-    // Flag.None, which is wrong for a consumer that needs to know the
-    // position is not currently trustworthy (M1.7b's trails: appending
-    // a clamp-frozen point during a rebuild gap would poison the trail
-    // with a point the object never actually occupied at that instant).
-    if (!segment || epochMs < segment.t0Ms || epochMs > segment.t1Ms) {
-      mutable.flags[i] = Flag.Stale;
-      continue; // leave the position at its last-written value, never NaN
+  const count = objects.length;
+  const spanMs = ring.windowT1Ms - ring.windowT0Ms;
+  const inWindow = spanMs > 0 && epochMs >= ring.windowT0Ms && epochMs <= ring.windowT1Ms;
+  if (!inWindow || ring.count < count) {
+    // M1.7b D-C: outside the ring window (or before a valid build lands),
+    // flag Stale and leave last-written positions untouched, never NaN.
+    mutable.flags.fill(Flag.Stale, 0, count);
+    return frameState;
+  }
+
+  const hSeconds = spanMs / 1000;
+  const s = (epochMs - ring.windowT0Ms) / spanMs;
+  const s2 = s * s;
+  const s3 = s2 * s;
+
+  const h00 = 2 * s3 - 3 * s2 + 1;
+  const h10 = (s3 - 2 * s2 + s) * hSeconds;
+  const h01 = -2 * s3 + 3 * s2;
+  const h11 = (s3 - s2) * hSeconds;
+
+  const dh00 = (6 * s2 - 6 * s) / hSeconds;
+  const dh10 = 3 * s2 - 4 * s + 1;
+  const dh01 = (-6 * s2 + 6 * s) / hSeconds;
+  const dh11 = 3 * s2 - 2 * s;
+
+  const { values, valid } = ring;
+  const { positions, velocities, flags } = mutable;
+
+  for (let i = 0; i < count; i++) {
+    if (valid[i] === 0) {
+      flags[i] = Flag.Stale;
+      continue;
     }
-    const state = sampleSegment(segment, epochMs);
-    mutable.positions[i * 3] = state.position.x;
-    mutable.positions[i * 3 + 1] = state.position.y;
-    mutable.positions[i * 3 + 2] = state.position.z;
-    mutable.velocities[i * 3] = state.velocity.x;
-    mutable.velocities[i * 3 + 1] = state.velocity.y;
-    mutable.velocities[i * 3 + 2] = state.velocity.z;
-    mutable.flags[i] = Flag.None;
+    const o = i * SEGMENT_STRIDE;
+    const p0x = values[o];
+    const p0y = values[o + 1];
+    const p0z = values[o + 2];
+    const v0x = values[o + 3];
+    const v0y = values[o + 4];
+    const v0z = values[o + 5];
+    const p1x = values[o + 6];
+    const p1y = values[o + 7];
+    const p1z = values[o + 8];
+    const v1x = values[o + 9];
+    const v1y = values[o + 10];
+    const v1z = values[o + 11];
+
+    const dst = i * 3;
+    positions[dst] = h00 * p0x + h10 * v0x + h01 * p1x + h11 * v1x;
+    positions[dst + 1] = h00 * p0y + h10 * v0y + h01 * p1y + h11 * v1y;
+    positions[dst + 2] = h00 * p0z + h10 * v0z + h01 * p1z + h11 * v1z;
+
+    velocities[dst] = dh00 * p0x + dh10 * v0x + dh01 * p1x + dh11 * v1x;
+    velocities[dst + 1] = dh00 * p0y + dh10 * v0y + dh01 * p1y + dh11 * v1y;
+    velocities[dst + 2] = dh00 * p0z + dh10 * v0z + dh01 * p1z + dh11 * v1z;
+
+    flags[i] = Flag.None;
   }
   return frameState;
 }

@@ -1,5 +1,10 @@
 import type { SatRec } from 'satellite.js';
-import { buildSegmentsSkippingFailures, type PropagationSegment } from './segment-builder.js';
+import {
+  buildSegmentsSkippingFailures,
+  SEGMENT_STRIDE,
+  type PackedSegmentBatch,
+  type PropagationSegment,
+} from './segment-builder.js';
 import type { ObjectMeta } from '../data/catalog-types.js';
 
 export interface SegmentRequest {
@@ -7,6 +12,21 @@ export interface SegmentRequest {
   readonly t0Ms: number;
   readonly t1Ms: number;
 }
+
+export interface WorkerInitItem {
+  readonly index: number;
+  readonly norad: string;
+  readonly record: ObjectMeta['record'];
+}
+
+export type WorkerRequest =
+  | { readonly type: 'init'; readonly items: readonly WorkerInitItem[] }
+  | { readonly type: 'build'; readonly t0Ms: number; readonly t1Ms: number }
+  | SegmentRequest;
+
+export type WorkerResponse =
+  | { readonly type: 'init-ack' }
+  | { readonly type: 'packed'; readonly indices: Int32Array; readonly values: Float64Array };
 
 /**
  * Executes one shard of a segment-build request. The real runner
@@ -22,6 +42,7 @@ export type SegmentRunner = (shard: SegmentRequest) => Promise<PropagationSegmen
 
 export interface PropagationPool {
   buildSegments(objects: readonly ObjectMeta[], t0Ms: number, t1Ms: number): Promise<PropagationSegment[]>;
+  buildPacked?(objects: readonly ObjectMeta[], t0Ms: number, t1Ms: number): Promise<PackedSegmentBatch[]>;
   terminate(): void;
 }
 
@@ -76,37 +97,118 @@ export function createInProcessRunner(satrecs: ReadonlyMap<string, SatRec>): Seg
   };
 }
 
-/** Runs shards in a real Web Worker via postMessage. */
-function createWorkerRunner(worker: Worker): SegmentRunner {
-  return (shard) =>
-    new Promise((resolve, reject) => {
-      const onMessage = (event: MessageEvent<PropagationSegment[]>) => {
-        cleanup();
-        resolve(event.data);
-      };
-      const onError = (event: ErrorEvent) => {
-        cleanup();
-        reject(new Error(`Propagation worker failed: ${event.message}`));
-      };
-      function cleanup() {
-        worker.removeEventListener('message', onMessage);
-        worker.removeEventListener('error', onError);
-      }
-      worker.addEventListener('message', onMessage);
-      worker.addEventListener('error', onError);
-      worker.postMessage(shard);
-    });
+/** Post one worker request and resolve with the first matching response. */
+function postAndWait<T extends WorkerResponse>(
+  worker: Worker,
+  message: WorkerRequest,
+  match: (response: WorkerResponse) => response is T,
+): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const onMessage = (event: MessageEvent<WorkerResponse>) => {
+      if (!match(event.data)) return;
+      cleanup();
+      resolve(event.data);
+    };
+    const onError = (event: ErrorEvent) => {
+      cleanup();
+      reject(new Error(`Propagation worker failed: ${event.message}`));
+    };
+    function cleanup() {
+      worker.removeEventListener('message', onMessage);
+      worker.removeEventListener('error', onError);
+    }
+    worker.addEventListener('message', onMessage);
+    worker.addEventListener('error', onError);
+    worker.postMessage(message);
+  });
 }
 
-/** The real pool: `poolSize` real Web Workers running propagation.worker.ts. */
+function unpackBatches(
+  batches: readonly PackedSegmentBatch[],
+  objects: readonly ObjectMeta[],
+  t0Ms: number,
+  t1Ms: number,
+): PropagationSegment[] {
+  const byIndex = new Array<PropagationSegment | undefined>(objects.length);
+  for (const { indices, values } of batches) {
+    for (let j = 0; j < indices.length; j++) {
+      const idx = indices[j];
+      if (idx < 0 || idx >= objects.length) continue;
+      const o = j * SEGMENT_STRIDE;
+      byIndex[idx] = {
+        noradId: objects[idx].norad,
+        t0Ms,
+        t1Ms,
+        p0: { x: values[o], y: values[o + 1], z: values[o + 2] },
+        v0: { x: values[o + 3], y: values[o + 4], z: values[o + 5] },
+        p1: { x: values[o + 6], y: values[o + 7], z: values[o + 8] },
+        v1: { x: values[o + 9], y: values[o + 10], z: values[o + 11] },
+      };
+    }
+  }
+  const out: PropagationSegment[] = [];
+  for (let i = 0; i < byIndex.length; i++) {
+    const segment = byIndex[i];
+    if (segment) out.push(segment);
+  }
+  return out;
+}
+
+const isInitAck = (r: WorkerResponse): r is { readonly type: 'init-ack' } => r.type === 'init-ack';
+const isPacked = (r: WorkerResponse): r is { readonly type: 'packed'; readonly indices: Int32Array; readonly values: Float64Array } =>
+  r.type === 'packed';
+
+/** The real pool: `poolSize` Web Workers caching SatRecs and returning packed Float64 batches. */
 export function createBrowserPropagationPool(poolSize: number): PropagationPool {
+  if (poolSize <= 0) {
+    throw new Error('createBrowserPropagationPool requires poolSize >= 1');
+  }
   const workers = Array.from(
     { length: poolSize },
     () => new Worker(new URL('./propagation.worker.js', import.meta.url), { type: 'module' }),
   );
-  const pool = createPropagationPool(workers.map(createWorkerRunner));
+  let initializedFor: readonly ObjectMeta[] | null = null;
+  let initPromise: Promise<void> | null = null;
+
+  async function ensureInitialized(objects: readonly ObjectMeta[]): Promise<void> {
+    if (initializedFor === objects && initPromise) {
+      return initPromise;
+    }
+    const shards: WorkerInitItem[][] = workers.map(() => []);
+    for (let i = 0; i < objects.length; i++) {
+      const object = objects[i];
+      shards[i % workers.length].push({ index: i, norad: object.norad, record: object.record });
+    }
+    const pending = Promise.all(
+      workers.map((worker, i) => postAndWait(worker, { type: 'init', items: shards[i] }, isInitAck)),
+    ).then(() => undefined);
+    initializedFor = objects;
+    initPromise = pending;
+    try {
+      await pending;
+    } catch (error) {
+      if (initPromise === pending) {
+        initializedFor = null;
+        initPromise = null;
+      }
+      throw error;
+    }
+  }
+
+  async function buildPacked(objects: readonly ObjectMeta[], t0Ms: number, t1Ms: number): Promise<PackedSegmentBatch[]> {
+    await ensureInitialized(objects);
+    const replies = await Promise.all(
+      workers.map((worker) => postAndWait(worker, { type: 'build', t0Ms, t1Ms }, isPacked)),
+    );
+    return replies.map((reply) => ({ indices: reply.indices, values: reply.values }));
+  }
+
   return {
-    buildSegments: pool.buildSegments,
+    buildPacked,
+    async buildSegments(objects, t0Ms, t1Ms) {
+      const batches = await buildPacked(objects, t0Ms, t1Ms);
+      return unpackBatches(batches, objects, t0Ms, t1Ms);
+    },
     terminate() {
       workers.forEach((w) => w.terminate());
     },

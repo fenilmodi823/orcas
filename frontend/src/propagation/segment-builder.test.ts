@@ -3,6 +3,8 @@ import { satrecFromOmm, propagate, temeToJ2000Matrix, applyMat3 } from '@orcas/p
 import type { OmmRecord } from '@orcas/physics';
 import {
   buildSegment,
+  buildPackedSegments,
+  SEGMENT_STRIDE,
   sampleSegment,
   buildSegmentChain,
   sampleChain,
@@ -178,5 +180,64 @@ describe('determinism', () => {
     const a = buildSegment(satrec, record.NORAD_CAT_ID, t0, t1);
     const b = buildSegment(satrec, record.NORAD_CAT_ID, t0, t1);
     expect(a).toEqual(b);
+  });
+});
+
+describe('buildPackedSegments', () => {
+  it('produces bit-identical values to buildSegment and preserves caller indices', () => {
+    const entries = Object.values(ORBIT_CLASS_FIXTURES);
+    const items = entries.map((record, k) => ({
+      index: k * 3 + 2,
+      satrec: satrecFromOmm(record),
+      noradId: record.NORAD_CAT_ID,
+    }));
+    const t0 = new Date(EPOCH_MS);
+    const t1 = new Date(EPOCH_MS + 30_000);
+
+    const batch = buildPackedSegments(items, t0, t1);
+    expect(SEGMENT_STRIDE).toBe(12);
+    expect(batch.indices.length).toBe(items.length);
+    expect(batch.values.length).toBe(items.length * SEGMENT_STRIDE);
+    expect(batch.indices.byteLength).toBe(items.length * 4);
+    expect(batch.values.byteLength).toBe(items.length * SEGMENT_STRIDE * 8);
+
+    items.forEach((item, row) => {
+      const seg = buildSegment(item.satrec, item.noradId, t0, t1);
+      const o = row * SEGMENT_STRIDE;
+      expect(batch.indices[row]).toBe(item.index);
+      expect(batch.values[o]).toBe(seg.p0.x);
+      expect(batch.values[o + 1]).toBe(seg.p0.y);
+      expect(batch.values[o + 2]).toBe(seg.p0.z);
+      expect(batch.values[o + 3]).toBe(seg.v0.x);
+      expect(batch.values[o + 4]).toBe(seg.v0.y);
+      expect(batch.values[o + 5]).toBe(seg.v0.z);
+      expect(batch.values[o + 6]).toBe(seg.p1.x);
+      expect(batch.values[o + 7]).toBe(seg.p1.y);
+      expect(batch.values[o + 8]).toBe(seg.p1.z);
+      expect(batch.values[o + 9]).toBe(seg.v1.x);
+      expect(batch.values[o + 10]).toBe(seg.v1.y);
+      expect(batch.values[o + 11]).toBe(seg.v1.z);
+    });
+  });
+
+  it('skips unpropagatable satrecs and returns tight transferable buffers', () => {
+    const valid = ORBIT_CLASS_FIXTURES.leo;
+    const broken = omm({ NORAD_CAT_ID: '900099', ECCENTRICITY: 0.999999 });
+    const t0 = new Date(EPOCH_MS);
+    const t1 = new Date(EPOCH_MS + 30_000);
+
+    const batch = buildPackedSegments(
+      [
+        { index: 4, satrec: satrecFromOmm(broken), noradId: broken.NORAD_CAT_ID },
+        { index: 7, satrec: satrecFromOmm(valid), noradId: valid.NORAD_CAT_ID },
+      ],
+      t0,
+      t1,
+    );
+
+    expect(Array.from(batch.indices)).toEqual([7]);
+    expect(batch.indices.byteLength).toBe(4);
+    expect(batch.values.length).toBe(SEGMENT_STRIDE);
+    expect(batch.values.byteLength).toBe(SEGMENT_STRIDE * 8);
   });
 });

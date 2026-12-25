@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, afterEach } from 'vitest';
 import { satrecFromOmm } from '@orcas/physics';
 import type { OmmRecord } from '@orcas/physics';
-import { createPropagationPool, createInProcessRunner } from './worker-pool.js';
+import { createPropagationPool, createInProcessRunner, createBrowserPropagationPool } from './worker-pool.js';
+import { buildPackedSegments, type IndexedSatrecItem } from './segment-builder.js';
 import type { ObjectMeta } from '../data/catalog-types.js';
 import { OrbitClass, ObjType } from '../data/catalog-types.js';
 
@@ -97,5 +98,113 @@ describe('createPropagationPool', () => {
 
   it('throws if constructed with zero runners', () => {
     expect(() => createPropagationPool([])).toThrow();
+  });
+});
+
+describe('createBrowserPropagationPool packed protocol', () => {
+  const originalWorker = globalThis.Worker;
+
+  afterEach(() => {
+    globalThis.Worker = originalWorker;
+  });
+
+  function installFakeWorker(options: { failFirstInit?: boolean } = {}) {
+    const messagesByWorker: unknown[][] = [];
+    let failedOnce = false;
+
+    class FakeWorker {
+      private cached: IndexedSatrecItem[] = [];
+      private listeners = new Map<string, Set<(event: unknown) => void>>();
+      private readonly log: unknown[] = [];
+
+      constructor() {
+        messagesByWorker.push(this.log);
+      }
+
+      addEventListener(type: string, handler: (event: unknown) => void) {
+        if (!this.listeners.has(type)) this.listeners.set(type, new Set());
+        this.listeners.get(type)!.add(handler);
+      }
+
+      removeEventListener(type: string, handler: (event: unknown) => void) {
+        this.listeners.get(type)?.delete(handler);
+      }
+
+      postMessage(msg: { type?: string; items?: { index: number; norad: string; record: OmmRecord }[]; t0Ms?: number; t1Ms?: number }) {
+        this.log.push(msg);
+        queueMicrotask(() => {
+          if (msg.type === 'init') {
+            if (options.failFirstInit && !failedOnce) {
+              failedOnce = true;
+              this.emit('error', { message: 'boom' });
+              return;
+            }
+            this.cached = (msg.items ?? []).map((item) => ({
+              index: item.index,
+              noradId: item.norad,
+              satrec: satrecFromOmm(item.record),
+            }));
+            this.emit('message', { data: { type: 'init-ack' } });
+          } else if (msg.type === 'build') {
+            const batch = buildPackedSegments(this.cached, new Date(msg.t0Ms!), new Date(msg.t1Ms!));
+            this.emit('message', { data: { type: 'packed', indices: batch.indices, values: batch.values } });
+          }
+        });
+      }
+
+      terminate() {}
+
+      private emit(type: string, event: unknown) {
+        for (const handler of [...(this.listeners.get(type) ?? [])]) handler(event);
+      }
+    }
+
+    globalThis.Worker = FakeWorker as unknown as typeof Worker;
+    return messagesByWorker;
+  }
+
+  it('initializes workers once per catalogue reference and sends only build messages afterwards', async () => {
+    const messagesByWorker = installFakeWorker();
+    const pool = createBrowserPropagationPool(2);
+
+    const batches1 = await pool.buildPacked!(OBJECTS, T0_MS, T1_MS);
+    const batches2 = await pool.buildPacked!(OBJECTS, T1_MS, T1_MS + 30_000);
+
+    expect(batches1).toHaveLength(2);
+    expect(batches2).toHaveLength(2);
+    expect(messagesByWorker[0].map((m) => (m as { type: string }).type)).toEqual(['init', 'build', 'build']);
+    expect(messagesByWorker[1].map((m) => (m as { type: string }).type)).toEqual(['init', 'build', 'build']);
+
+    const init0 = messagesByWorker[0][0] as { items: { index: number }[] };
+    const init1 = messagesByWorker[1][0] as { items: { index: number }[] };
+    expect(init0.items.map((x) => x.index)).toEqual([0, 2, 4, 6, 8]);
+    expect(init1.items.map((x) => x.index)).toEqual([1, 3, 5, 7, 9]);
+
+    const newObjects = [...OBJECTS];
+    await pool.buildPacked!(newObjects, T0_MS, T1_MS);
+    expect(messagesByWorker[0].map((m) => (m as { type: string }).type)).toEqual(['init', 'build', 'build', 'init', 'build']);
+    pool.terminate();
+  });
+
+  it('unpacks buildSegments in original object order via buildPacked', async () => {
+    installFakeWorker();
+    const browserPool = createBrowserPropagationPool(2);
+    const refPool = createPropagationPool([createInProcessRunner(SATRECS)]);
+
+    const unpacked = await browserPool.buildSegments(OBJECTS, T0_MS, T1_MS);
+    const expected = await refPool.buildSegments(OBJECTS, T0_MS, T1_MS);
+    expect(unpacked).toEqual(expected);
+    browserPool.terminate();
+  });
+
+  it('retries init after a failed initialization', async () => {
+    const messagesByWorker = installFakeWorker({ failFirstInit: true });
+    const pool = createBrowserPropagationPool(2);
+
+    await expect(pool.buildPacked!(OBJECTS, T0_MS, T1_MS)).rejects.toThrow(/boom/);
+    const batches = await pool.buildPacked!(OBJECTS, T0_MS, T1_MS);
+    expect(batches).toHaveLength(2);
+    expect((messagesByWorker[0][1] as { type: string }).type).toBe('init');
+    pool.terminate();
   });
 });
