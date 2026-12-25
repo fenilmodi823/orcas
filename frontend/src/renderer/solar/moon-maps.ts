@@ -11,41 +11,41 @@ const voyagerUranus = (cover: string): string =>
 
 /** Keyed by body id. Deimos and Titan have none: see `MOON_NO_MAP_NOTE`. */
 export const MOON_MAPS: Readonly<Record<string, PlanetMap>> = {
-  phobos: { url: '/textures/phobos-1024.jpg', source: 'Viking orbiters', note: usgs('Viking orbiter mosaic, DLR control network', 'pole to pole') },
+  phobos: { url: '/textures/phobos-1024.webp', source: 'Viking orbiters', note: usgs('Viking orbiter mosaic, DLR control network', 'pole to pole') },
   io: {
-    url: '/textures/io-2048.jpg',
+    url: '/textures/io-2048.webp',
     source: 'Galileo SSI, Voyager',
     note: usgs('Galileo SSI and Voyager global mosaic', 'pole to pole') + ' Its colour version is enhanced: red is 756 nm over green, blue violet over green.',
   },
-  europa: { url: '/textures/europa-2048.jpg', source: 'Voyager, Galileo SSI', note: usgs('Voyager and Galileo SSI global mosaic', '90.0° N to 82.7° S') },
+  europa: { url: '/textures/europa-2048.webp', source: 'Voyager, Galileo SSI', note: usgs('Voyager and Galileo SSI global mosaic', '90.0° N to 82.7° S') },
   ganymede: {
-    url: '/textures/ganymede-2048.jpg',
+    url: '/textures/ganymede-2048.webp',
     source: 'Voyager, Galileo SSI',
     note: usgs('Voyager and Galileo SSI global mosaic', '86.0° N to 89.9° S') + ' Its colour version is enhanced.',
   },
-  callisto: { url: '/textures/callisto-2048.jpg', source: 'Voyager, Galileo SSI', note: usgs('Voyager and Galileo SSI global mosaic', '89.8° N to 90.0° S') },
+  callisto: { url: '/textures/callisto-2048.webp', source: 'Voyager, Galileo SSI', note: usgs('Voyager and Galileo SSI global mosaic', '89.8° N to 90.0° S') },
   mimas: {
-    url: '/textures/mimas-1024.jpg',
+    url: '/textures/mimas-1024.webp',
     source: 'Cassini, Voyager (PIA14926)',
     note: 'NASA Photojournal PIA14926, “Map of Mimas, June 2012”: Cassini, with Voyager filling the gaps. Pole to pole.',
   },
-  enceladus: { url: '/textures/enceladus-1024.jpg', source: 'Cassini ISS', note: usgs('Cassini global mosaic', 'pole to pole') },
-  tethys: { url: '/textures/tethys-1024.jpg', source: 'Cassini ISS', note: usgs('Cassini global mosaic', 'pole to pole') },
-  dione: { url: '/textures/dione-1024.jpg', source: 'Cassini ISS, Voyager', note: usgs('Cassini and Voyager global mosaic', 'pole to pole') },
-  rhea: { url: '/textures/rhea-1024.jpg', source: 'Cassini ISS, Voyager', note: usgs('Cassini and Voyager global mosaic', 'pole to pole') },
+  enceladus: { url: '/textures/enceladus-1024.webp', source: 'Cassini ISS', note: usgs('Cassini global mosaic', 'pole to pole') },
+  tethys: { url: '/textures/tethys-1024.webp', source: 'Cassini ISS', note: usgs('Cassini global mosaic', 'pole to pole') },
+  dione: { url: '/textures/dione-1024.webp', source: 'Cassini ISS, Voyager', note: usgs('Cassini and Voyager global mosaic', 'pole to pole') },
+  rhea: { url: '/textures/rhea-1024.webp', source: 'Cassini ISS, Voyager', note: usgs('Cassini and Voyager global mosaic', 'pole to pole') },
   iapetus: {
-    url: '/textures/iapetus-1024.jpg',
+    url: '/textures/iapetus-1024.webp',
     source: 'Cassini ISS, Voyager',
     note: usgs('Cassini and Voyager global mosaic', 'pole to pole') + ' Its brightness is evened out between images for mapping, as in the Cassini team’s own map (PIA11116), so ' +
       'the dark leading half is far darker than it looks here.',
   },
-  miranda: { url: '/textures/miranda-1024.jpg', source: 'Voyager 2', note: voyagerUranus('11.4° S') },
-  ariel: { url: '/textures/ariel-1024.jpg', source: 'Voyager 2', note: voyagerUranus('12.4° S') },
-  umbriel: { url: '/textures/umbriel-1024.jpg', source: 'Voyager 2', note: voyagerUranus('12.4° S') },
-  titania: { url: '/textures/titania-1024.jpg', source: 'Voyager 2', note: voyagerUranus('17.1° S') },
-  oberon: { url: '/textures/oberon-1024.jpg', source: 'Voyager 2', note: voyagerUranus('13.4° S') },
+  miranda: { url: '/textures/miranda-1024.webp', source: 'Voyager 2', note: voyagerUranus('11.4° S') },
+  ariel: { url: '/textures/ariel-1024.webp', source: 'Voyager 2', note: voyagerUranus('12.4° S') },
+  umbriel: { url: '/textures/umbriel-1024.webp', source: 'Voyager 2', note: voyagerUranus('12.4° S') },
+  titania: { url: '/textures/titania-1024.webp', source: 'Voyager 2', note: voyagerUranus('17.1° S') },
+  oberon: { url: '/textures/oberon-1024.webp', source: 'Voyager 2', note: voyagerUranus('13.4° S') },
   triton: {
-    url: '/textures/triton-1024.jpg',
+    url: '/textures/triton-1024.webp',
     source: 'Voyager 2',
     note:
       'Voyager 2 global colour mosaic (via USGS Astrogeology), its orange filter alone, so grey; the colour version is ' +
