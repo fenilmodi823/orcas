@@ -68,3 +68,21 @@ export function rebuildWindowFor(
   if (rate < 0) return { t0Ms: epochMs - windowMs, t1Ms: epochMs + REVERSE_LEAD_MS };
   return { t0Ms: epochMs, t1Ms: epochMs + windowMs };
 }
+
+/** Default keyframe ring window for real-time and gentle playback rates (<= 10x). */
+export const BASE_WINDOW_MS = 30_000;
+
+/** 5-minute ceiling keeping LEO cubic Hermite midpoint error <= ~230 m,
+ * sub-pixel at fast-forward framing, while extending wall-clock window
+ * lifetime by up to 10x. */
+export const MAX_WINDOW_MS = 300_000;
+
+/**
+ * Scales the Hermite keyframe window with playback speed so fast-forward
+ * rebuilds last longer in wall-clock time without exceeding MAX_WINDOW_MS.
+ */
+export function windowMsForRate(rate: number): number {
+  const absRate = Math.abs(rate);
+  if (!Number.isFinite(absRate) || absRate <= 10) return BASE_WINDOW_MS;
+  return Math.min(MAX_WINDOW_MS, Math.max(BASE_WINDOW_MS, Math.round(absRate * 3_000)));
+}

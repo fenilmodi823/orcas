@@ -3,7 +3,15 @@ import { createPropagationPool, createInProcessRunner } from '../propagation/wor
 import { rebuildRing, createEmptyRing } from './keyframe-ring.js';
 import { createFrameState, evaluateFrame } from './frame-state.js';
 import { epochMsToTicks } from '../time/clock.js';
-import { PREFETCH_FRACTION, REVERSE_LEAD_MS, rebuildWindowFor, stepClock } from './loop.js';
+import {
+  BASE_WINDOW_MS,
+  MAX_WINDOW_MS,
+  PREFETCH_FRACTION,
+  REVERSE_LEAD_MS,
+  rebuildWindowFor,
+  stepClock,
+  windowMsForRate,
+} from './loop.js';
 import { makeTestCatalog } from './test-fixtures.js';
 
 const { objects, satrecs } = makeTestCatalog(10);
@@ -139,6 +147,24 @@ describe('rebuildWindowFor — reversibility (brief §I M1.2)', () => {
 
     expect(frame.epochMs).toBe(E - TRAVEL_MS);
     expect(Array.from(frame.positions).some((v) => v !== 0)).toBe(true);
+  });
+});
+
+describe('windowMsForRate', () => {
+  it('returns BASE_WINDOW_MS for rates at or below 10x and non-finite inputs', () => {
+    expect(BASE_WINDOW_MS).toBe(30_000);
+    expect(windowMsForRate(0)).toBe(BASE_WINDOW_MS);
+    expect(windowMsForRate(1)).toBe(BASE_WINDOW_MS);
+    expect(windowMsForRate(-10)).toBe(BASE_WINDOW_MS);
+    expect(windowMsForRate(Number.NaN)).toBe(BASE_WINDOW_MS);
+  });
+
+  it('scales linearly with |rate| * 3s above 10x and caps at MAX_WINDOW_MS (5 min)', () => {
+    expect(MAX_WINDOW_MS).toBe(300_000);
+    expect(windowMsForRate(60)).toBe(180_000);
+    expect(windowMsForRate(-60)).toBe(180_000);
+    expect(windowMsForRate(300)).toBe(MAX_WINDOW_MS);
+    expect(windowMsForRate(86_400)).toBe(MAX_WINDOW_MS);
   });
 });
 
