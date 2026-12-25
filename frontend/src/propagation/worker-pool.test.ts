@@ -108,32 +108,63 @@ describe('createBrowserPropagationPool packed protocol', () => {
     globalThis.Worker = originalWorker;
   });
 
-  function installFakeWorker(options: { failFirstInit?: boolean } = {}) {
+  function installFakeWorker(
+    options: {
+      failFirstInit?: boolean;
+      delayInitAckWorkerIndex?: number;
+      throwOnPostMessageCall?: number;
+      messageErrorOnBuildCall?: number;
+    } = {},
+  ) {
     const messagesByWorker: unknown[][] = [];
+    const activeListenerCounts: number[] = [];
+    const maxListenerCounts: number[] = [];
+    const workerCount = { value: 0 };
     let failedOnce = false;
+    let postCall = 0;
+    let buildCall = 0;
 
     class FakeWorker {
       private cached: IndexedSatrecItem[] = [];
       private listeners = new Map<string, Set<(event: unknown) => void>>();
       private readonly log: unknown[] = [];
+      private readonly workerIndex: number;
 
       constructor() {
+        this.workerIndex = workerCount.value++;
         messagesByWorker.push(this.log);
+        activeListenerCounts.push(0);
+        maxListenerCounts.push(0);
+      }
+
+      private updateListenerCount() {
+        let total = 0;
+        for (const set of this.listeners.values()) total += set.size;
+        activeListenerCounts[this.workerIndex] = total;
+        if (total > maxListenerCounts[this.workerIndex]) {
+          maxListenerCounts[this.workerIndex] = total;
+        }
       }
 
       addEventListener(type: string, handler: (event: unknown) => void) {
         if (!this.listeners.has(type)) this.listeners.set(type, new Set());
         this.listeners.get(type)!.add(handler);
+        this.updateListenerCount();
       }
 
       removeEventListener(type: string, handler: (event: unknown) => void) {
         this.listeners.get(type)?.delete(handler);
+        this.updateListenerCount();
       }
 
       postMessage(msg: { type?: string; items?: { index: number; norad: string; record: OmmRecord }[]; t0Ms?: number; t1Ms?: number }) {
+        postCall++;
+        if (options.throwOnPostMessageCall === postCall) {
+          throw new Error('sync postMessage failure');
+        }
         this.log.push(msg);
-        queueMicrotask(() => {
-          if (msg.type === 'init') {
+        if (msg.type === 'init') {
+          const respond = () => {
             if (options.failFirstInit && !failedOnce) {
               failedOnce = true;
               this.emit('error', { message: 'boom' });
@@ -145,11 +176,24 @@ describe('createBrowserPropagationPool packed protocol', () => {
               satrec: satrecFromOmm(item.record),
             }));
             this.emit('message', { data: { type: 'init-ack' } });
-          } else if (msg.type === 'build') {
+          };
+          if (options.delayInitAckWorkerIndex === this.workerIndex) {
+            setTimeout(respond, 15);
+          } else {
+            queueMicrotask(respond);
+          }
+        } else if (msg.type === 'build') {
+          buildCall++;
+          const currentBuild = buildCall;
+          queueMicrotask(() => {
+            if (options.messageErrorOnBuildCall === currentBuild) {
+              this.emit('messageerror', {});
+              return;
+            }
             const batch = buildPackedSegments(this.cached, new Date(msg.t0Ms!), new Date(msg.t1Ms!));
             this.emit('message', { data: { type: 'packed', indices: batch.indices, values: batch.values } });
-          }
-        });
+          });
+        }
       }
 
       terminate() {}
@@ -160,11 +204,11 @@ describe('createBrowserPropagationPool packed protocol', () => {
     }
 
     globalThis.Worker = FakeWorker as unknown as typeof Worker;
-    return messagesByWorker;
+    return { messagesByWorker, activeListenerCounts, maxListenerCounts };
   }
 
   it('initializes workers once per catalogue reference and sends only build messages afterwards', async () => {
-    const messagesByWorker = installFakeWorker();
+    const { messagesByWorker } = installFakeWorker();
     const pool = createBrowserPropagationPool(2);
 
     const batches1 = await pool.buildPacked!(OBJECTS, T0_MS, T1_MS);
@@ -198,13 +242,71 @@ describe('createBrowserPropagationPool packed protocol', () => {
   });
 
   it('retries init after a failed initialization', async () => {
-    const messagesByWorker = installFakeWorker({ failFirstInit: true });
+    const { messagesByWorker } = installFakeWorker({ failFirstInit: true });
     const pool = createBrowserPropagationPool(2);
 
     await expect(pool.buildPacked!(OBJECTS, T0_MS, T1_MS)).rejects.toThrow(/boom/);
     const batches = await pool.buildPacked!(OBJECTS, T0_MS, T1_MS);
     expect(batches).toHaveLength(2);
     expect((messagesByWorker[0][1] as { type: string }).type).toBe('init');
+    pool.terminate();
+  });
+
+  it('serializes overlapping buildPacked calls without interleaving init and build', async () => {
+    const { messagesByWorker, maxListenerCounts, activeListenerCounts } = installFakeWorker();
+    const pool = createBrowserPropagationPool(2);
+    const newObjects = [...OBJECTS];
+
+    const [first, second] = await Promise.all([
+      pool.buildPacked!(OBJECTS, T0_MS, T1_MS),
+      pool.buildPacked!(newObjects, T0_MS + 1_000, T1_MS + 1_000),
+    ]);
+
+    expect(first).toHaveLength(2);
+    expect(second).toHaveLength(2);
+    expect(messagesByWorker[0].map((m) => (m as { type: string }).type)).toEqual(['init', 'build', 'init', 'build']);
+    expect(messagesByWorker[1].map((m) => (m as { type: string }).type)).toEqual(['init', 'build', 'init', 'build']);
+    expect(maxListenerCounts).toEqual([3, 3]);
+    expect(activeListenerCounts).toEqual([0, 0]);
+    pool.terminate();
+  });
+
+  it('waits for sibling workers to settle and cleans listeners on partial init failure', async () => {
+    const { activeListenerCounts } = installFakeWorker({ failFirstInit: true, delayInitAckWorkerIndex: 1 });
+    const pool = createBrowserPropagationPool(2);
+
+    await expect(pool.buildPacked!(OBJECTS, T0_MS, T1_MS)).rejects.toThrow(/boom/);
+    expect(activeListenerCounts).toEqual([0, 0]);
+
+    const batches = await pool.buildPacked!(OBJECTS, T0_MS, T1_MS);
+    expect(batches).toHaveLength(2);
+    expect(activeListenerCounts).toEqual([0, 0]);
+    pool.terminate();
+  });
+
+  it('cleans up listeners when postMessage throws synchronously and keeps the pool usable', async () => {
+    const { activeListenerCounts } = installFakeWorker({ throwOnPostMessageCall: 1 });
+    const pool = createBrowserPropagationPool(2);
+
+    await expect(pool.buildPacked!(OBJECTS, T0_MS, T1_MS)).rejects.toThrow(/sync postMessage failure/);
+    expect(activeListenerCounts).toEqual([0, 0]);
+
+    const batches = await pool.buildPacked!(OBJECTS, T0_MS, T1_MS);
+    expect(batches).toHaveLength(2);
+    expect(activeListenerCounts).toEqual([0, 0]);
+    pool.terminate();
+  });
+
+  it('rejects and cleans up listeners on worker messageerror and keeps the pool usable', async () => {
+    const { activeListenerCounts } = installFakeWorker({ messageErrorOnBuildCall: 1 });
+    const pool = createBrowserPropagationPool(2);
+
+    await expect(pool.buildPacked!(OBJECTS, T0_MS, T1_MS)).rejects.toThrow(/deserialization failed/);
+    expect(activeListenerCounts).toEqual([0, 0]);
+
+    const batches = await pool.buildPacked!(OBJECTS, T0_MS, T1_MS);
+    expect(batches).toHaveLength(2);
+    expect(activeListenerCounts).toEqual([0, 0]);
     pool.terminate();
   });
 });

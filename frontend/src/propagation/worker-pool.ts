@@ -113,14 +113,35 @@ function postAndWait<T extends WorkerResponse>(
       cleanup();
       reject(new Error(`Propagation worker failed: ${event.message}`));
     };
+    const onMessageError = () => {
+      cleanup();
+      reject(new Error('Propagation worker message deserialization failed'));
+    };
     function cleanup() {
       worker.removeEventListener('message', onMessage);
       worker.removeEventListener('error', onError);
+      worker.removeEventListener('messageerror', onMessageError);
     }
     worker.addEventListener('message', onMessage);
     worker.addEventListener('error', onError);
-    worker.postMessage(message);
+    worker.addEventListener('messageerror', onMessageError);
+    try {
+      worker.postMessage(message);
+    } catch (error) {
+      cleanup();
+      reject(error);
+    }
   });
+}
+
+async function allOrFirstError<T>(promises: readonly Promise<T>[]): Promise<T[]> {
+  const settled = await Promise.allSettled(promises);
+  const values: T[] = [];
+  for (const result of settled) {
+    if (result.status === 'rejected') throw result.reason;
+    values.push(result.value);
+  }
+  return values;
 }
 
 function unpackBatches(
@@ -168,39 +189,35 @@ export function createBrowserPropagationPool(poolSize: number): PropagationPool 
     () => new Worker(new URL('./propagation.worker.js', import.meta.url), { type: 'module' }),
   );
   let initializedFor: readonly ObjectMeta[] | null = null;
-  let initPromise: Promise<void> | null = null;
+  let queue: Promise<void> = Promise.resolve();
+
+  function enqueue<T>(run: () => Promise<T>): Promise<T> {
+    const next = queue.then(run, run);
+    queue = next.then(() => undefined, () => undefined);
+    return next;
+  }
 
   async function ensureInitialized(objects: readonly ObjectMeta[]): Promise<void> {
-    if (initializedFor === objects && initPromise) {
-      return initPromise;
-    }
+    if (initializedFor === objects) return;
     const shards: WorkerInitItem[][] = workers.map(() => []);
     for (let i = 0; i < objects.length; i++) {
       const object = objects[i];
       shards[i % workers.length].push({ index: i, norad: object.norad, record: object.record });
     }
-    const pending = Promise.all(
+    await allOrFirstError(
       workers.map((worker, i) => postAndWait(worker, { type: 'init', items: shards[i] }, isInitAck)),
-    ).then(() => undefined);
+    );
     initializedFor = objects;
-    initPromise = pending;
-    try {
-      await pending;
-    } catch (error) {
-      if (initPromise === pending) {
-        initializedFor = null;
-        initPromise = null;
-      }
-      throw error;
-    }
   }
 
-  async function buildPacked(objects: readonly ObjectMeta[], t0Ms: number, t1Ms: number): Promise<PackedSegmentBatch[]> {
-    await ensureInitialized(objects);
-    const replies = await Promise.all(
-      workers.map((worker) => postAndWait(worker, { type: 'build', t0Ms, t1Ms }, isPacked)),
-    );
-    return replies.map((reply) => ({ indices: reply.indices, values: reply.values }));
+  function buildPacked(objects: readonly ObjectMeta[], t0Ms: number, t1Ms: number): Promise<PackedSegmentBatch[]> {
+    return enqueue(async () => {
+      await ensureInitialized(objects);
+      const replies = await allOrFirstError(
+        workers.map((worker) => postAndWait(worker, { type: 'build', t0Ms, t1Ms }, isPacked)),
+      );
+      return replies.map((reply) => ({ indices: reply.indices, values: reply.values }));
+    });
   }
 
   return {
