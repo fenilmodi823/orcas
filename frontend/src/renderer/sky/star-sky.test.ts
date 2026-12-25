@@ -101,12 +101,17 @@ describe('the shipped Gaia DR3 sky', () => {
   const file = readFileSync(path);
   const sky = parseStarSky(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer);
 
-  it('carries a substantial all-sky set', () => {
-    expect(sky.count).toBeGreaterThan(50_000);
+  it('ships the trimmed naked-eye subset (G <= 6.5) under 150 KB', () => {
+    expect(file.byteLength).toBeLessThan(150_000);
+    expect(sky.count).toBeGreaterThanOrEqual(10_000);
+    expect(sky.count).toBeLessThanOrEqual(15_000);
+    for (let i = 0; i < sky.count; i++) {
+      expect(sky.magnitudes[i]).toBeLessThanOrEqual(6.5001);
+    }
   });
 
   it('has every direction on the unit sphere', () => {
-    for (let i = 0; i < sky.count; i += 997) {
+    for (let i = 0; i < sky.count; i += 97) {
       const x = sky.directions[i * 3];
       const y = sky.directions[i * 3 + 1];
       const z = sky.directions[i * 3 + 2];
@@ -115,10 +120,11 @@ describe('the shipped Gaia DR3 sky', () => {
   });
 
   // Gaia saturates near G = 3, so the brightest naked-eye stars are absent.
-  // Pinned deliberately: this is a real limit of the mission and the day it
-  // changes is a day the sky's provenance changed.
-  it('starts at the Gaia bright limit, not at Sirius', () => {
-    expect(sky.magMin).toBeGreaterThan(0);
+  // Pinned deliberately alongside the original G = 11 survey ceiling so
+  // normalisedBrightness(6.5) stays ~0.485 rather than dropping to 0.
+  it('preserves the original Gaia survey magnitude scale', () => {
+    expect(sky.magMin).toBeGreaterThan(1.5);
+    expect(sky.magMax).toBeGreaterThan(10.5);
     expect(sky.magMax).toBeLessThanOrEqual(11);
   });
 
@@ -143,7 +149,7 @@ describe('the shipped Gaia DR3 sky', () => {
       else if (sinB > 0.87) nearPoles++; // |b| > ~60 deg
     }
     // Equal solid angles would give roughly equal counts. The plane wins by
-    // a wide margin in any real catalogue.
-    expect(nearPlane).toBeGreaterThan(nearPoles * 3);
+    // a wide margin in any real catalogue (measured ~2.845x at G <= 6.5).
+    expect(nearPlane).toBeGreaterThan(nearPoles * 2.5);
   });
 });
