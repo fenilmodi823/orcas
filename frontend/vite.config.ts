@@ -1,9 +1,40 @@
 import { defineConfig } from 'vitest/config';
+import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
+const CRITICAL_FONT_RE =
+  /archivo-latin-wdth-normal-.*\.woff2$|jetbrains-mono-latin-400-normal-.*\.woff2$/;
+
+function preloadCriticalFonts(): Plugin {
+  return {
+    name: 'preload-critical-fonts',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        if (!ctx.bundle) return html;
+        const tags = Object.keys(ctx.bundle)
+          .filter((file) => CRITICAL_FONT_RE.test(file))
+          .sort()
+          .map((file) => ({
+            tag: 'link',
+            attrs: {
+              rel: 'preload',
+              as: 'font',
+              type: 'font/woff2',
+              crossorigin: true,
+              href: `/${file}`,
+            },
+            injectTo: 'head' as const,
+          }));
+        return { html, tags };
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), preloadCriticalFonts()],
   server: {
     host: '0.0.0.0',
     port: 5173,
