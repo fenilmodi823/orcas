@@ -17,25 +17,25 @@ const opal = (date: string, cover: string): string =>
 /** Keyed by body id. Venus has none: see `NO_MAP_NOTE`. */
 export const PLANET_MAPS: Readonly<Record<string, PlanetMap>> = {
   mercury: {
-    url: '/textures/mercury-2048.jpg',
+    url: '/textures/mercury-2048.webp',
     source: 'MESSENGER MDIS',
     note:
       'MESSENGER global mosaic (NASA/JHU APL/Carnegie Institution, via USGS), its 750 nm filter alone, so grey. ' +
       'It covers 86.7° N to 87.1° S; small gaps are filled flat with their band’s colour.',
   },
   mars: {
-    url: '/textures/mars-2048.jpg',
+    url: '/textures/mars-2048.webp',
     source: 'Viking orbiters',
     note: 'Viking orbiter global mosaic, colourised (MDIM 2.1, NASA Ames, via USGS, 2009): pole to pole.',
   },
-  jupiter: { url: '/textures/jupiter-3600.jpg', source: 'Hubble OPAL, Dec 2025', note: opal('11 December 2025', '82.5° N to 79.2° S') },
+  jupiter: { url: '/textures/jupiter-3600.webp', source: 'Hubble OPAL, Dec 2025', note: opal('11 December 2025', '82.5° N to 79.2° S') },
   saturn: {
-    url: '/textures/saturn-1800.jpg',
+    url: '/textures/saturn-1800.webp',
     source: 'Hubble OPAL, Aug 2025',
     note: opal('29 August 2025', '77.1° N to 82.7° S, except a band from 2.1° S to 6.7° N that the rings hid'),
   },
-  uranus: { url: '/textures/uranus-720.jpg', source: 'Hubble OPAL, Nov 2024', note: opal('9 November 2024', '89.8° N to 1.5° S') },
-  neptune: { url: '/textures/neptune-720.jpg', source: 'Hubble OPAL, Aug 2025', note: opal('24–25 August 2025', '39.9° N to 89.8° S') },
+  uranus: { url: '/textures/uranus-720.webp', source: 'Hubble OPAL, Nov 2024', note: opal('9 November 2024', '89.8° N to 1.5° S') },
+  neptune: { url: '/textures/neptune-720.webp', source: 'Hubble OPAL, Aug 2025', note: opal('24–25 August 2025', '39.9° N to 89.8° S') },
 };
 
 export const NO_MAP_NOTE: Readonly<Record<string, string>> = {

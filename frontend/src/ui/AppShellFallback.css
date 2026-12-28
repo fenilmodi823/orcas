@@ -1,0 +1,41 @@
+.app-shell-fallback {
+  position: fixed;
+  inset: 0;
+  background: var(--void);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.app-shell-fallback__topbar {
+  position: absolute;
+  top: var(--edge-inset);
+  left: var(--edge-inset);
+  right: var(--edge-inset);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.app-shell-fallback__bar {
+  height: 32px;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-control);
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+}
+
+.app-shell-fallback__bar--brand {
+  width: 7.5rem;
+}
+
+.app-shell-fallback__bar--status {
+  width: min(14rem, 42vw);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app-shell-fallback__bar {
+    background: var(--glass-fill-solid);
+  }
+}

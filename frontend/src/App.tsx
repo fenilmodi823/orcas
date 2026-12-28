@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { LandingSequence } from './landing/LandingSequence.js';
 import { useGlobalHotkeys } from './state/use-global-hotkeys.js';
 import { useReducedMotion } from './state/use-reduced-motion.js';
+import { AppShellFallback } from './ui/AppShellFallback.js';
 
 // Lazy-loaded so the design lab stays out of the main bundle (Rules.md:
 // < 300 KB gzipped before the 3D chunk). No router dependency — a path
@@ -31,7 +32,7 @@ const SimulationView = lazy(() =>
 function Simulation() {
   return (
     <>
-      <Suspense fallback={null}>
+      <Suspense fallback={<AppShellFallback />}>
         <SimulationView />
       </Suspense>
       {/* Mounted alongside the Canvas, never gating it — Branding.md:
@@ -55,35 +56,35 @@ export function App() {
 
   if (window.location.pathname === '/design') {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<AppShellFallback />}>
         <DesignLab />
       </Suspense>
     );
   }
   if (window.location.pathname === '/catalog') {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<AppShellFallback />}>
         <CatalogDebug />
       </Suspense>
     );
   }
   if (window.location.pathname === '/propagation') {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<AppShellFallback />}>
         <PropagationDebug />
       </Suspense>
     );
   }
   if (window.location.pathname === '/keyframes') {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<AppShellFallback />}>
         <SimulationDebug />
       </Suspense>
     );
   }
   if (window.location.pathname === '/points') {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<AppShellFallback />}>
         <PointsDebug />
       </Suspense>
     );

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createPropagationPool, createInProcessRunner } from '../propagation/worker-pool.js';
+import { createPropagationPool, createInProcessRunner, type PropagationPool } from '../propagation/worker-pool.js';
+import { buildPackedSegments, sampleSegment } from '../propagation/segment-builder.js';
 import { rebuildRing, createEmptyRing } from './keyframe-ring.js';
 import { createFrameState, evaluateFrame, Flag } from './frame-state.js';
 import { makeTestCatalog } from './test-fixtures.js';
@@ -89,5 +90,56 @@ describe('evaluateFrame', () => {
     const frameState = createFrameState(objects.length);
     evaluateFrame(frameState, ring, objects, T1_MS); // exactly t1Ms
     expect(frameState.flags[0] & Flag.Stale).toBe(0);
+  });
+
+  it('matches sampleSegment on a packed SoA ring and leaves stale slots untouched', async () => {
+    const skipIndex = 3;
+    const packedPool: PropagationPool = {
+      buildSegments: createPropagationPool([createInProcessRunner(satrecs)]).buildSegments,
+      async buildPacked(objs, t0Ms, t1Ms) {
+        const items = objs
+          .map((o, index) => ({ index, satrec: satrecs.get(o.norad)!, noradId: o.norad }))
+          .filter((item) => item.index !== skipIndex);
+        return [buildPackedSegments(items, new Date(t0Ms), new Date(t1Ms))];
+      },
+      terminate() {},
+    };
+
+    const { ring, ok } = await rebuildRing(createEmptyRing(), packedPool, objects, T0_MS, T1_MS);
+    expect(ok).toBe(true);
+    expect(ring.count).toBe(objects.length);
+    expect(ring.validCount).toBe(objects.length - 1);
+    expect(ring.valid[skipIndex]).toBe(0);
+
+    const frameState = createFrameState(objects.length);
+    const mutablePositions = frameState.positions as Float32Array;
+    mutablePositions[skipIndex * 3] = 1234.5;
+    mutablePositions[skipIndex * 3 + 1] = -234.5;
+    mutablePositions[skipIndex * 3 + 2] = 56.25;
+
+    const epochMs = T0_MS + 17_500;
+    evaluateFrame(frameState, ring, objects, epochMs);
+
+    expect(frameState.flags[skipIndex]).toBe(Flag.Stale);
+    expect(frameState.positions[skipIndex * 3]).toBe(1234.5);
+    expect(frameState.positions[skipIndex * 3 + 1]).toBe(-234.5);
+    expect(frameState.positions[skipIndex * 3 + 2]).toBe(56.25);
+
+    const lazyMap = ring.segments;
+    expect(ring.segments).toBe(lazyMap);
+    expect(lazyMap.size).toBe(objects.length - 1);
+
+    for (let i = 0; i < objects.length; i++) {
+      if (i === skipIndex) continue;
+      expect(frameState.flags[i]).toBe(Flag.None);
+      const sampled = sampleSegment(lazyMap.get(objects[i].norad)!, epochMs);
+      expect(Math.abs(frameState.positions[i * 3] - Math.fround(sampled.position.x))).toBe(0);
+      expect(Math.abs(frameState.positions[i * 3 + 1] - Math.fround(sampled.position.y))).toBe(0);
+      expect(Math.abs(frameState.positions[i * 3 + 2] - Math.fround(sampled.position.z))).toBe(0);
+      expect(Math.abs(frameState.positions[i * 3] - sampled.position.x)).toBeLessThan(1e-3);
+      expect(Math.abs(frameState.velocities[i * 3] - Math.fround(sampled.velocity.x))).toBe(0);
+      expect(Math.abs(frameState.velocities[i * 3 + 1] - Math.fround(sampled.velocity.y))).toBe(0);
+      expect(Math.abs(frameState.velocities[i * 3 + 2] - Math.fround(sampled.velocity.z))).toBe(0);
+    }
   });
 });

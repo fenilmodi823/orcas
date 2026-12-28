@@ -29,11 +29,13 @@ import type { SatRec } from 'satellite.js';
  * that rotation leaves the path ~35 km off its own satellite at LEO in
  * 2026 (full IAU-1976 precession since J2000).
  *
- * ponytail: samples are spaced uniformly in TIME, not in eccentric
- * anomaly. Brief §F.6 wants eccentric-anomaly spacing so points land
- * where the curve bends; for `e < 0.01` — every object M1.7b draws — the
- * two are visually identical. Switch to eccentric-anomaly stepping when a
- * high-eccentricity path (Molniya, GTO) is first drawn.
+ * Samples are spaced uniformly in **eccentric anomaly** `E` (rad), mapping
+ * each `E_i = E_0 - π + 2πi / (N - 1)` back to UTC sample time `at` (ms) via
+ * Kepler's equation `M = E - e sin E`. This concentrates vertices around
+ * high-curvature perigee on HEO / Molniya / GTO orbits while keeping the span
+ * equal to exactly one mean orbital period (`periodMs`, since
+ * `sin(E_0 + π) = sin(E_0 - π)`), placing odd-sample midpoints exactly at
+ * `atMs`, and reducing to uniform time stepping as `e → 0`.
  */
 
 /** Enough to keep a LEO orbit's curvature under a pixel at typical framing,
@@ -42,6 +44,37 @@ import type { SatRec } from 'satellite.js';
 export const DEFAULT_PATH_SAMPLES = 180;
 
 const SECONDS_PER_DAY = 86_400;
+const TWO_PI = Math.PI * 2;
+const DEG_TO_RAD = Math.PI / 180;
+const MAX_ECCENTRICITY = 0.9899;
+const KEPLER_MAX_ITERATIONS = 12;
+const KEPLER_TOLERANCE_RAD = 1e-11;
+
+/**
+ * Solve Kepler's equation `M = E - e sin E` for eccentric anomaly `E` (rad)
+ * using Newton-Raphson (up to 12 iterations, stopping when `|ΔE| < 1e-11` rad).
+ * Up to 12 iterations guarantees convergence across `e ∈ [0, 0.9899]` even near
+ * `M = 0` / `2π` where initializing at `E = π` takes ~9–11 steps.
+ *
+ * Frame-independent orbital-element helper (pure scalar math).
+ *
+ * @param meanAnomalyRad Mean anomaly `M` (rad); wrapped into `[0, 2π)`.
+ * @param eccentricity Orbital eccentricity (dimensionless); clamped to `[0, 0.9899]`.
+ * @returns Eccentric anomaly `E` (rad).
+ */
+export function solveEccentricAnomalyRad(meanAnomalyRad: number, eccentricity: number): number {
+  const e = Math.min(MAX_ECCENTRICITY, Math.max(0, eccentricity));
+  const m = ((meanAnomalyRad % TWO_PI) + TWO_PI) % TWO_PI;
+  if (e < 1e-8) return m;
+
+  let E = e > 0.8 ? Math.PI : m;
+  for (let iter = 0; iter < KEPLER_MAX_ITERATIONS; iter++) {
+    const delta = (E - e * Math.sin(E) - m) / (1 - e * Math.cos(E));
+    E -= delta;
+    if (Math.abs(delta) < KEPLER_TOLERANCE_RAD) break;
+  }
+  return E;
+}
 
 export class OrbitPathError extends Error {
   constructor(
@@ -82,13 +115,14 @@ export interface SampleOrbitPathArgs {
 }
 
 /**
- * Sample one full orbital period into `out` as ECI positions in km, three
- * floats per sample.
+ * Sample one full orbital period into `out` as approximate-`J2000` positions
+ * in `km` (three floats per sample), rotating each `TEME` (`km`) SGP4 state via
+ * `temeToJ2000Matrix(at)` at its sample UTC instant (`ms` since Unix epoch).
  *
- * The span is centred on `atMs` — half a period behind, half ahead — so the
- * object sits in the middle of its own path rather than at one end. That
- * matters for a decaying orbit, where the path a full period ahead is
- * visibly different from the path behind.
+ * Samples are spaced uniformly in eccentric anomaly `E` (`rad`) centred on
+ * `E_0` at `atMs` (`ms`), covering `[-π, +π]` in `E` and therefore exactly one
+ * mean orbital period (`86400 / MEAN_MOTION` s, converted to `ms`). For odd
+ * `samples`, the middle index `(samples - 1) / 2` lands at `dE = 0` (`atMs`).
  *
  * Throws `OrbitPathError` if any sample fails to propagate. Deliberately
  * all-or-nothing: a path silently missing its far half looks like a real
@@ -106,14 +140,21 @@ export function sampleOrbitPath(args: SampleOrbitPathArgs): Float32Array {
   }
 
   const periodMs = orbitalPeriodSec(record) * 1000;
-  const startMs = atMs - periodMs / 2;
-  // samples - 1 intervals, so the first and last samples are exactly one
-  // period apart. Not samples, which would leave a one-step gap and make
-  // the "does not close" gap larger than the physics alone.
-  const stepMs = periodMs / (samples - 1);
+  const nRadPerMs = TWO_PI / periodMs;
+  const e = Math.min(MAX_ECCENTRICITY, Math.max(0, record.ECCENTRICITY));
+  const recordEpochMs = Date.parse(record.EPOCH);
+  const m0Rad =
+    record.MEAN_ANOMALY * DEG_TO_RAD +
+    (Number.isFinite(recordEpochMs) ? (atMs - recordEpochMs) * nRadPerMs : 0);
+  const e0Rad = solveEccentricAnomalyRad(m0Rad, e);
+  const mCenterUnwrapped = e0Rad - e * Math.sin(e0Rad);
 
   for (let i = 0; i < samples; i++) {
-    const at = new Date(startMs + i * stepMs);
+    // samples - 1 intervals, so E spans exactly [-π, +π] (one full period in M).
+    const dE = -Math.PI + (TWO_PI * i) / (samples - 1);
+    const Ei = e0Rad + dE;
+    const dM = Ei - e * Math.sin(Ei) - mCenterUnwrapped;
+    const at = new Date(atMs + dM / nRadPerMs);
     const toJ2000 = temeToJ2000Matrix(at);
     try {
       const state = propagate(satrec, at, noradId);

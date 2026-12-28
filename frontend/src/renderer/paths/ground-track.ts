@@ -1,41 +1,33 @@
+import { Matrix4 } from 'three';
 import {
+  gmstRad,
   propagate,
   PropagationFailedError,
   temeToJ2000Matrix,
-  applyMat3,
+  WGS84_A_KM,
+  WGS84_B_KM,
   type OmmRecord,
 } from '@orcas/physics';
 import type { SatRec } from 'satellite.js';
 import { orbitalPeriodSec } from './orbit-path.js';
 
 /**
- * Sampling one object's sub-satellite ground track (brief §I M1.7, "ground
- * tracks").
+ * Sampling one object's true rotating-Earth sub-satellite ground track on the
+ * lifted WGS84 ellipsoid (brief §I M1.7, spec §4.5).
  *
- * ⚠️ **Rendered as a radial projection, not true Earth-fixed geodetic
- * lat/lon.** The scene's Earth mesh does not rotate — GMST-driven Earth
- * rotation is explicitly M1.11 (`memory.md` Next actions #11), not built
- * yet. Converting to real geodetic longitude (`@orcas/physics`'s
- * `eciToGeodeticDeg`, which subtracts GMST) and drawing it on a
- * non-rotating globe would put the track tens to hundreds of degrees away
- * from the satellite that owns it within minutes, since GMST advances
- * ~360°/day while the mesh stands still — a severe, immediately visible
- * bug, not a subtle one. Instead each sample is the object's own J2000
- * position (the same rotation `orbit-path.ts` applies, so the track stays
- * in lockstep with the rendered satellite and its orbit path) scaled down
- * to the Earth's render radius: by construction every sample sits exactly
- * on the ray from Earth's centre through the satellite at that instant, so
- * it can never drift out from underneath it.
+ * Each sample is propagated in TEME (`km`), rotated into Earth-fixed ECEF
+ * (`+X` Greenwich Prime Meridian, `+Y` `90° E`, `+Z` North Pole) using GMST
+ * (`rad`) at that sample's UTC instant, and radially projected onto the lifted
+ * WGS84 ellipsoid (`WGS84_A_KM + GROUND_TRACK_OFFSET_KM`,
+ * `WGS84_B_KM + GROUND_TRACK_OFFSET_KM`). `GroundTracks.tsx` places the
+ * rendered lines inside a group rotated every frame by
+ * `groundTrackEarthToJ2000Matrix` (`ECEF → J2000`), locking every track
+ * rigidly to the rotating Earth mesh so LEO tracks trace true sinusoidal
+ * S-curves and geostationary tracks stay stationary over their longitude.
  *
- * Consequence worth knowing before looking at it: without true Earth
- * rotation, one full orbital period's track is close to a repeating ring
- * near the orbit's own great-circle shape, not the sinusoidal S-curve a
- * real (rotating-Earth) ground track shows on a map — that shape returns
- * once M1.11 lands.
- *
- * `azimuthsRad` (ECI-frame `atan2(y, x)`, not geodetic longitude) rides
- * alongside the positions purely so `ground-track-split.ts` can detect the
- * atan2 branch-cut wraparound and avoid drawing a chord through the globe.
+ * `azimuthsRad` holds Earth-fixed longitude `atan2(ye, xe)` (`[-π, π]` rad) so
+ * `ground-track-split.ts` breaks the track cleanly at the `±180°` Pacific
+ * antimeridian instead of drawing a chord through the globe.
  *
  * ponytail: samples are spaced uniformly in TIME, matching orbit-path.ts's
  * own D-D precedent (`e < 0.01` for every M1.7b consumer, where time and
@@ -44,8 +36,30 @@ import { orbitalPeriodSec } from './orbit-path.js';
  */
 
 export const DEFAULT_GROUND_TRACK_SAMPLES = 180;
-const EARTH_RADIUS_KM = 6371;
-const GROUND_TRACK_OFFSET_KM = 2; // lifts the line clear of the Earth mesh's surface
+/** Lifts the rendered ground-track line clear of the WGS84 Earth surface (`km`). */
+export const GROUND_TRACK_OFFSET_KM = 2;
+
+const _precession = new Matrix4();
+const _spin = new Matrix4();
+
+/**
+ * Rigid-body transform from Earth-fixed ECEF (`km`: `+X` Greenwich Prime
+ * Meridian, `+Y` `90° E`, `+Z` North Pole) to approximate-J2000 (`km`) at UTC
+ * instant `at`: `out = T_J2000(at) · R_z(gmstRad(at))`.
+ *
+ * Uses module-level scratch matrices (zero per-call allocation), matching
+ * `earth-orientation.ts`.
+ *
+ * @param at UTC instant (`Date`, internally ms since Unix epoch).
+ * @param out Destination `Matrix4` overwritten in place (`ECEF km → J2000 km`).
+ * @returns `out`.
+ */
+export function groundTrackEarthToJ2000Matrix(at: Date, out: Matrix4): Matrix4 {
+  const m = temeToJ2000Matrix(at).m;
+  _precession.set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1);
+  _spin.makeRotationZ(gmstRad(at));
+  return out.multiplyMatrices(_precession, _spin);
+}
 
 export class GroundTrackError extends Error {
   constructor(
@@ -61,28 +75,34 @@ export interface SampleGroundTrackArgs {
   readonly satrec: SatRec;
   readonly record: OmmRecord;
   readonly noradId: string;
-  /** Centre of the sampled span, ms since the Unix epoch. */
+  /** Centre of the sampled span (`ms` since the Unix epoch, UTC). */
   readonly atMs: number;
   readonly samples?: number;
   /** Reused across calls to keep this allocation-free on the resample
-   * cadence. Must hold `samples * 3` floats. */
+   * cadence. Must hold `samples * 3` floats (`km`, ECEF). */
   readonly outPositions?: Float32Array;
-  /** Must hold `samples` floats. */
+  /** Must hold `samples` floats (`rad`, Earth-fixed longitude in `[-π, π]`). */
   readonly outAzimuthsRad?: Float32Array;
 }
 
 export interface GroundTrackSamples {
+  /** Sub-satellite surface points (`km`, Earth-fixed ECEF on lifted WGS84). */
   readonly positions: Float32Array;
+  /** Earth-fixed longitude per sample (`rad`, `[-π, π]`). */
   readonly azimuthsRad: Float32Array;
 }
 
 /**
- * Sample one full orbital period's sub-satellite track into `positions` (km,
- * J2000 axes, radially projected onto the Earth's render radius) and
- * `azimuthsRad` (ECI-frame azimuth per sample). Throws `GroundTrackError`
- * if any sample fails to propagate — all-or-nothing, same reasoning as
- * `sampleOrbitPath`: a track silently missing its far half looks like a
- * real track that simply stops.
+ * Sample one full orbital period's sub-satellite track centred on `atMs` (`ms`,
+ * UTC) by propagating SGP4 in `TEME` (`km`), rotating each sample by
+ * `gmstRad(at)` (`rad`) into Earth-fixed `ECEF` (`km`), and radially
+ * projecting onto the lifted WGS84 ellipsoid (`WGS84_A_KM + 2 km`,
+ * `WGS84_B_KM + 2 km`). Writes Earth-fixed longitude `atan2(ye, xe)` (`rad`)
+ * into `azimuthsRad`.
+ *
+ * Throws `GroundTrackError` if any sample fails to propagate — all-or-nothing,
+ * same reasoning as `sampleOrbitPath`: a track silently missing its far half
+ * looks like a real track that simply stops.
  */
 export function sampleGroundTrack(args: SampleGroundTrackArgs): GroundTrackSamples {
   const { satrec, record, noradId, atMs } = args;
@@ -101,19 +121,26 @@ export function sampleGroundTrack(args: SampleGroundTrackArgs): GroundTrackSampl
   const periodMs = orbitalPeriodSec(record) * 1000;
   const startMs = atMs - periodMs / 2;
   const stepMs = periodMs / (samples - 1);
-  const renderRadiusKm = EARTH_RADIUS_KM + GROUND_TRACK_OFFSET_KM;
+  const aKm = WGS84_A_KM + GROUND_TRACK_OFFSET_KM;
+  const bKm = WGS84_B_KM + GROUND_TRACK_OFFSET_KM;
+  const invASq = 1 / (aKm * aKm);
+  const invBSq = 1 / (bKm * bKm);
 
   for (let i = 0; i < samples; i++) {
     const at = new Date(startMs + i * stepMs);
     try {
-      const state = propagate(satrec, at, noradId);
-      const p = applyMat3(temeToJ2000Matrix(at), state.positionEciKm);
-      const r = Math.hypot(p.x, p.y, p.z);
-      const scale = renderRadiusKm / r;
-      positions[i * 3] = p.x * scale;
-      positions[i * 3 + 1] = p.y * scale;
-      positions[i * 3 + 2] = p.z * scale;
-      azimuthsRad[i] = Math.atan2(p.y, p.x);
+      const p = propagate(satrec, at, noradId).positionEciKm;
+      const theta = gmstRad(at);
+      const cosT = Math.cos(theta);
+      const sinT = Math.sin(theta);
+      const xe = p.x * cosT + p.y * sinT;
+      const ye = -p.x * sinT + p.y * cosT;
+      const ze = p.z;
+      const scale = 1 / Math.sqrt((xe * xe + ye * ye) * invASq + ze * ze * invBSq);
+      positions[i * 3] = xe * scale;
+      positions[i * 3 + 1] = ye * scale;
+      positions[i * 3 + 2] = ze * scale;
+      azimuthsRad[i] = Math.atan2(ye, xe);
     } catch (error) {
       if (error instanceof PropagationFailedError) throw new GroundTrackError(noradId, error);
       throw error;

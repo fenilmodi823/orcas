@@ -6,6 +6,7 @@ import {
   type OmmRecord,
 } from '@orcas/physics';
 import { useManeuverStore } from '../state/maneuver-store.js';
+import { DvControl } from './DvControl.js';
 import './ManeuverSandbox.css';
 
 interface Props {
@@ -35,65 +36,6 @@ function formatPc(pc: number, isContact: boolean): string {
   const exp = Math.floor(Math.log10(pc));
   const mant = pc / 10 ** exp;
   return `${mant.toFixed(1)} × 10^${exp}`;
-}
-
-function formatDv(ms: number): string {
-  const sign = ms > 0 ? '+' : '';
-  return `${sign}${ms.toFixed(2)} m/s`;
-}
-
-function clampDv(v: number): number {
-  return Math.max(-0.5, Math.min(0.5, Math.round(v * 100) / 100));
-}
-
-function DvControl({
-  label,
-  sub,
-  ariaName,
-  value,
-  onChange,
-}: {
-  readonly label: string;
-  readonly sub: string;
-  readonly ariaName: string;
-  readonly value: number;
-  readonly onChange: (next: number) => void;
-}) {
-  return (
-    <div className="maneuver-sandbox__slider">
-      <div className="maneuver-sandbox__slider-head">
-        <span>{label}<sub>{sub}</sub></span>
-        <span className="maneuver-sandbox__mono">{formatDv(value)}</span>
-      </div>
-      <div className="maneuver-sandbox__track-row">
-        <button
-          type="button"
-          className="maneuver-sandbox__step"
-          aria-label={`Decrease ${ariaName} by 0.01 m/s`}
-          onClick={() => onChange(clampDv(value - 0.01))}
-        >
-          −
-        </button>
-        <input
-          type="range"
-          min={-0.5}
-          max={0.5}
-          step={0.01}
-          value={value}
-          aria-label={`${ariaName} in metres per second`}
-          onChange={(e) => onChange(Number(e.target.value))}
-        />
-        <button
-          type="button"
-          className="maneuver-sandbox__step"
-          aria-label={`Increase ${ariaName} by 0.01 m/s`}
-          onClick={() => onChange(clampDv(value + 0.01))}
-        >
-          +
-        </button>
-      </div>
-    </div>
-  );
 }
 
 /**

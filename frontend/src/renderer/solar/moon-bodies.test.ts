@@ -123,11 +123,11 @@ describe('moons as they look (S6b2)', () => {
   it("fetches a moon's map once it covers a pixel, and only once", () => {
     const far: string[] = [];
     setUp(1e9, far).moons.dispose(); // Io under a pixel at 10⁹ km
-    expect(far).not.toContain('/textures/io-2048.jpg');
+    expect(far).not.toContain('/textures/io-2048.webp');
     const loads: string[] = [];
     const { moons } = setUp(1e5, loads);
     moons.update(t, planets, PLANETS.map((p) => bodyPositionKm(bodyById(p.name.toLowerCase())!, t, planets, new Vector3())!), bodyPositionKm(bodyById('sun')!, t, planets, new Vector3())!, new PerspectiveCamera(), viewport, 'io', null);
-    expect(loads.filter((u) => u === '/textures/io-2048.jpg')).toHaveLength(1);
+    expect(loads.filter((u) => u === '/textures/io-2048.webp')).toHaveLength(1);
     moons.dispose();
   });
 

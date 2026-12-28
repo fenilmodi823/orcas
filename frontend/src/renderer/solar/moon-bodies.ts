@@ -1,13 +1,13 @@
 // frontend/src/renderer/solar/moon-bodies.ts
 import { BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, Points, SphereGeometry, Vector3, type Camera, type Texture } from 'three';
-import { iauBodyAxesJ2000, SUN_RADIUS_KM, visibleDiskFraction } from '@orcas/physics';
+import { iauBodyAxesJ2000 } from '@orcas/physics';
 import type { PlanetEphemeris } from '../../data/planet-ephemeris.js';
 import { MOON_SYSTEMS, moonSystem, requestMoonSystem, type MoonSystemId } from '../../data/moon-systems.js';
 import { readColorToken } from '../scene-colors.js';
-import { layerFade } from '../scale-fade.js';
 import { taperLine } from '../live/line-taper.js';
 import type { Occluder } from '../earth/body-label-layout.js';
-import { MOONS, moonSystemOf, SYSTEM_RADIUS_KM } from './moons.js';
+import { MOONS, moonSystemOf } from './moons.js';
+import { moonSunlitFraction, moonSystemFade, ownTrailFade } from './moon-eclipse.js';
 import { MOON_MAPS } from './moon-maps.js';
 import { loadPlanetMap } from './planet-maps.js';
 import { PLANETS } from './planets.js';
@@ -31,39 +31,11 @@ const _basis = new Matrix4();
 const _x = new Vector3();
 const _y = new Vector3();
 const _z = new Vector3();
-/** NASA's `DefaultVisibleFar` fades over half its size again (blur 0.5); ORCAS starts at its 20 px label rule. */
-const OWN_TRAIL_FROM_PX = 20;
-const OWN_TRAIL_TO_PX = 30;
-const _toSun = new Vector3();
-const _toPlanet = new Vector3();
 const _offset = new Vector3();
 
 const planetIndexOf = (system: MoonSystemId) => PLANETS.findIndex((p) => p.name.toLowerCase() === system);
 
-/** How much of a moon system to draw: S4's rule for the satellites, the system's extent seen from its planet. */
-export function moonSystemFade(system: MoonSystemId, cameraToPlanetKm: number): number {
-  return layerFade(SYSTEM_RADIUS_KM[system], cameraToPlanetKm);
-}
-
-/** A moon's own trail goes as its disc grows from 20 to 30 px, as NASA hides a large body's trail and label. */
-export function ownTrailFade(discPx: number): number {
-  return Math.min(1, Math.max(0, (OWN_TRAIL_TO_PX - discPx) / (OWN_TRAIL_TO_PX - OWN_TRAIL_FROM_PX)));
-}
-
-/**
- * The fraction of the Sun's disc a moon sees past its planet: the conical model Tier 1 uses for the Earth
- * (`visibleDiskFraction`), the planet a sphere of its equatorial radius, which the moons cross near its equator.
- * Input: geocentric km. Output: 0 in the umbra, 1 in full Sun.
- */
-export function moonSunlitFraction(moonKm: Vector3, planetKm: Vector3, planetRadiusKm: number, sunKm: Vector3): number {
-  _toSun.copy(sunKm).sub(moonKm);
-  _toPlanet.copy(planetKm).sub(moonKm);
-  const planetDistKm = _toPlanet.length();
-  if (planetDistKm <= planetRadiusKm) return 0;
-  const a = Math.asin(Math.min(1, SUN_RADIUS_KM / _toSun.length()));
-  const b = Math.asin(planetRadiusKm / planetDistKm);
-  return visibleDiskFraction(a, b, _toSun.angleTo(_toPlanet));
-}
+export { moonSunlitFraction, moonSystemFade, ownTrailFade } from './moon-eclipse.js';
 
 export interface MoonBodies {
   readonly group: Group;
@@ -77,14 +49,8 @@ export interface MoonBodies {
   /** The drawn moons' spheres: they hide labels (NASA: only bodies do) and bound the near plane. */
   readonly occluders: readonly Occluder[];
   update(
-    epochMs: number,
-    planets: PlanetEphemeris | null,
-    planetKm: readonly Vector3[] | null,
-    sunKm: Vector3,
-    camera: Camera,
-    viewport: Viewport,
-    hoveredId: string | null,
-    selectedId: string | null,
+    epochMs: number, planets: PlanetEphemeris | null, planetKm: readonly Vector3[] | null, sunKm: Vector3,
+    camera: Camera, viewport: Viewport, hoveredId: string | null, selectedId: string | null,
   ): void;
   dispose(): void;
 }

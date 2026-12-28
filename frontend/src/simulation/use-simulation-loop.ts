@@ -3,13 +3,12 @@ import type { ObjectMeta } from '../data/catalog-types.js';
 import { createBrowserPropagationPool } from '../propagation/worker-pool.js';
 import { createEmptyRing, rebuildRing, type KeyframeRing } from './keyframe-ring.js';
 import { createFrameState, evaluateFrame, type FrameState } from './frame-state.js';
-import { rebuildWindowFor, stepClock } from './loop.js';
+import { rebuildWindowFor, stepClock, windowMsForRate } from './loop.js';
 import { epochMsToTicks } from '../time/clock.js';
 
-// ponytail: fixed window for every object, not per-object chooseStepSeconds
+// ponytail: uniform window for every object, not per-object chooseStepSeconds
 // (brief §A.5) — that needs the active-set/LOD data M1.3's renderer owns.
 // Upgrade when this hook gets a real active set to read from.
-const WINDOW_MS = 30_000;
 const MAX_DT_MS = 100; // brief §A.7 step 0: tab-switch clamp
 const POOL_SIZE = 2;
 
@@ -78,7 +77,8 @@ export function useSimulationLoop(
       if (building) return;
       building = true;
       // Built ahead of the clock in whichever direction it is running.
-      const { t0Ms, t1Ms } = rebuildWindowFor(epochMs, playingRef.current ? rateRef.current : 0, WINDOW_MS);
+      const activeRate = playingRef.current ? rateRef.current : 0;
+      const { t0Ms, t1Ms } = rebuildWindowFor(epochMs, activeRate, windowMsForRate(activeRate));
       void rebuildRing(ringRef.current, pool, objects, t0Ms, t1Ms).then((result) => {
         ringRef.current = result.ring;
         building = false;

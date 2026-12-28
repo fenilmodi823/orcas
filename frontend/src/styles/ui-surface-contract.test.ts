@@ -17,13 +17,25 @@ const RUNTIME_CSS_VARS = new Set([
   '--glass-surface-shadow',
 ]);
 
-function collectCssFiles(dir: string): string[] {
+function collectFiles(dir: string, match: (fullPath: string) => boolean): string[] {
   return readdirSync(dir).flatMap((entry) => {
     const full = join(dir, entry);
-    if (statSync(full).isDirectory()) return collectCssFiles(full);
-    return full.endsWith('.css') ? [full] : [];
+    if (statSync(full).isDirectory()) return collectFiles(full, match);
+    return match(full) ? [full] : [];
   });
 }
+
+const collectCssFiles = (dir: string) => collectFiles(dir, (p) => p.endsWith('.css'));
+const collectTsFiles = (dir: string) =>
+  collectFiles(dir, (p) => /\.tsx?$/.test(p) && !/\.test\.tsx?$/.test(p));
+
+const HOTSPOT_FILES = [
+  'simulation/SimulationView.tsx',
+  'renderer/live/LiveScene.tsx',
+  'renderer/solar/moon-bodies.ts',
+  'ui/ManeuverSandbox.tsx',
+  'renderer/sky/StarSky.tsx',
+] as const;
 
 function readNormalized(filePath: string): string {
   return readFileSync(filePath, 'utf8').replace(/\r\n/g, '\n');
@@ -53,6 +65,7 @@ function lineCount(content: string): number {
 }
 
 const cssFiles = collectCssFiles(SRC_DIR);
+const tsFiles = collectTsFiles(SRC_DIR);
 const tokenVars = extractDefinedVars(stripComments(readNormalized(TOKENS_PATH)));
 
 describe('cross-site UI surface and geometry contract (Design.md §14)', () => {
@@ -122,6 +135,28 @@ describe('cross-site UI surface and geometry contract (Design.md §14)', () => {
       const count = lineCount(readNormalized(file));
       if (count > 250) {
         violations.push(`${relative(SRC_DIR, file)}: ${count} lines (> 250)`);
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it('keeps every non-test TS/TSX file at or below 250 lines', () => {
+    const violations: string[] = [];
+    for (const file of tsFiles) {
+      const count = lineCount(readNormalized(file));
+      if (count > 250) {
+        violations.push(`${relative(SRC_DIR, file).replace(/\\/g, '/')}: ${count} lines (> 250)`);
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it('keeps the five decompressed hotspot files at or below 220 lines', () => {
+    const violations: string[] = [];
+    for (const rel of HOTSPOT_FILES) {
+      const count = lineCount(readNormalized(join(SRC_DIR, rel)));
+      if (count > 220) {
+        violations.push(`${rel}: ${count} lines (> 220)`);
       }
     }
     expect(violations).toEqual([]);

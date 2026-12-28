@@ -11,6 +11,7 @@ import {
   OrbitPathError,
   orbitalPeriodSec,
   sampleOrbitPath,
+  solveEccentricAnomalyRad,
   toLineSegments,
 } from './orbit-path.js';
 
@@ -41,6 +42,45 @@ function issLikeRecord(overrides: Partial<OmmRecord> = {}): OmmRecord {
 }
 
 const EPOCH_MS = Date.parse('2026-08-13T20:35:52.287Z');
+
+describe('solveEccentricAnomalyRad', () => {
+  const TWO_PI = Math.PI * 2;
+  const norm = (rad: number) => ((rad % TWO_PI) + TWO_PI) % TWO_PI;
+
+  it('solves Kepler equation across eccentricities and quadrants', () => {
+    const eccentricities = [0, 0.2, 0.74, 0.95];
+    const meanAnomalies = [
+      0,
+      0.01,
+      Math.PI / 4,
+      Math.PI / 2,
+      (3 * Math.PI) / 4,
+      Math.PI,
+      (5 * Math.PI) / 4,
+      (3 * Math.PI) / 2,
+      (7 * Math.PI) / 4,
+      TWO_PI - 0.1,
+    ];
+    for (const e of eccentricities) {
+      for (const m of meanAnomalies) {
+        const E = solveEccentricAnomalyRad(m, e);
+        const residual = Math.abs(norm(E - e * Math.sin(E)) - norm(m));
+        const wrappedResidual = Math.min(residual, TWO_PI - residual);
+        expect(wrappedResidual, `e=${e}, m=${m}, E=${E}`).toBeLessThan(1e-10);
+      }
+    }
+  });
+
+  it('normalizes negative and multi-turn mean anomalies and clamps eccentricity', () => {
+    const mNeg = -Math.PI / 2;
+    const eNeg = solveEccentricAnomalyRad(mNeg, -0.5);
+    expect(eNeg).toBeCloseTo(norm(mNeg), 12);
+
+    const eClamped = solveEccentricAnomalyRad(Math.PI / 3, 1.2);
+    const residual = Math.abs(eClamped - 0.9899 * Math.sin(eClamped) - Math.PI / 3);
+    expect(residual).toBeLessThan(1e-10);
+  });
+});
 
 describe('orbitalPeriodSec', () => {
   // The ISS orbits about every 93 minutes. If this ever drifts far from
@@ -111,14 +151,15 @@ describe('sampleOrbitPath', () => {
 
   // The points render in J2000 (segment-builder.ts rotates them); a path
   // left in raw TEME sits ~35 km off its own satellite at LEO in 2026.
+  // Use an odd sample count so the centre index lands at dE = 0 (exact atMs).
   it('rotates each sample from TEME into J2000', () => {
-    const periodMs = orbitalPeriodSec(record) * 1000;
-    const stepMs = periodMs / (DEFAULT_PATH_SAMPLES - 1);
-    const mid = Math.floor(DEFAULT_PATH_SAMPLES / 2);
-    const tMid = new Date(EPOCH_MS - periodMs / 2 + mid * stepMs);
+    const samples = 181;
+    const mid = 90;
+    const centeredPath = sampleOrbitPath({ satrec, record, noradId: '25544', atMs: EPOCH_MS, samples });
+    const tMid = new Date(EPOCH_MS);
     const teme = propagate(satrec, tMid, '25544').positionEciKm;
     const j2000 = applyMat3(temeToJ2000Matrix(tMid), teme);
-    const sample = { x: path[mid * 3], y: path[mid * 3 + 1], z: path[mid * 3 + 2] };
+    const sample = { x: centeredPath[mid * 3], y: centeredPath[mid * 3 + 1], z: centeredPath[mid * 3 + 2] };
     // The sample equals the J2000-rotated position, not the raw TEME one.
     expect(Math.hypot(sample.x - j2000.x, sample.y - j2000.y, sample.z - j2000.z)).toBeLessThan(0.001);
     expect(Math.hypot(sample.x - teme.x, sample.y - teme.y, sample.z - teme.z)).toBeGreaterThan(1);
@@ -171,6 +212,59 @@ describe('sampleOrbitPath', () => {
         atMs: EPOCH_MS + 400 * 86_400_000,
       }),
     ).toThrow(OrbitPathError);
+  });
+
+  it('clusters samples around perigee on a high-eccentricity Molniya HEO orbit', () => {
+    const molniya = issLikeRecord({
+      MEAN_MOTION: 2.006,
+      ECCENTRICITY: 0.74,
+      INCLINATION: 63.4,
+      MEAN_ANOMALY: 0,
+      BSTAR: 0,
+      MEAN_MOTION_DOT: 0,
+    });
+    const molniyaSatrec = satrecFromOmm(molniya);
+    const samples = 181;
+    const heoPath = sampleOrbitPath({
+      satrec: molniyaSatrec,
+      record: molniya,
+      noradId: '25544',
+      atMs: EPOCH_MS,
+      samples,
+    });
+
+    let under15000Km = 0;
+    let maxPerigeeChordKm = 0;
+    let maxUnder15000ChordKm = 0;
+    let prevR = Infinity;
+    for (let i = 0; i < samples; i++) {
+      const x = heoPath[i * 3];
+      const y = heoPath[i * 3 + 1];
+      const z = heoPath[i * 3 + 2];
+      const r = Math.hypot(x, y, z);
+      if (r < 15_000) under15000Km++;
+      if (i > 0) {
+        const dx = x - heoPath[(i - 1) * 3];
+        const dy = y - heoPath[(i - 1) * 3 + 1];
+        const dz = z - heoPath[(i - 1) * 3 + 2];
+        const chord = Math.hypot(dx, dy, dz);
+        if (r < 15_000 && prevR < 15_000 && chord > maxUnder15000ChordKm) {
+          maxUnder15000ChordKm = chord;
+        }
+        // True perigee cap (r < 8,500 km, where r_p ≈ 6,905 km); under uniform
+        // E stepping Δs = a·√(1 − e² cos²E)·ΔE is ~623 km at perigee, ~670 km
+        // at 8,500 km, and ~820–831 km at 15,000 km (vs ~2,383 km uniform time).
+        if (r < 8_500 && prevR < 8_500 && chord > maxPerigeeChordKm) {
+          maxPerigeeChordKm = chord;
+        }
+      }
+      prevR = r;
+    }
+
+    expect(under15000Km).toBeGreaterThan(40);
+    expect(maxPerigeeChordKm).toBeGreaterThan(0);
+    expect(maxPerigeeChordKm).toBeLessThan(700);
+    expect(maxUnder15000ChordKm).toBeLessThan(900);
   });
 });
 
