@@ -22,7 +22,7 @@ import {
   makeSlot,
   type PathSlot,
 } from './path-slot.js';
-import { subtractCameraOffset } from '../camera-relative.js';
+import { writeClippedSegments } from '../live/line-clip.js';
 import { layerFade, SATELLITE_LAYER_RADIUS_KM } from '../scale-fade.js';
 import { patchLineMaterial } from '../live/line-trim.js';
 
@@ -38,6 +38,8 @@ interface Props {
  * centred on the object. */
 const RESAMPLE_INTERVAL_MS = 5_000;
 const RESAMPLE_EPOCH_DRIFT_MS = 60_000;
+const INIT_POSITIONS = new Float32Array(DEFAULT_PATH_SAMPLES * 3);
+const _negCam = { x: 0, y: 0, z: 0 };
 
 /**
  * Permanent orbit paths for the featured set, plus one for the current
@@ -55,17 +57,12 @@ const RESAMPLE_EPOCH_DRIFT_MS = 60_000;
  * (Q9.3 raises it to 60). Batch into one LineSegments2 only if draw
  * calls bite at M1.8.
  *
- * Camera-relative (found live 2026-09-12: flickering points behind a
- * followed satellite, same class of bug Tier1Objects/Trails were fixed
- * for). `positions` holds the absolute km from the last resample (0.2 Hz
- * — real SGP4 work, deliberately throttled); every frame, cheaply copies
- * that into `cameraRelative`, subtracts the camera, and re-uploads —
- * 180 floats, not the expensive part. `line.position` tracks the camera
- * every frame this way, not just at resample time, so the anchor never
- * goes more than one frame stale even while a resample is 5 s away.
- * `computeLineDistances()` only needs to run once per resample: it reads
- * relative distances between consecutive points, which a uniform
- * per-frame translation never changes.
+ * Camera-relative & Float64-clipped: `positions` holds absolute J2000 km
+ * in `Float64Array` from the last 0.2 Hz resample (avoiding GEO/HEO
+ * Float32 quantization). Every frame, `writeClippedSegments` subtracts the
+ * camera and clips near/close-up segments against the 5-plane frustum in
+ * Float64 straight into `instanceStart.data.array` with zero allocations,
+ * while `line.position` tracks the camera.
  */
 export function OrbitPaths({ frameStateRef, objects, byNorad }: Props): React.ReactElement {
   const { camera } = useThree();
@@ -115,18 +112,21 @@ export function OrbitPaths({ frameStateRef, objects, byNorad }: Props): React.Re
 
   function pushGeometry(line: Line2, slot: PathSlot): void {
     patchLineMaterial(line.material); // the reversed-depth near trim; a no-op after the first time
-    line.geometry.setPositions(slot.positions);
+    if (line.geometry.getAttribute('instanceStart')?.count !== DEFAULT_PATH_SAMPLES - 1) {
+      line.geometry.setPositions(INIT_POSITIONS);
+    }
     line.geometry.setColors(slot.colors, 4);
     line.geometry.instanceCount = DEFAULT_PATH_SAMPLES - 1;
-    line.computeLineDistances();
+    line.frustumCulled = false; // segment buffer is updated camera-relative every frame
     line.visible = true;
     slot.drawn = true;
   }
 
   function applyCameraRelative(line: Line2, slot: PathSlot, camX: number, camY: number, camZ: number): void {
-    slot.cameraRelative.set(slot.positions);
-    subtractCameraOffset(slot.cameraRelative, DEFAULT_PATH_SAMPLES, camX, camY, camZ);
-    line.geometry.setPositions(slot.cameraRelative);
+    _negCam.x = -camX;
+    _negCam.y = -camY;
+    _negCam.z = -camZ;
+    writeClippedSegments(line.geometry, slot.positions, DEFAULT_PATH_SAMPLES, _negCam, camera);
     line.position.set(camX, camY, camZ);
   }
 

@@ -271,4 +271,60 @@ describe('spacecraft on screen (S6c1)', () => {
     expect(craft.path.visible).toBe(false);
     craft.dispose();
   });
+
+  it('fades a spacecraft trail and mission path out cleanly at close-up 3D-model zoom (NASA Eyes rule)', () => {
+    load();
+    const { craft } = make();
+    const i = at('voyager-1');
+    craft.update(NOV_4, planets, camera(7e8), viewport, null, 'voyager-1');
+    const sc = craft.scKm[i]!.clone();
+    const closeCam = new PerspectiveCamera(35, 1, 5e-5, 1e11);
+    closeCam.position.copy(sc).add(new Vector3(0.04, 0, 0)); // 40 m from Voyager 1
+    closeCam.lookAt(sc);
+    closeCam.updateMatrixWorld(true);
+    closeCam.updateProjectionMatrix();
+
+    craft.update(NOV_4, planets, closeCam, viewport, null, 'voyager-1');
+    expect(craft.trails[i]!.visible).toBe(false);
+    expect(craft.trails[i]!.material.opacity).toBe(0);
+    expect(craft.path.visible).toBe(false);
+    expect(craft.path.material.opacity).toBe(0);
+    craft.dispose();
+  });
+
+  it('clips Voyager 1 trail and mission path segments in Float64 during approach (1 km away, near = 5 cm)', () => {
+    load();
+    const { craft } = make();
+    const i = at('voyager-1');
+    craft.update(NOV_4, planets, camera(7e8), viewport, null, 'voyager-1');
+    const sc = craft.scKm[i]!.clone();
+    const approachCam = new PerspectiveCamera(35, 1, 5e-5, 1e11);
+    // 1 km away: apparent radius ~10 px (< 20 px fade start), so both trail and path stay visible.
+    approachCam.position.copy(sc).add(new Vector3(1, 0, 0));
+    approachCam.lookAt(sc);
+    approachCam.updateMatrixWorld(true);
+    approachCam.updateProjectionMatrix();
+
+    craft.update(NOV_4, planets, approachCam, viewport, null, 'voyager-1');
+    expect(craft.trails[i]!.visible).toBe(true);
+    expect(craft.path.visible).toBe(true);
+
+    // The trail's final segment ends at Voyager 1 (1 km away) and starts ~3e6 km back; it must be clipped to the frustum.
+    const trailSeg = dataOf(craft.trails[i]!, 'instanceStart');
+    const last = trailSeg.length - 6;
+    const p0 = new Vector3(trailSeg[last], trailSeg[last + 1], trailSeg[last + 2]);
+    const p1 = new Vector3(trailSeg[last + 3], trailSeg[last + 4], trailSeg[last + 5]);
+    expect(p0.distanceTo(p1)).toBeGreaterThan(1e-3);
+    expect(p0.length()).toBeLessThan(100); // clipped from ~3e6 km to metres/kilometres around the frustum!
+    expect(p1.length()).toBeLessThan(100);
+    for (const v of [p0, p1]) {
+      const world = v.clone().add(approachCam.position);
+      const view = world.clone().applyMatrix4(approachCam.matrixWorldInverse);
+      expect(view.z).toBeLessThan(-0.5 * approachCam.near);
+      const ndc = world.clone().project(approachCam);
+      expect(Math.abs(ndc.x)).toBeLessThanOrEqual(1.26);
+      expect(Math.abs(ndc.y)).toBeLessThanOrEqual(1.26);
+    }
+    craft.dispose();
+  });
 });

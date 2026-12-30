@@ -4,6 +4,7 @@ import { iauBodyAxesJ2000 } from '@orcas/physics';
 import type { PlanetEphemeris } from '../../data/planet-ephemeris.js';
 import { MOON_SYSTEMS, moonSystem, requestMoonSystem, type MoonSystemId } from '../../data/moon-systems.js';
 import { readColorToken } from '../scene-colors.js';
+import { writeClippedSegments } from '../live/line-clip.js';
 import { taperLine } from '../live/line-taper.js';
 import type { Occluder } from '../earth/body-label-layout.js';
 import { MOONS, moonSystemOf } from './moons.js';
@@ -12,7 +13,7 @@ import { MOON_MAPS } from './moon-maps.js';
 import { loadPlanetMap } from './planet-maps.js';
 import { PLANETS } from './planets.js';
 import { horizonsGeocentricKm } from './system-centres.js';
-import { createFatLine, writeOffsetPositions, writeSegments } from './orbit-line.js';
+import { createFatLine } from './orbit-line.js';
 import { TRAIL_ALPHA, TRAIL_HOVER_WIDTH_PX, TRAIL_SAMPLES, TRAIL_WIDTH_PX, writeMoonTrail, writeTrailColours } from './moon-trails.js';
 import { createPlanetDotMaterial, createPlanetMaterial } from './planet-materials.js';
 import type { Viewport } from './planet-bodies.js';
@@ -111,7 +112,6 @@ export function createMoonBodies(anisotropy = 1, loadMap: typeof loadPlanetMap =
     return line;
   });
   const trailKm = new Float64Array(TRAIL_SAMPLES * 3);
-  const linePoints = new Float32Array(TRAIL_SAMPLES * 3);
 
   const dotGeometry = new BufferGeometry();
   const dotPositions = new Float32Array(MOONS.length * 3);
@@ -188,8 +188,7 @@ export function createMoonBodies(anisotropy = 1, loadMap: typeof loadPlanetMap =
         // The trail is centre-relative and ends at the moon now, so the centre is the moon less its last point.
         const last = (TRAIL_SAMPLES - 1) * 3;
         _offset.set(at.x - (trailKm[last] ?? 0) - cam.x, at.y - (trailKm[last + 1] ?? 0) - cam.y, at.z - (trailKm[last + 2] ?? 0) - cam.z);
-        writeOffsetPositions(trailKm, TRAIL_SAMPLES, _offset, linePoints);
-        writeSegments(trail.geometry, linePoints, TRAIL_SAMPLES);
+        writeClippedSegments(trail.geometry, trailKm, TRAIL_SAMPLES, _offset, camera);
         trail.position.copy(cam);
         const hovered = moon.id === hoveredId;
         trail.material.opacity = f * ownTrailFade(discPx) * (hovered ? 1 / TRAIL_ALPHA : 1); // hover: full opacity, NASA's

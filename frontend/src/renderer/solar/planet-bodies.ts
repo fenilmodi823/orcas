@@ -5,14 +5,13 @@ import { bodyStateKm, type PlanetEphemeris } from '../../data/planet-ephemeris.j
 import { readColorToken } from '../scene-colors.js';
 import type { Occluder } from '../earth/body-label-layout.js';
 import { EARTH_NAIF_ID, PLANETS, SUN_NAIF_ID } from './planets.js';
+import { writeClippedSegments } from '../live/line-clip.js';
 import {
   ORBIT_LINE_HOVER_WIDTH_PX,
   ORBIT_LINE_WIDTH_PX,
   ORBIT_SAMPLES,
   createFatLine,
-  writeOffsetPositions,
   writeOrbitColours,
-  writeSegments,
 } from './orbit-line.js';
 import { applyPlanetCentre } from './system-centres.js';
 import { createPlanetDotMaterial, createPlanetMaterial } from './planet-materials.js';
@@ -121,7 +120,6 @@ export function createPlanetBodies(anisotropy = 1): PlanetBodies {
   }
 
   const ellipse = new Float64Array(ORBIT_SAMPLES * 3);
-  const linePoints = new Float32Array(ORBIT_SAMPLES * 3);
   const lines = PLANETS.map((planet) => {
     const colours = new Float32Array(ORBIT_SAMPLES * 4);
     const c = readColorToken(planet.token, planet.fallback);
@@ -207,8 +205,7 @@ export function createPlanetBodies(anisotropy = 1): PlanetBodies {
         const v = { x: state.velocity.x - sun.velocity.x, y: state.velocity.y - sun.velocity.y, z: state.velocity.z - sun.velocity.z };
         line.visible = writeOsculatingEllipse(r, v, planet.muKm3S2, ORBIT_SAMPLES, ellipse);
         if (!line.visible) return;
-        writeOffsetPositions(ellipse, ORBIT_SAMPLES, offset, linePoints);
-        writeSegments(line.geometry, linePoints, ORBIT_SAMPLES);
+        writeClippedSegments(line.geometry, ellipse, ORBIT_SAMPLES, offset, camera);
         line.position.copy(cam);
         line.material.resolution.set(viewport.cssWidth * viewport.dpr, viewport.cssHeight * viewport.dpr);
         const hovered = i === hoveredIndex;

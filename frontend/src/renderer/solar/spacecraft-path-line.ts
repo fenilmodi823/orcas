@@ -1,32 +1,41 @@
 // frontend/src/renderer/solar/spacecraft-path-line.ts
-import type { InterleavedBufferAttribute } from 'three';
+import type { Camera } from 'three';
 import type { Line2, LineGeometry } from 'three-stdlib';
+import { getModelManifest } from '../../data/use-model-manifest.js';
+import { writeClippedSegments } from '../live/line-clip.js';
+import { modelFrameRadiusKm } from '../models/model-placement.js';
+import { modelFor } from '../models/model-registry.js';
+import { SPACECRAFT_PROXY_SCALE_KM } from '../models/spacecraft-proxy.js';
+import { ownTrailFade } from './moon-eclipse.js';
 import { createFatLine } from './orbit-line.js';
 import { writeSegmentAlpha } from './segment-alpha.js';
 import { MISSION_PATH_MAX_POINTS } from './spacecraft-path.js';
 import { SEGMENT_PREDICTED } from './spacecraft-trail.js';
 
 /**
- * `points + offset` straight into a fat line's segment buffer, the sum in float64 before the float32 store
- * (B.21), with no per-segment allocation. Input: km (3 per point); output: km, camera-relative.
+ * `points + offset` straight into a fat line's segment buffer in float64 before the float32 store
+ * (B.21), with Float64 frustum clipping when `camera` is given so close-up views of long cruise
+ * segments never jitter or overflow GPU trim/guard-band precision.
  */
 export function writeOffsetSegments(
   geometry: LineGeometry,
   points: Float64Array,
   count: number,
   offset: { x: number; y: number; z: number },
+  camera?: Camera,
 ): void {
-  const data = (geometry.getAttribute('instanceStart') as InterleavedBufferAttribute).data;
-  const out = data.array as Float32Array;
-  for (let i = 0; i < count - 1; i++) {
-    for (let k = 0; k < 2; k++) {
-      const p = (i + k) * 3;
-      out[i * 6 + k * 3] = (points[p] ?? 0) + offset.x;
-      out[i * 6 + k * 3 + 1] = (points[p + 1] ?? 0) + offset.y;
-      out[i * 6 + k * 3 + 2] = (points[p + 2] ?? 0) + offset.z;
-    }
-  }
-  data.needsUpdate = true;
+  writeClippedSegments(geometry, points, count, offset, camera);
+}
+
+/**
+ * Close-up fade for a spacecraft's own trail and mission path (NASA Eyes `DefaultVisibleFar`,
+ * matching `moon-bodies.ts`): fades smoothly from 1 to 0 as the craft's 3D radius grows from
+ * 20 px to 30 px on screen so no flat line slices through the 3D hull at arrival zoom.
+ */
+export function spacecraftTrailFade(id: string, distKm: number, pxPerRadian: number): number {
+  const row = modelFor(getModelManifest(), { kind: 'spacecraft', id });
+  const r = row ? modelFrameRadiusKm(row) : SPACECRAFT_PROXY_SCALE_KM;
+  return ownTrailFade((r / Math.max(distKm, r)) * pxPerRadian);
 }
 
 const PATH_ALPHA = 0.7;
@@ -81,13 +90,14 @@ export function createPathLine(colour: { r: number; g: number; b: number }, widt
       offset: { x: number; y: number; z: number },
       cam: { x: number; y: number; z: number },
       pxPerKm: number,
+      camera?: Camera,
     ): void {
       const want = dashSegmentsFor(predictedKm, pxPerKm);
       if (want !== dash) {
         writeSegmentAlpha(line.geometry, kindsNow, countNow, flat, want);
         dash = want;
       }
-      writeOffsetSegments(line.geometry, points, count, offset);
+      writeOffsetSegments(line.geometry, points, count, offset, camera);
       line.position.set(cam.x, cam.y, cam.z);
     },
   };

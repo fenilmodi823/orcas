@@ -74,4 +74,15 @@ describe('writePathBuffers', () => {
       RangeError,
     );
   });
+
+  it('preserves sub-millimetre Float64 precision at HEO apogee (~150,000 km) without Float32 quantization', () => {
+    const src = new Float64Array([150_000.000123, -42_164.000456, 12_345.000789, 150_000.001, -42_164.001, 12_345.001]);
+    const positions = new Float64Array(6);
+    const colors = new Float32Array(8);
+    writePathBuffers(src, 2, rgb, positions, colors);
+    // Float32 at 150,000 km has 1 ULP = 0.015625 km (15.6 m); Float64 must keep exact 0.123 m precision.
+    expect(positions[0]).toBe(150_000.000123);
+    expect(positions[1]).toBe(-42_164.000456);
+    expect(positions[2]).toBe(12_345.000789);
+  });
 });
