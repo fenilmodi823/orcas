@@ -10,7 +10,8 @@ import {
   loadSceneTextures,
 } from './earth-materials.js';
 import { createSunSprite, sunSpriteSize } from './sun-sprite.js';
-import { createFatLine, ORBIT_SAMPLES, writeOffsetPositions, writeOrbitColours, writeSegments } from '../solar/orbit-line.js';
+import { writeClippedSegments } from '../live/line-clip.js';
+import { createFatLine, ORBIT_SAMPLES, writeOrbitColours } from '../solar/orbit-line.js';
 import { MOON_ORBIT_HOVER_WIDTH_PX, MOON_ORBIT_OPACITY, MOON_ORBIT_WIDTH_PX, writeMoonOrbit } from './moon-orbit.js';
 import { layerFade, MOON_LAYER_RADIUS_KM, SATELLITE_LAYER_RADIUS_KM } from '../scale-fade.js';
 
@@ -83,7 +84,6 @@ export function createEarthSunMoon(): EarthSunMoonSystem {
   const orbit = createFatLine(ORBIT_SAMPLES, orbitColours, MOON_ORBIT_OPACITY, MOON_ORBIT_WIDTH_PX);
   orbit.visible = false;
   const orbitKm = new Float64Array(ORBIT_SAMPLES * 3);
-  const orbitPoints = new Float32Array(ORBIT_SAMPLES * 3);
   const minusCamera = new Vector3();
 
   const group = new Group();
@@ -129,8 +129,7 @@ export function createEarthSunMoon(): EarthSunMoonSystem {
       const fade = layerFade(MOON_LAYER_RADIUS_KM, camDistKm);
       orbit.visible = fade > 0 && writeMoonOrbit(epochMs, orbitKm);
       if (orbit.visible) {
-        writeOffsetPositions(orbitKm, ORBIT_SAMPLES, minusCamera.copy(camera.position).negate(), orbitPoints);
-        writeSegments(orbit.geometry, orbitPoints, ORBIT_SAMPLES);
+        writeClippedSegments(orbit.geometry, orbitKm, ORBIT_SAMPLES, minusCamera.copy(camera.position).negate(), camera);
         orbit.position.copy(camera.position);
         orbit.material.opacity = fade * (moonHovered ? 1 : MOON_ORBIT_OPACITY); // hover: full, as NASA's
         orbit.material.linewidth = moonHovered ? MOON_ORBIT_HOVER_WIDTH_PX : MOON_ORBIT_WIDTH_PX;

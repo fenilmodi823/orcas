@@ -102,7 +102,9 @@ export function orbitalPeriodSec(record: OmmRecord): number {
   return SECONDS_PER_DAY / revsPerDay;
 }
 
-export interface SampleOrbitPathArgs {
+export type PathFloatBuffer = Float32Array | Float64Array;
+
+export interface SampleOrbitPathArgs<T extends PathFloatBuffer = Float32Array> {
   readonly satrec: SatRec;
   readonly record: OmmRecord;
   readonly noradId: string;
@@ -111,7 +113,7 @@ export interface SampleOrbitPathArgs {
   readonly samples?: number;
   /** Reused across calls to keep this allocation-free on the resample
    * cadence. Must hold `samples * 3` floats. */
-  readonly out?: Float32Array;
+  readonly out?: T;
 }
 
 /**
@@ -129,12 +131,12 @@ export interface SampleOrbitPathArgs {
  * orbit that simply stops, which is worse than no path at all. The caller
  * draws nothing for that object and the object keeps its point.
  */
-export function sampleOrbitPath(args: SampleOrbitPathArgs): Float32Array {
+export function sampleOrbitPath<T extends PathFloatBuffer = Float32Array>(args: SampleOrbitPathArgs<T>): T {
   const { satrec, record, noradId, atMs } = args;
   const samples = args.samples ?? DEFAULT_PATH_SAMPLES;
   if (samples < 2) throw new RangeError(`a path needs at least 2 samples, got ${samples}`);
 
-  const out = args.out ?? new Float32Array(samples * 3);
+  const out = (args.out ?? new Float32Array(samples * 3)) as T;
   if (out.length < samples * 3) {
     throw new RangeError(`out holds ${out.length} floats, need ${samples * 3}`);
   }

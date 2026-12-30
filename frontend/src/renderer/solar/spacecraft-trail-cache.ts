@@ -16,6 +16,8 @@ export interface TrailCache {
   lengthS: number; // trail length, s
   manifest: HorizonsManifest | null;
   extentKm: number; // farthest point from the centre, km
+  predictedKm: number; // mean predicted segment length, km, for zoom-aware dashing
+  dash: number; // last dashSegments written into instanceColorStart
 }
 
 export const createTrailCache = (): TrailCache => ({
@@ -27,6 +29,8 @@ export const createTrailCache = (): TrailCache => ({
   lengthS: 0,
   manifest: null,
   extentKm: 0,
+  predictedKm: 0,
+  dash: 0,
 });
 
 /** Whether the cached trail is stale: no trail, another centre or manifest, or the clock moved a quarter sample (either way). */

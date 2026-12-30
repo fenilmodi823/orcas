@@ -39,9 +39,8 @@ export interface PathSlot {
   noradId: string;
   satrec: SatRec;
   rgb: { r: number; g: number; b: number }; // read once from the tokens
-  sample: Float32Array; // DEFAULT_PATH_SAMPLES * 3 — sampleOrbitPath's out
-  positions: Float32Array; // DEFAULT_PATH_SAMPLES * 3 — absolute km, written at resample
-  cameraRelative: Float32Array; // DEFAULT_PATH_SAMPLES * 3 — `positions` minus the camera, refreshed every frame
+  sample: Float64Array; // DEFAULT_PATH_SAMPLES * 3 — sampleOrbitPath's out (Float64 avoids GEO/HEO jitter)
+  positions: Float64Array; // DEFAULT_PATH_SAMPLES * 3 — absolute J2000 km, written at resample
   colors: Float32Array; // DEFAULT_PATH_SAMPLES * 4 — LineGeometry.setColors(_, 4)
   lastWallMs: number;
   lastEpochMs: number;
@@ -59,9 +58,8 @@ export function makeSlot(
     noradId,
     satrec,
     rgb,
-    sample: new Float32Array(DEFAULT_PATH_SAMPLES * 3),
-    positions: new Float32Array(DEFAULT_PATH_SAMPLES * 3),
-    cameraRelative: new Float32Array(DEFAULT_PATH_SAMPLES * 3),
+    sample: new Float64Array(DEFAULT_PATH_SAMPLES * 3),
+    positions: new Float64Array(DEFAULT_PATH_SAMPLES * 3),
     colors: new Float32Array(DEFAULT_PATH_SAMPLES * 4),
     lastWallMs: 0,
     lastEpochMs: 0,

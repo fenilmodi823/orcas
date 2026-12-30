@@ -25,10 +25,10 @@ export const TRAIL_FLOOR = 0.15;
  * caller-owned and reused across resamples — this function allocates nothing.
  */
 export function writePathBuffers(
-  samplesKm: Float32Array,
+  samplesKm: Float32Array | Float64Array,
   sampleCount: number,
   rgb: { r: number; g: number; b: number },
-  positions: Float32Array,
+  positions: Float32Array | Float64Array,
   colors: Float32Array,
 ): void {
   if (positions.length < sampleCount * 3) {

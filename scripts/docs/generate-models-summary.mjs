@@ -58,11 +58,6 @@ function fmtInt(n) {
   return n.toLocaleString('en-US');
 }
 
-function fmtPct(part, total) {
-  if (total === 0) return '0.00%';
-  return `${((part / total) * 100).toFixed(2)}%`;
-}
-
 function escCell(value) {
   return String(value ?? '').replaceAll('|', '\\|').replaceAll(/\r?\n/g, ' ').trim();
 }
@@ -177,12 +172,12 @@ function parseTier1Classes() {
   const partsBlock = partsBlockMatch[1];
 
   const classDescriptions = {
-    'constellation-flat': 'Flat bus with single solar wing (`PAYLOAD`/`UNKNOWN` matching `STARLINK`, `ONEWEB`, `KUIPER`, `QIANFAN`, `G60`)',
-    'geo-comms': 'Box bus with twin solar wings and dual dish reflectors (`PAYLOAD` in `GEO`)',
-    'science-telescope': 'Cylindrical optical tube, aperture ring, skewed baffle, and twin wings (named observatories & 7 pinned NORAD IDs)',
-    'rocket-body': 'Three-stage cylindrical booster with engine skirt and adapter cone (`ROCKET BODY`)',
-    debris: 'Three sheared, tumbled structural plates/fragments (`DEBRIS`)',
-    'standard-payload': 'Box bus with nadir-pointing nub (`+Y`) and twin solar wings (remaining `PAYLOAD`/`UNKNOWN`)',
+    'constellation-flat': 'Starlink, OneWeb, Kuiper, Qianfan, G60',
+    'geo-comms': 'GEO payloads',
+    'science-telescope': `Named observatories & ${telescopeNorads.size} pinned NORADs`,
+    'rocket-body': 'Spent upper stages',
+    debris: 'Tracked debris',
+    'standard-payload': 'Remaining payloads & unknown',
   };
 
   function extractArrayBody(srcText, keyToken) {
@@ -289,11 +284,6 @@ function keyId(key) {
   return key.kind === 'norad' ? `norad:${key.norad}` : `spacecraft:${key.id}`;
 }
 
-function resourceNameFromSource(sourcePath) {
-  if (!sourcePath) return '—';
-  return basename(sourcePath).replace(/\.glb$/i, '');
-}
-
 function loadSnapshot() {
   const metaPath = resolve(REPO_ROOT, 'data/site/meta.json');
   const catalogPath = resolve(REPO_ROOT, 'data/site/catalog.json.gz');
@@ -301,7 +291,7 @@ function loadSnapshot() {
   if (!existsSync(catalogPath)) {
     return { available: false, meta, catalog: null, metaSource: meta ? 'data/site/meta.json' : null };
   }
-  const catalog = JSON.parse(gunzipSync(readFileSync(catalogPath), 'utf8'));
+  const catalog = JSON.parse(gunzipSync(readFileSync(catalogPath)).toString('utf8'));
   const metaSource = meta
     ? 'data/site/meta.json + data/site/catalog.json.gz'
     : 'data/site/catalog.json.gz (data/site/meta.json absent)';
@@ -358,6 +348,48 @@ function computeCatalogStats(catalog, physics, classifyTier1, earthModelNorads) 
   };
 }
 
+function fmtTris(n) {
+  return n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+}
+
+function fmtSizeM(m) {
+  return `${Number(m).toFixed(m >= 10 ? 1 : 2).replace(/\.00$/, '.0')} m`;
+}
+
+function groupByGlb(models) {
+  const map = new Map();
+  for (const m of models) {
+    const file = basename(m.file);
+    const list = map.get(file) ?? [];
+    list.push(m);
+    map.set(file, list);
+  }
+  return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+}
+
+function compactNameList(names) {
+  if (names.length === 1) return names[0];
+  const m = names[0].match(/^(.+?)\s+(\d+)$/);
+  if (m && names.every((n) => n.startsWith(`${m[1]} `))) {
+    const nums = names.map((n) => Number(n.slice(m[1].length + 1)));
+    const contiguous = nums.every((v, i) => i === 0 || v === nums[i - 1] + 1);
+    return contiguous ? `${m[1]} ${nums[0]}–${nums[nums.length - 1]}` : `${m[1]} ${nums.join(', ')}`;
+  }
+  const prefix = names[0].split(' ')[0];
+  if (names.every((n) => n.startsWith(`${prefix} `))) {
+    const suffixes = names.map((n) => n.slice(prefix.length + 1));
+    return `${prefix} ${suffixes.join(' / ')}`;
+  }
+  return names.join(', ');
+}
+
+function compactNoradList(norads) {
+  if (norads.length === 1) return `\`${norads[0]}\``;
+  const nums = norads.map(Number);
+  const contiguous = nums.every((v, i) => i === 0 || v === nums[i - 1] + 1);
+  return contiguous ? `\`${norads[0]}\`–\`${norads[norads.length - 1]}\`` : norads.map((n) => `\`${n}\``).join(', ');
+}
+
 function buildMarkdown({
   snapshot,
   stats,
@@ -376,276 +408,138 @@ function buildMarkdown({
 }) {
   const totalModels = manifest.models.length;
   const totalMiB = (uniqueGlbBytes / (1024 * 1024)).toFixed(2);
-  const totalMB = (uniqueGlbBytes / 1e6).toFixed(2);
-
   const scById = new Map(spacecraftRegistry.entries.map((s) => [s.id, s]));
   const scModelById = new Map(scModels.map((m) => [m.key.id, m]));
-  const hzObjects = horizons.objects ?? {};
-
   const dataAsOf = snapshot.meta?.data_as_of ?? snapshot.catalog?.data_as_of ?? null;
-  const bakedAt = snapshot.meta?.baked_at ?? snapshot.meta?.generated_at ?? snapshot.catalog?.generated_at ?? null;
-  const sourceLabel = snapshot.catalog?.source ?? snapshot.meta?.source ?? 'unavailable';
-  const attribution = snapshot.catalog?.attribution ?? '';
+  const dateShort = dataAsOf ? String(dataAsOf).slice(0, 10) : null;
+
+  const earthGroups = groupByGlb(earthModels);
+  const scGroups = groupByGlb(scModels);
 
   const lines = [];
-  lines.push('# ORCAS — 3D Models & Ingested Satellites Catalogue');
+  lines.push('# ORCAS — Models & Satellites');
   lines.push('');
   lines.push(
-    `> Deterministic inventory of every NASA 3D spacecraft model shipped by ORCAS, every JPL Horizons deep-space spacecraft, and the Earth-orbiting satellite snapshot served at <${LIVE_URL}>. Regenerated with \`node scripts/docs/generate-models-summary.mjs\`.`,
+    `> Quick reference for <${LIVE_URL}>. Full NASA credits, licences, and source URLs live in [\`ASSETS.md\`](ASSETS.md).`,
   );
   lines.push('');
-  lines.push('## 1. Live Snapshot Summary');
+  lines.push('## At a Glance');
   lines.push('');
 
-  const scheduleSummary = workflow?.cron
-    ? `Daily (\`${workflow.cron}\` UTC) via \`${WORKFLOW_PATH}\`${workflow.screeningHours ? ` (${workflow.screeningHours} h default screening window)` : ''}`
-    : `Configured in \`${WORKFLOW_PATH}\``;
-
-  const totalEarthCell = snapshot.available
-    ? `**${fmtInt(stats.total)}** on-orbit objects (${fmtInt(stats.typeCounts.PAYLOAD)} payloads, ${fmtInt(stats.typeCounts.DEBRIS)} debris, ${fmtInt(stats.typeCounts['ROCKET BODY'])} rocket bodies, ${fmtInt(stats.typeCounts.UNKNOWN)} unknown)`
-    : 'Snapshot unavailable (`data/site/catalog.json.gz` not present in this checkout)';
-
-  const summaryRows = [
-    ['**Live Website**', `<${LIVE_URL}>`],
-    ['**Snapshot Data As Of (UTC)**', dataAsOf ? `\`${dataAsOf}\`` : 'Unavailable'],
-    ['**Baked At (UTC)**', bakedAt ? `\`${bakedAt}\`` : 'Unavailable'],
-    ['**Snapshot Metadata Source**', snapshot.metaSource ? `\`${snapshot.metaSource}\`` : 'Unavailable'],
-    [
-      '**Primary Catalogue Source**',
-      attribution ? `\`${sourceLabel}\` — ${attribution}` : `\`${sourceLabel}\``,
-    ],
-    ['**Total Ingested Earth-Orbiting Objects**', totalEarthCell],
-    [
-      '**Ingested Deep-Space & Planetary Spacecraft**',
-      `**${spacecraftRegistry.entries.length}** (JPL Horizons static export, ${spacecraftRegistry.exportDate})`,
-    ],
-    [
-      '**3D NASA Spacecraft Models**',
-      `**${totalModels} modelled objects** (**${uniqueGlbCount} unique \`.glb\` files**, ${totalMiB} MiB / ${totalMB} MB total on disk)`,
-    ],
-    [
-      '**Procedural 3D Fallbacks**',
-      `**${tier1.classes.length}** GPU-instanced Earth-satellite classes + **1** deep-space probe proxy (${probeProxyTris} tris)`,
-    ],
-    ['**Automated Daily Refresh**', scheduleSummary],
-  ];
-  lines.push(formatTable(['Metric', 'Value'], summaryRows));
-  lines.push('');
-
+  const overviewRows = [];
   if (snapshot.available) {
-    const unknownDetail = [...stats.unknownRawBreakdown.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .map(([k, v]) => `\`${k}\`: ${fmtInt(v)}`)
-      .join(', ');
-
-    lines.push('### Breakdown by Object Type');
-    lines.push('');
-    lines.push(
-      formatTable(
-        ['Object Type', 'Count', 'Share', 'Notes'],
-        [
-          ['PAYLOAD', fmtInt(stats.typeCounts.PAYLOAD), fmtPct(stats.typeCounts.PAYLOAD, stats.total), 'Active and inactive spacecraft'],
-          ['DEBRIS', fmtInt(stats.typeCounts.DEBRIS), fmtPct(stats.typeCounts.DEBRIS, stats.total), 'Tracked fragmentation and mission debris'],
-          ['ROCKET BODY', fmtInt(stats.typeCounts['ROCKET BODY']), fmtPct(stats.typeCounts['ROCKET BODY'], stats.total), 'Spent upper stages'],
-          [
-            'UNKNOWN',
-            fmtInt(stats.typeCounts.UNKNOWN),
-            fmtPct(stats.typeCounts.UNKNOWN, stats.total),
-            unknownDetail ? `Raw values: ${unknownDetail}` : 'Unclassified records',
-          ],
-        ],
-        ['left', 'right', 'right', 'left'],
-      ),
-    );
-    lines.push('');
-
-    lines.push('### Breakdown by Orbit Class');
-    lines.push('');
-    const orbitRows = [
-      ['LEO', fmtInt(stats.orbitCounts.LEO), fmtPct(stats.orbitCounts.LEO, stats.total), 'Eccentricity ≤ 0.25, mean altitude < 2,000 km'],
-      ['MEO', fmtInt(stats.orbitCounts.MEO), fmtPct(stats.orbitCounts.MEO, stats.total), 'Eccentricity ≤ 0.25, 2,000 km ≤ altitude < 35,286 km'],
-      ['GEO', fmtInt(stats.orbitCounts.GEO), fmtPct(stats.orbitCounts.GEO, stats.total), 'Eccentricity ≤ 0.25, altitude ≥ 35,286 km'],
-      ['HEO', fmtInt(stats.orbitCounts.HEO), fmtPct(stats.orbitCounts.HEO, stats.total), 'Eccentricity > 0.25'],
-    ];
-    if (stats.orbitCounts.UNKNOWN > 0) {
-      orbitRows.push(['UNKNOWN', fmtInt(stats.orbitCounts.UNKNOWN), fmtPct(stats.orbitCounts.UNKNOWN, stats.total), 'Non-positive mean motion']);
-    }
-    lines.push(formatTable(['Orbit Class', 'Count', 'Share', 'Band Rule (`catalog-validate.ts`)'], orbitRows, ['left', 'right', 'right', 'left']));
-    lines.push('');
-
-    lines.push('### Top 20 Constellations & Object Families');
-    lines.push('');
-    const familyRows = stats.topFamilies.map(([family, count], idx) => [
-      String(idx + 1),
-      family,
-      fmtInt(count),
-      fmtPct(count, stats.total),
+    const pct = (n) => `${((n / stats.total) * 100).toFixed(1)}%`;
+    const top5 = stats.topFamilies
+      .slice(0, 5)
+      .map(([f, c]) => `${f} (${fmtInt(c)})`)
+      .join(' · ');
+    overviewRows.push([
+      '**Earth-orbiting objects**',
+      `**${fmtInt(stats.total)}**${dateShort ? ` (\`${dateShort}\`)` : ''} — ${fmtInt(stats.typeCounts.PAYLOAD)} payloads · ${fmtInt(stats.typeCounts.DEBRIS)} debris · ${fmtInt(stats.typeCounts['ROCKET BODY'])} rocket bodies · ${fmtInt(stats.typeCounts.UNKNOWN)} unknown`,
     ]);
-    lines.push(formatTable(['Rank', 'Family Token', 'Objects', 'Share'], familyRows, ['right', 'left', 'right', 'right']));
-    lines.push('');
-    lines.push('Family tokens are grouped deterministically by the first whitespace-, hyphen-, parenthesis-, or slash-delimited token of `OBJECT_NAME`.');
-    lines.push('');
+    overviewRows.push([
+      '**Orbit regimes**',
+      `LEO **${pct(stats.orbitCounts.LEO)}** (${fmtInt(stats.orbitCounts.LEO)}) · HEO **${pct(stats.orbitCounts.HEO)}** (${fmtInt(stats.orbitCounts.HEO)}) · GEO **${pct(stats.orbitCounts.GEO)}** (${fmtInt(stats.orbitCounts.GEO)}) · MEO **${pct(stats.orbitCounts.MEO)}** (${fmtInt(stats.orbitCounts.MEO)})`,
+    ]);
+    overviewRows.push(['**Top 5 families**', top5]);
   } else {
-    lines.push('> **Note:** `data/site/catalog.json.gz` is absent in this checkout, so live catalogue counts, orbit-class breakdowns, and top-20 families are omitted. Re-run after refreshing or downloading `data/site/`.');
-    lines.push('');
+    overviewRows.push(['**Earth-orbiting objects**', 'Snapshot absent in checkout (`data/site/catalog.json.gz`)']);
   }
-
-  lines.push(`## 2. All ${totalModels} NASA 3D Models (${uniqueGlbCount} Unique GLB Files)`);
+  overviewRows.push([
+    '**NASA 3D models**',
+    `**${totalModels} objects** (**${uniqueGlbCount} unique \`.glb\` files**, **${totalMiB} MiB** total)`,
+  ]);
+  overviewRows.push([
+    '**Procedural fallbacks**',
+    `**${tier1.classes.length}** Earth-satellite classes + **1** deep-space probe proxy (${probeProxyTris} tris)`,
+  ]);
+  overviewRows.push([
+    '**Deep-space & refresh**',
+    `**${spacecraftRegistry.entries.length}** JPL Horizons spacecraft (${spacecraftRegistry.exportDate}) · Daily refresh \`${workflow?.cron ?? '0 3 * * *'}\` UTC (${workflow?.screeningHours ?? '72'} h screen)`,
+  ]);
+  lines.push(formatTable(['Category', 'Summary'], overviewRows));
   lines.push('');
-  lines.push(
-    `Every 3D model below is sourced from NASA 3D Resources (public domain / free without copyright), meshopt + WebP compressed via \`npm run models:build\`, scaled to real physical dimensions, and audited for agency logos. Shared \`.glb\` binaries (\`mms.glb\`, \`tdrs.glb\`, \`themis.glb\`, \`voyager.glb\`, \`pioneer-10.glb\`) are counted once in the **${totalMiB} MiB** unique asset total.`,
-  );
-  lines.push('');
 
-  lines.push(`### 2.1 Earth-Orbiting Satellites with 3D Models (${earthModels.length})`);
+  lines.push(`## Earth Satellites with 3D Models (${earthModels.length} objects · ${earthGroups.length} unique GLBs)`);
   lines.push('');
-
-  const earthRows = earthModels.map((m, idx) => {
-    const cfg = configByKey.get(keyId(m.key));
-    const fileName = basename(m.file);
-    const rec = snapshot.available ? stats.byNorad.get(m.key.norad) : null;
-    const satName = rec ? rec.name : (cfg?.id ?? m.key.norad);
-    const status = !snapshot.available
-      ? 'Snapshot unavailable'
-      : rec
-        ? 'In live catalogue'
-        : 'Absent in snapshot';
-    const srcUrl = cfg?.sourceUrl ?? m.sourceUrl;
+  const earthRows = earthGroups.map(([fileName, group]) => {
+    const first = group[0];
+    const names = group.map((m) => {
+      const rec = snapshot.available ? stats.byNorad.get(m.key.norad) : null;
+      return rec ? rec.name : (configByKey.get(keyId(m.key))?.id ?? m.key.norad);
+    });
+    const norads = group.map((m) => m.key.norad);
     return [
-      String(idx + 1),
-      `\`${m.key.norad}\``,
-      satName,
-      resourceNameFromSource(cfg?.source),
+      compactNameList(names),
+      compactNoradList(norads),
       `\`${fileName}\``,
-      String(m.realSizeM),
-      (m.bytesAfter / 1024).toFixed(1),
-      fmtInt(m.trianglesAfter),
-      status,
-      m.credit,
-      `[NASA 3D](${srcUrl})`,
+      `${fmtSizeM(first.realSizeM)} · ${(first.bytesAfter / 1024).toFixed(0)} KB · ${fmtTris(first.trianglesAfter)} tris`,
     ];
   });
-  lines.push(
-    formatTable(
-      ['#', 'NORAD ID', 'Satellite Name', 'NASA 3D Resource', 'GLB File', 'Real Size (m)', 'File Size (KB)', 'Triangles', 'Catalogue Status', 'Credit', 'Source'],
-      earthRows,
-      ['right', 'left', 'left', 'left', 'left', 'right', 'right', 'right', 'left', 'left', 'left'],
-    ),
-  );
+  lines.push(formatTable(['Satellite', 'NORAD ID', 'GLB File', 'Size · File · Tris'], earthRows, ['left', 'left', 'left', 'right']));
   lines.push('');
 
-  lines.push(`#### Procedural Tier 1 Earth-Satellite Classes (${tier1.classes.length})`);
+  const unmodelledSc = spacecraftRegistry.entries.filter((s) => !scModelById.has(s.id));
+  lines.push(`## Deep-Space Spacecraft (${spacecraftRegistry.entries.length} JPL Horizons)`);
   lines.push('');
-  lines.push(
-    'Unmodelled Earth-orbiting objects are rendered via GPU-instanced low-poly 3D silhouettes defined in `frontend/src/renderer/instanced/satellite-classes.ts` (`+Y` = nadir):',
-  );
+  lines.push(`### NASA 3D Models (${scModels.length} objects · ${scGroups.length} unique GLBs)`);
   lines.push('');
-  const tier1Headers = snapshot.available
-    ? ['Class ID', 'Index', 'Triangles', 'Unmodelled Objects', 'Parts', 'Classification Rule']
-    : ['Class ID', 'Index', 'Triangles', 'Parts', 'Classification Rule'];
-  const tier1Aligns = snapshot.available
-    ? ['left', 'right', 'right', 'right', 'left', 'left']
-    : ['left', 'right', 'right', 'left', 'left'];
-  const tier1Rows = tier1.classes.map((c) => {
-    const base = [`\`${c.id}\``, String(c.index), fmtInt(c.tris)];
-    if (snapshot.available) {
-      base.push(fmtInt(stats.tier1Counts.get(c.id) ?? 0));
-    }
-    base.push(c.partsSummary, c.description);
-    return base;
+
+  const spanOf = (sc) => {
+    const series = (horizons.series ?? []).filter((s) => s.target === sc.naifId);
+    const minY = series.length > 0 ? Math.min(...series.map((s) => Number(String(s.start).slice(0, 4)))) : sc.yearFrom;
+    const maxY = series.length > 0 ? Math.max(...series.map((s) => Number(String(s.stop).slice(0, 4)))) : sc.yearTo;
+    return minY === maxY ? String(minY) : `${minY}–${maxY}`;
+  };
+
+  const scRows = scGroups.map(([fileName, group]) => {
+    const first = group[0];
+    const cfg = configByKey.get(keyId(first.key));
+    const entries = group.map((m) => scById.get(m.key.id)).filter(Boolean);
+    const names = entries.map((e) => e.name);
+    const spans = [...new Set(entries.map(spanOf))].join(', ');
+    const poseTarget = first.poseTarget ?? cfg?.poseTarget ?? 'earth';
+    const poseLabel = poseTarget === 'sun' ? 'Sun-pointing' : 'Earth-pointing';
+    const sister = group.map((m) => m.sisterNote ?? configByKey.get(keyId(m.key))?.sisterNote).find(Boolean);
+    const note = sister ? `${poseLabel} · ${sister}` : poseLabel;
+    return [
+      compactNameList(names),
+      spans,
+      `\`${fileName}\` (${(first.bytesAfter / 1024).toFixed(0)} KB)`,
+      note,
+    ];
+  });
+  lines.push(formatTable(['Spacecraft', 'Span', 'GLB File', 'Pose / Note'], scRows));
+  lines.push('');
+
+  lines.push(`### Procedural 3D Probe Proxy (${unmodelledSc.length} objects · ${probeProxyTris} tris)`);
+  lines.push('');
+  const proxyList = [...unmodelledSc]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((sc) => `${sc.name} (${spanOf(sc)})`)
+    .join(' · ');
+  lines.push(proxyList);
+  lines.push('');
+
+  lines.push(`## Procedural Earth-Satellite Classes (${tier1.classes.length})`);
+  lines.push('');
+  const sortedClasses = [...tier1.classes].sort((a, b) => {
+    if (!snapshot.available) return a.index - b.index;
+    return (stats.tier1Counts.get(b.id) ?? 0) - (stats.tier1Counts.get(a.id) ?? 0);
+  });
+  const tier1Headers = snapshot.available ? ['Class', 'Objects', 'Tris', 'Matches'] : ['Class', 'Tris', 'Matches'];
+  const tier1Aligns = snapshot.available ? ['left', 'right', 'right', 'left'] : ['left', 'right', 'left'];
+  const tier1Rows = sortedClasses.map((c) => {
+    const row = [`\`${c.id}\``];
+    if (snapshot.available) row.push(fmtInt(stats.tier1Counts.get(c.id) ?? 0));
+    row.push(fmtInt(c.tris), c.description);
+    return row;
   });
   lines.push(formatTable(tier1Headers, tier1Rows, tier1Aligns));
   lines.push('');
 
-  lines.push(`### 2.2 Deep-Space & Planetary Spacecraft with 3D Models (${scModels.length})`);
-  lines.push('');
-  const scModelRows = scModels.map((m, idx) => {
-    const cfg = configByKey.get(keyId(m.key));
-    const sc = scById.get(m.key.id);
-    const fileName = basename(m.file);
-    const poseTarget = m.poseTarget ?? cfg?.poseTarget ?? 'earth';
-    const poseLabel = poseTarget === 'sun' ? 'Sun' : (m.poseTarget || cfg?.poseTarget ? 'Earth' : 'Earth (default)');
-    const note = m.sisterNote ?? cfg?.sisterNote ?? '—';
-    const srcUrl = cfg?.sourceUrl ?? m.sourceUrl;
-    return [
-      String(idx + 1),
-      `\`${m.key.id}\``,
-      sc?.name ?? m.key.id,
-      sc ? `\`${sc.naifId}\`` : '—',
-      `\`${fileName}\``,
-      String(m.realSizeM),
-      (m.bytesAfter / 1024).toFixed(1),
-      fmtInt(m.trianglesAfter),
-      poseLabel,
-      note,
-      m.credit,
-      `[NASA 3D](${srcUrl})`,
-    ];
-  });
-  lines.push(
-    formatTable(
-      ['#', 'Spacecraft ID', 'Spacecraft Name', 'NAIF ID', 'GLB File', 'Real Size (m)', 'File Size (KB)', 'Triangles', 'Pose Target', 'Notes', 'Credit', 'Source'],
-      scModelRows,
-      ['right', 'left', 'left', 'right', 'left', 'right', 'right', 'right', 'left', 'left', 'left', 'left'],
-    ),
-  );
-  lines.push('');
-
-  lines.push(`## 3. All ${spacecraftRegistry.entries.length} Ingested Deep-Space & Planetary Spacecraft (JPL Horizons)`);
-  lines.push('');
-  lines.push(
-    `Ephemeris spans and designators are read from \`frontend/public/ephemeris/horizons/manifest.json\` (exported ${spacecraftRegistry.exportDate}). Unmodelled spacecraft render with the procedural 3D deep-space probe silhouette (\`frontend/src/renderer/models/spacecraft-proxy.ts\`, ${probeProxyTris} tris, \`+Z\` high-gain dish oriented toward Earth).`,
-  );
-  lines.push('');
-
-  const hzRows = spacecraftRegistry.entries.map((sc, idx) => {
-    const objMeta = hzObjects[String(sc.naifId)] ?? {};
-    const series = (horizons.series ?? []).filter((s) => s.target === sc.naifId);
-    const minY = series.length > 0 ? Math.min(...series.map((s) => Number(String(s.start).slice(0, 4)))) : sc.yearFrom;
-    const maxY = series.length > 0 ? Math.max(...series.map((s) => Number(String(s.stop).slice(0, 4)))) : sc.yearTo;
-    const model = scModelById.get(sc.id);
-    const cfg = model ? configByKey.get(keyId(model.key)) : null;
-    let modelStatus;
-    if (model) {
-      const fileName = basename(model.file);
-      const sister = model.sisterNote ?? cfg?.sisterNote;
-      modelStatus = sister
-        ? `\`${fileName}\` (${sister})`
-        : `\`${fileName}\` (${resourceNameFromSource(cfg?.source)})`;
-    } else {
-      modelStatus = `Procedural 3D probe proxy (${probeProxyTris} tris)`;
-    }
-    const fitLabel = objMeta.fitThrough
-      ? String(objMeta.fitThrough)
-      : objMeta.lastContact
-        ? `Last contact ${objMeta.lastContact}`
-        : '—';
-    return [
-      String(idx + 1),
-      `\`${sc.id}\``,
-      objMeta.name ?? sc.name,
-      `\`${sc.naifId}\``,
-      objMeta.designator ? `\`${objMeta.designator}\`` : '—',
-      `${minY}–${maxY}`,
-      fitLabel,
-      modelStatus,
-    ];
-  });
-  lines.push(
-    formatTable(
-      ['#', 'Spacecraft ID', 'Spacecraft Name', 'NAIF ID', 'Designator', 'Ephemeris Span', 'Fit Through', '3D Model'],
-      hzRows,
-      ['right', 'left', 'left', 'right', 'left', 'left', 'left', 'left'],
-    ),
-  );
-  lines.push('');
-
   if (includeFullCatalog && snapshot.available) {
-    lines.push(`## 4. Complete Ingested Earth-Orbiting Satellite Catalogue (${fmtInt(stats.total)} Objects)`);
-    lines.push('');
-    lines.push(
-      `All **${fmtInt(stats.total)}** on-orbit objects in \`data/site/catalog.json.gz\` as of \`${dataAsOf}\`, sorted numerically by NORAD Catalogue ID.`,
-    );
+    lines.push(`## Full Earth-Orbiting Catalogue (${fmtInt(stats.total)} Objects)`);
     lines.push('');
     const modelFileByNorad = new Map(earthModels.map((m) => [m.key.norad, basename(m.file)]));
     const sortedRecords = [...stats.records].sort((a, b) => Number(a.NORAD_CAT_ID) - Number(b.NORAD_CAT_ID));
@@ -667,15 +561,11 @@ function buildMarkdown({
     lines.push(...fullHeader, ...fullRows);
     lines.push('');
   } else {
-    lines.push('## 4. Full Per-Satellite Catalogue Export');
+    lines.push('---');
     lines.push('');
     lines.push(
-      'The committed summary intentionally omits the 33k-row Earth-orbiting table to keep the repository lean. Export the complete per-satellite catalogue locally to gitignored `data/reports/` with:',
+      '*Regenerate with `node scripts/docs/generate-models-summary.mjs`, or export all 33k+ objects locally (gitignored) with `--full-out data/reports/models-and-satellites-full.md`.*',
     );
-    lines.push('');
-    lines.push('```bash');
-    lines.push('node scripts/docs/generate-models-summary.mjs --full-out data/reports/models-and-satellites-full.md');
-    lines.push('```');
     lines.push('');
   }
 
