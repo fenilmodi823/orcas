@@ -51,11 +51,23 @@ export function dashSegmentsFor(segmentKm: number, pxPerKm: number): number {
   return Math.min(MAX_DASH_SEGMENTS, 2 ** Math.max(0, Math.ceil(Math.log2(DASH_PX / segmentPx))));
 }
 
+/** Mean length (km) of predicted segments in `points`, for screen-space dash grouping. */
+export function meanPredictedSegmentKm(kinds: Uint8Array, count: number, points: Float64Array): number {
+  let sum = 0;
+  let n = 0;
+  for (let i = 0; i < count - 1; i++) {
+    if (kinds[i] !== SEGMENT_PREDICTED) continue;
+    const p = i * 3;
+    sum += Math.hypot((points[p + 3] ?? 0) - (points[p] ?? 0), (points[p + 4] ?? 0) - (points[p + 1] ?? 0), (points[p + 5] ?? 0) - (points[p + 2] ?? 0));
+    n++;
+  }
+  return n > 0 ? sum / n : 0;
+}
+
 /**
- * The selected spacecraft's whole path: one untapered fat line of `MISSION_PATH_MAX_POINTS`, flat alpha, rebuilt
+ * The selected spacecraft's path: one untapered fat line of `MISSION_PATH_MAX_POINTS`, flat alpha, rebuilt
  * only when `rebuild` is called, its segments repositioned every frame by `place`. Its dashes are regrouped as the
- * zoom changes: 8,192 points over Voyager 1's 76 years are 0.04 px a segment at its System view, so one-segment
- * dashes would read as a solid line.
+ * zoom changes so dashes stay ~8 CSS px on screen.
  */
 export function createPathLine(colour: { r: number; g: number; b: number }, widthPx: number) {
   const colours = new Float32Array(MISSION_PATH_MAX_POINTS * 4);
@@ -72,15 +84,7 @@ export function createPathLine(colour: { r: number; g: number; b: number }, widt
     rebuild(kinds: Uint8Array, count: number, points: Float64Array): void {
       kindsNow = kinds;
       countNow = count;
-      let sum = 0;
-      let n = 0;
-      for (let i = 0; i < count - 1; i++) {
-        if (kinds[i] !== SEGMENT_PREDICTED) continue;
-        const p = i * 3;
-        sum += Math.hypot((points[p + 3] ?? 0) - (points[p] ?? 0), (points[p + 4] ?? 0) - (points[p + 1] ?? 0), (points[p + 5] ?? 0) - (points[p + 2] ?? 0));
-        n++;
-      }
-      predictedKm = n > 0 ? sum / n : 0;
+      predictedKm = meanPredictedSegmentKm(kinds, count, points);
       dash = 0;
     },
     /** `pxPerKm`: CSS px per km at the path's centre, for the dashes. */

@@ -132,4 +132,54 @@ describe('writeMissionPath', () => {
     }
     expect([...kinds.subarray(0, n - 1)].filter((k) => k === SEGMENT_FLOWN).length).toBeGreaterThan(0);
   });
+
+  it('real file: windows bound selected craft to +-1 orbit around epochMs (Parker smooth, Psyche/Clipper connected, Voyager full)', () => {
+    const file = readFileSync(resolve(process.cwd(), 'public/ephemeris/horizons/spacecraft.bin'));
+    const index = createHorizonsIndex(parseHorizonsEphemeris(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)));
+    const manifest = parseHorizonsManifest(JSON.parse(readFileSync(resolve(process.cwd(), 'public/ephemeris/horizons/manifest.json'), 'utf8')) as unknown);
+    const epochMs = Date.UTC(2026, 11, 30, 6, 3, 15);
+    const halfWin = new Float64Array(1);
+    const sNow = new Float64Array(6);
+
+    // Parker Solar Probe: +-1 orbit (~89 d each side), smooth perihelion (< 4 deg turns)
+    const nPsp = writeMissionPath(index, -96, 0, flownBoundary(manifest, -96).utcMs, jumpSpans(manifest, -96), out, kinds, epochMs, halfWin);
+    expect(nPsp).toBeGreaterThan(100);
+    expect(nPsp).toBeLessThan(1000); // windowed, not 8,192 points across 26 overlapping orbits
+    expect(halfWin[0]! / 86400).toBeGreaterThan(85);
+    expect(halfWin[0]! / 86400).toBeLessThan(93);
+
+    // Psyche & Europa Clipper: continuous visible segment passes right through the spacecraft position at epochMs
+    for (const id of [-255, -159]) {
+      const n = writeMissionPath(index, id, 0, flownBoundary(manifest, id).utcMs, jumpSpans(manifest, id), out, kinds, epochMs, halfWin);
+      expect(n).toBeGreaterThan(100);
+      expect(index.stateInto(id, etSecondsFromUtcMs(epochMs), sNow)).toBe(0);
+      let minDist = Infinity;
+      for (let i = 0; i < n - 1; i++) {
+        if (kinds[i] === SEGMENT_HIDDEN) continue;
+        const d = Math.hypot(out[i * 3]! - sNow[0]!, out[i * 3 + 1]! - sNow[1]!, out[i * 3 + 2]! - sNow[2]!);
+        minDist = Math.min(minDist, d);
+      }
+      // Must pass directly through the spacecraft (within 1 segment step, never erased by a 256-day gap!)
+      expect(minDist).toBeLessThan(5e6);
+    }
+
+    // Voyager 1 (hyperbolic escape): retains full mission trajectory (halfWin = 0)
+    const nV1 = writeMissionPath(index, -31, 0, flownBoundary(manifest, -31).utcMs, jumpSpans(manifest, -31), out, kinds, epochMs, halfWin);
+    expect(nV1).toBe(MISSION_PATH_MAX_POINTS);
+    expect(halfWin[0]).toBe(0);
+
+    // Europa Clipper on 2026-12-06 during its 6-day hyperbolic Earth flyby (centre 399):
+    // must focus all adaptive samples on the 6-day encounter so the path passes right through Europa Clipper.
+    const flybyMs = Date.UTC(2026, 11, 6, 11, 41, 0);
+    const nFlyby = writeMissionPath(index, -159, 399, flownBoundary(manifest, -159).utcMs, jumpSpans(manifest, -159), out, kinds, flybyMs, halfWin);
+    expect(nFlyby).toBeGreaterThan(100);
+    expect(index.stateInto(-159, etSecondsFromUtcMs(flybyMs), sNow)).toBe(399);
+    let minFlybyDist = Infinity;
+    for (let i = 0; i < nFlyby - 1; i++) {
+      if (kinds[i] === SEGMENT_HIDDEN) continue;
+      const d = Math.hypot(out[i * 3]! - sNow[0]!, out[i * 3 + 1]! - sNow[1]!, out[i * 3 + 2]! - sNow[2]!);
+      minFlybyDist = Math.min(minFlybyDist, d);
+    }
+    expect(minFlybyDist).toBeLessThan(20_000); // within < 20,000 km of the 2.66M km Earth flyby position!
+  });
 });

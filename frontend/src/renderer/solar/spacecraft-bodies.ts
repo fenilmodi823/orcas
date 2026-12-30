@@ -15,7 +15,7 @@ import type { Viewport } from './planet-bodies.js';
 import { writeSegmentAlpha } from './segment-alpha.js';
 import { SPACECRAFT } from './spacecraft.js';
 import { MISSION_PATH_MAX_POINTS, writeMissionPath } from './spacecraft-path.js';
-import { createPathLine, spacecraftTrailFade, writeOffsetSegments } from './spacecraft-path-line.js';
+import { createPathLine, dashSegmentsFor, meanPredictedSegmentKm, spacecraftTrailFade, writeOffsetSegments } from './spacecraft-path-line.js';
 import { SPACECRAFT_TRAIL_SAMPLES, writeSpacecraftTrail } from './spacecraft-trail.js';
 import { createCentreCache, createTrailCache, needsResample } from './spacecraft-trail-cache.js';
 import { horizonsRelativeState } from './system-centres.js';
@@ -91,10 +91,9 @@ export function createSpacecraftBodies(deps: SpacecraftDeps = {}): SpacecraftBod
   const pathKinds = new Uint8Array(MISSION_PATH_MAX_POINTS - 1);
   const pathLine = createPathLine(colour, TRAIL_WIDTH_PX);
   group.add(pathLine.line);
-  let pathNaif = NaN;
-  let pathCentre = NaN;
-  let pathKey: string | null = null; // built only when the pair changes
-  let pathCount = 0;
+  let pathNaif = NaN, pathCentre = NaN, pathCount = 0, pathEpochMs = NaN, pathHalfWindowS = 0;
+  let pathKey: string | null = null;
+  const pathHalfWindowOut = new Float64Array(1);
 
   const dotGeometry = new BufferGeometry();
   const dotPositions = new Float32Array(SPACECRAFT.length * 3);
@@ -188,7 +187,8 @@ export function createSpacecraftBodies(deps: SpacecraftDeps = {}): SpacecraftBod
             extentKm = Math.max(extentKm, Math.hypot(trailKm[k * 3] ?? 0, trailKm[k * 3 + 1] ?? 0, trailKm[k * 3 + 2] ?? 0));
           }
           cache.extentKm = extentKm;
-          writeSegmentAlpha(trail.geometry, kinds, SPACECRAFT_TRAIL_SAMPLES, baseAlpha); // kinds and base alpha only: not hover
+          cache.predictedKm = meanPredictedSegmentKm(kinds, SPACECRAFT_TRAIL_SAMPLES, trailKm);
+          cache.dash = 0;
         } else {
           // the end follows the spacecraft; the other 180 points stay
           trailKm[LAST * 3] = rel6[0] ?? NaN;
@@ -197,30 +197,37 @@ export function createSpacecraftBodies(deps: SpacecraftDeps = {}): SpacecraftBod
         }
         _centre.copy(centreAt);
         const scDistKm = cam.distanceTo(at);
+        _offset.copy(_centre).sub(cam);
+        const pxPerKm = pxPerRadian / Math.max(Math.min(_offset.length(), scDistKm), 1);
+        const trailDash = dashSegmentsFor(cache.predictedKm, pxPerKm);
+        if (trailDash !== cache.dash) {
+          writeSegmentAlpha(trail.geometry, kinds, SPACECRAFT_TRAIL_SAMPLES, baseAlpha, trailDash);
+          cache.dash = trailDash;
+        }
         const ownFade = spacecraftTrailFade(sc.id, scDistKm, pxPerRadian);
         const fade = (centre === 0 ? 1 : layerFade(cache.extentKm, cam.distanceTo(_centre))) * ownFade;
         const isHovered = i === hovered;
         trail.material.opacity = fade * (isHovered ? 1 / TRAIL_ALPHA : 1); // hover: full opacity, NASA's
         trail.material.linewidth = isHovered ? TRAIL_HOVER_WIDTH_PX : TRAIL_WIDTH_PX;
         trail.material.resolution.set(viewport.cssWidth * viewport.dpr, viewport.cssHeight * viewport.dpr);
-        _offset.copy(_centre).sub(cam);
         writeOffsetSegments(trail.geometry, trailKm, SPACECRAFT_TRAIL_SAMPLES, _offset, camera);
         trail.position.copy(cam);
         trail.visible = trail.material.opacity > 0;
 
         if (i !== selected) continue;
-        if (sc.naifId !== pathNaif || centre !== pathCentre) {
+        const pathDrift = pathHalfWindowS > 0 && Math.abs(epochMs - pathEpochMs) >= pathHalfWindowS * 100;
+        if (sc.naifId !== pathNaif || centre !== pathCentre || pathDrift) {
           pathNaif = sc.naifId;
           pathCentre = centre;
+          pathEpochMs = epochMs;
           pathKey = `${sc.naifId}:${centre}`;
-          pathCount = writeMissionPath(index, sc.naifId, centre, flownOf[i] ?? 0, jumpsOf[i] ?? [], pathKm, pathKinds);
+          pathCount = writeMissionPath(index, sc.naifId, centre, flownOf[i] ?? 0, jumpsOf[i] ?? [], pathKm, pathKinds, epochMs, pathHalfWindowOut);
+          pathHalfWindowS = pathHalfWindowOut[0] ?? 0;
           if (pathCount >= 2) pathLine.rebuild(pathKinds, pathCount, pathKm);
         }
         if (pathCount < 2) continue;
-        // Perspective: projectionMatrix[5] is 1 / tan(fov / 2). Measured at the nearer of the craft and the centre: in
-        // cruise the centre is the barycentre, so beside Voyager 1 its 172 AU would make 1,500 px dashes.
-        const nearKm = Math.min(_offset.length(), scDistKm);
-        const pxPerKm = pxPerRadian / Math.max(nearKm, 1);
+        // Selected craft draws pathLine (−1T..+1T or full escape) alone so out-of-phase dashes never overlap trail.
+        trail.visible = false;
         pathLine.place(pathKm, pathCount, _offset, cam, pxPerKm, camera);
         pathLine.line.material.opacity = ownFade;
         pathLine.line.material.resolution.copy(trail.material.resolution);

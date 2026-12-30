@@ -4,6 +4,12 @@ import type { HorizonsIndex, Span } from '../../data/horizons-index.js';
 import { etSecondsFromUtcMs } from '../../data/planet-ephemeris.js';
 import { osculatingPeriodS } from './moon-trails.js';
 import { PLANETS } from './planets.js';
+import {
+  buildAdaptiveTimes,
+  isPositionDiscontinuity,
+  isSegmentJumpHidden,
+  spacecraftBoundPeriodS,
+} from './spacecraft-sampling.js';
 
 /** Segment kinds: flown is drawn solid, predicted dashed, hidden never (a gap, a change of centre, a jump). */
 export const SEGMENT_FLOWN = 0;
@@ -12,10 +18,11 @@ export const SEGMENT_HIDDEN = 2;
 
 /** Points per trail, oldest first, the spacecraft last. */
 export const SPACECRAFT_TRAIL_SAMPLES = 181;
-/** A cruise trail (centre = the barycentre) spans one year, s. */
+/** Upper cap for a heliocentric cruise trail (centre = the barycentre), s. */
 export const CRUISE_TRAIL_S = 365.25 * 86400;
 
 const _s = new Float64Array(6);
+const _times = new Float64Array(SPACECRAFT_TRAIL_SAMPLES);
 
 /** μ about a Horizons centre, km³/s²; null for the barycentre, which a cruise trail measures by the year instead. */
 export function centreGmKm3S2(centre: number): number | null {
@@ -35,12 +42,12 @@ export function straddles(e0: number, e1: number, jumps: readonly Span[]): boole
 }
 
 /**
- * A spacecraft's trail: one orbit about its centre now (one year if that is the barycentre), as points in ICRF km
- * relative to that centre (`outKm`, 3 per point, oldest first, the spacecraft last) and one kind per segment
- * (`kinds`). A sample with no state, or another centre, repeats the previous point and hides both segments touching
- * it; samples before the first valid one take its point and hide. A segment in or across a jump span (ET s) is
- * hidden; otherwise it is predicted if its later end is after `flownUntilUtcMs` (UTC ms), else flown.
- * `epochMs` is UTC ms. `lengthOut[0]`, if given, receives the trail length used, s. Returns the centre now (NAIF id), or null with nothing written if the spacecraft has no data then.
+ * A spacecraft's trail (NASA Eyes `TrailComponent`): up to one orbit about its centre now (capped at one year
+ * for outer bound/hyperbolic cruise, ~180 d for Earth L1/L2 halo craft), sampled adaptively by velocity turning
+ * angle so eccentric perihelia (e.g. Parker Solar Probe at 8.86 R_sun) stay smooth (~2°/segment). Points are
+ * ICRF km relative to `centre` (`outKm`, 3 per point, oldest first, the spacecraft last) with one kind per segment.
+ * Genuine position teleports and narrow manifest jumps (≤ 3 d) hide only the broken segment instead of blacking
+ * out 256-day cruise chunks around smooth planetary flybys.
  */
 export function writeSpacecraftTrail(
   index: HorizonsIndex,
@@ -56,30 +63,44 @@ export function writeSpacecraftTrail(
   const centre = index.stateInto(naifId, etNow, _s);
   if (centre === null) return null;
   const gm = centreGmKm3S2(centre);
-  const lengthS = gm === null ? CRUISE_TRAIL_S : osculatingPeriodS(_s, gm);
+  const boundS = spacecraftBoundPeriodS(_s, centre);
+  const lengthS =
+    centre === 0
+      ? boundS !== null
+        ? Math.min(boundS, CRUISE_TRAIL_S)
+        : CRUISE_TRAIL_S
+      : (boundS ?? osculatingPeriodS(_s, gm!));
   if (lengthOut) lengthOut[0] = lengthS;
   const last = SPACECRAFT_TRAIL_SAMPLES - 1;
+  buildAdaptiveTimes(index, naifId, centre, etNow - lengthS, etNow, SPACECRAFT_TRAIL_SAMPLES, _times);
   const flownUntilEtS = etSecondsFromUtcMs(flownUntilUtcMs);
   let firstValid = -1;
   let prevEtS = NaN;
   let prevOk = false;
+  let px = 0, py = 0, pz = 0, pvx = 0, pvy = 0, pvz = 0;
   for (let i = 0; i <= last; i++) {
-    const etS = etNow - lengthS * (1 - i / last);
+    const etS = _times[i]!;
     const ok = index.stateInto(naifId, etS, _s) === centre;
+    const x = _s[0] ?? NaN, y = _s[1] ?? NaN, z = _s[2] ?? NaN;
+    const vx = _s[3] ?? 0, vy = _s[4] ?? 0, vz = _s[5] ?? 0;
     if (ok) {
       if (firstValid < 0) firstValid = i;
-      outKm[i * 3] = _s[0] ?? NaN;
-      outKm[i * 3 + 1] = _s[1] ?? NaN;
-      outKm[i * 3 + 2] = _s[2] ?? NaN;
+      outKm[i * 3] = x;
+      outKm[i * 3 + 1] = y;
+      outKm[i * 3 + 2] = z;
     } else if (firstValid >= 0) {
       outKm.copyWithin(i * 3, (i - 1) * 3, i * 3);
     }
     if (i > 0) {
-      const hidden = !ok || !prevOk || inJump(etS, jumps) || inJump(prevEtS, jumps) || straddles(prevEtS, etS, jumps);
+      const discontinuous = ok && prevOk && isPositionDiscontinuity(px, py, pz, pvx, pvy, pvz, x, y, z, vx, vy, vz, etS - prevEtS);
+      const hidden = !ok || !prevOk || isSegmentJumpHidden(prevEtS, etS, jumps, discontinuous);
       kinds[i - 1] = hidden ? SEGMENT_HIDDEN : etS > flownUntilEtS ? SEGMENT_PREDICTED : SEGMENT_FLOWN;
     }
     prevEtS = etS;
     prevOk = ok;
+    if (ok) {
+      px = x; py = y; pz = z; pvx = vx; pvy = vy; pvz = vz;
+    }
   }
   for (let i = 0; i < firstValid; i++) outKm.copyWithin(i * 3, firstValid * 3, firstValid * 3 + 3);
   return centre;

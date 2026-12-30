@@ -7,7 +7,7 @@ import { etSecondsFromUtcMs } from '../../data/planet-ephemeris.js';
 import { parseHorizonsEphemeris } from '../../data/horizons-ephemeris.js';
 import { createHorizonsIndex, type HorizonsIndex } from '../../data/horizons-index.js';
 import { PLANETS } from './planets.js';
-import { sheetDateEndUtcMs } from '../../data/horizons-manifest.js';
+import { flownBoundary, jumpSpans, parseHorizonsManifest, sheetDateEndUtcMs } from '../../data/horizons-manifest.js';
 import {
   SEGMENT_FLOWN,
   SEGMENT_HIDDEN,
@@ -101,5 +101,46 @@ describe('writeSpacecraftTrail', () => {
     expect(writeSpacecraftTrail(index, -31, Date.UTC(1993, 0, 1), boundary, [], out, kinds)).toBe(0);
     expect(kinds[0]).toBe(SEGMENT_FLOWN);
     expect(kinds.at(-1)).toBe(SEGMENT_PREDICTED);
+  });
+
+  it('real file: Parker Solar Probe trail spans 1 clean ~89d orbit with smooth (< 4 deg) perihelion', () => {
+    const file = readFileSync(resolve(process.cwd(), 'public/ephemeris/horizons/spacecraft.bin'));
+    const index = createHorizonsIndex(parseHorizonsEphemeris(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)));
+    const manifest = parseHorizonsManifest(JSON.parse(readFileSync(resolve(process.cwd(), 'public/ephemeris/horizons/manifest.json'), 'utf8')) as unknown);
+    const epochMs = Date.UTC(2026, 11, 30, 6, 3, 15);
+    const lenOut = new Float64Array(1);
+    expect(writeSpacecraftTrail(index, -96, epochMs, flownBoundary(manifest, -96).utcMs, jumpSpans(manifest, -96), out, kinds, lenOut)).toBe(0);
+    expect(lenOut[0]! / 86400).toBeLessThan(100); // 1 orbit (~89.1 d), never 4.1 orbits (365.25 d)
+    let minR = Infinity;
+    let maxTurnDeg = 0;
+    for (let i = 0; i < SPACECRAFT_TRAIL_SAMPLES; i++) {
+      minR = Math.min(minR, Math.hypot(out[i * 3]!, out[i * 3 + 1]!, out[i * 3 + 2]!));
+      if (i > 0 && i < SPACECRAFT_TRAIL_SAMPLES - 1) {
+        const ax = out[i * 3]! - out[(i - 1) * 3]!;
+        const ay = out[i * 3 + 1]! - out[(i - 1) * 3 + 1]!;
+        const az = out[i * 3 + 2]! - out[(i - 1) * 3 + 2]!;
+        const bx = out[(i + 1) * 3]! - out[i * 3]!;
+        const by = out[(i + 1) * 3 + 1]! - out[i * 3 + 1]!;
+        const bz = out[(i + 1) * 3 + 2]! - out[i * 3 + 2]!;
+        const cos = (ax * bx + ay * by + az * bz) / (Math.hypot(ax, ay, az) * Math.hypot(bx, by, bz));
+        maxTurnDeg = Math.max(maxTurnDeg, (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI);
+      }
+    }
+    expect(minR).toBeLessThan(6.6e6);
+    expect(maxTurnDeg).toBeLessThan(4);
+  });
+
+  it('real file: Psyche and Europa Clipper trails connect continuously to the spacecraft on 2026-12-30 (no 256-day blackout)', () => {
+    const file = readFileSync(resolve(process.cwd(), 'public/ephemeris/horizons/spacecraft.bin'));
+    const index = createHorizonsIndex(parseHorizonsEphemeris(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)));
+    const manifest = parseHorizonsManifest(JSON.parse(readFileSync(resolve(process.cwd(), 'public/ephemeris/horizons/manifest.json'), 'utf8')) as unknown);
+    const epochMs = Date.UTC(2026, 11, 30, 6, 3, 15);
+    for (const id of [-255, -159]) {
+      expect(writeSpacecraftTrail(index, id, epochMs, flownBoundary(manifest, id).utcMs, jumpSpans(manifest, id), out, kinds)).toBe(0);
+      // The segment arriving at the spacecraft itself must be drawn, not erased by a 256-day flyby chunk!
+      expect(kinds.at(-1)).not.toBe(SEGMENT_HIDDEN);
+      const visible = kinds.filter((k) => k !== SEGMENT_HIDDEN).length;
+      expect(visible).toBeGreaterThan(150);
+    }
   });
 });
