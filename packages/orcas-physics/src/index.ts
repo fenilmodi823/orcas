@@ -13,3 +13,4 @@ export * from './iau-poles.js';
 export * from './topocentric.js';
 export * from './footprint.js';
 export * from './maneuver.js';
+export * from './bplane.js';
