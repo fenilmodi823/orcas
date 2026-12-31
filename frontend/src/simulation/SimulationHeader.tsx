@@ -6,6 +6,7 @@ import { useCameraStatus } from '../renderer/camera/camera-status.js';
 import { getChromeRect, subscribeChromeRects } from '../state/chrome-rects.js';
 import { useSelectionStore } from '../state/selection-store.js';
 import { Breadcrumb, type Crumb } from '../ui/Breadcrumb.js';
+import { DistanceToolPopover } from '../ui/DistanceToolPopover.js';
 import type { ReplayHandle } from '../ui/ReplayControl.js';
 import { SceneToggle } from '../ui/SceneToggle.js';
 import { ShareViewButton } from '../ui/ShareViewButton.js';
@@ -81,6 +82,7 @@ export function SimulationHeader({ scene, replay, onReplay2009 }: SimulationHead
       </div>
       <div className="simulation__header-slot" data-slot="search">
         <TourExplorer replay={replay} onReplay2009={onReplay2009} />
+        <DistanceToolPopover scene={scene} />
         <ShareViewButton />
         <HeaderSearch objects={scene.objects} />
       </div>

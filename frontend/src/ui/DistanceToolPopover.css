@@ -1,0 +1,134 @@
+.distance-tool {
+  position: relative;
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+}
+
+.distance-tool__trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-control);
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  color: var(--text-hi);
+  font: var(--t-label);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.distance-tool__trigger:hover,
+.distance-tool__trigger[data-active] { border-color: var(--orca-cyan); color: var(--orca-cyan); }
+.distance-tool__trigger:focus-visible,
+.distance-tool__select:focus-visible,
+.distance-tool__chip-btn:focus-visible,
+.distance-tool__icon-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .distance-tool__trigger { background: var(--glass-fill-solid); }
+}
+
+.distance-tool__popover {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  width: min(21rem, calc(100dvw - 2 * var(--edge-inset)));
+  padding: var(--space-3);
+  z-index: 22;
+}
+.distance-tool__dialog { display: flex; flex-direction: column; gap: var(--space-3); }
+
+.distance-tool__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--rule);
+}
+.distance-tool__title { font: var(--t-label); color: var(--text-hi); }
+.distance-tool__head-actions { display: inline-flex; align-items: center; gap: var(--space-1); }
+
+.distance-tool__chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 26px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-mid);
+  font: var(--t-label);
+  cursor: pointer;
+}
+.distance-tool__icon-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-mid);
+  cursor: pointer;
+}
+.distance-tool__chip-btn:hover,
+.distance-tool__icon-btn:hover { border-color: var(--orca-cyan); color: var(--orca-cyan); }
+
+.distance-tool__pickers { display: flex; flex-direction: column; gap: var(--space-2); }
+.distance-tool__field { display: flex; flex-direction: column; gap: var(--space-1); }
+.distance-tool__field-label { font: var(--t-label); color: var(--text-mid); }
+.distance-tool__select {
+  height: 32px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--abyss);
+  color: var(--text-hi);
+  font: var(--t-13);
+}
+
+.distance-tool__readouts {
+  margin: 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.distance-tool__row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.distance-tool__label { font: var(--t-label); color: var(--text-mid); }
+.distance-tool__value {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font: var(--t-num-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-hi);
+}
+.distance-tool__sub { font: var(--t-12); font-family: var(--font-mono); color: var(--orca-cyan); }
+
+@media (max-width: 68rem) {
+  .distance-tool__trigger { width: 32px; padding: 0; justify-content: center; }
+  .distance-tool__trigger-label { display: none; }
+}
+@media (max-width: 47.99rem) {
+  .distance-tool__popover {
+    position: fixed;
+    top: calc(var(--space-16) + var(--space-2));
+    left: var(--edge-inset);
+    right: var(--edge-inset);
+    width: auto;
+  }
+}
+@media (pointer: coarse) {
+  .distance-tool__trigger::before,
+  .distance-tool__icon-btn::before { content: ""; position: absolute; inset: -6px; }
+}
