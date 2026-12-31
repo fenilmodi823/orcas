@@ -11,7 +11,7 @@
 //   - frontend/public/ephemeris/horizons/manifest.json
 //   - frontend/src/renderer/solar/spacecraft.ts
 //   - frontend/src/renderer/instanced/satellite-classes.ts
-//   - frontend/src/renderer/models/spacecraft-proxy.ts
+//   - frontend/src/renderer/models/spacecraft-proxy.ts & spacecraft-proxy-shapes.ts
 //   - packages/orcas-physics/src/lagrange.ts & coordinates.ts
 //   - data/site/meta.json (optional) & data/site/catalog.json.gz (optional in fresh clones)
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -242,23 +242,78 @@ function parseTier1Classes() {
 }
 
 function parseDeepSpaceProxyTriangles() {
-  const src = readText('frontend/src/renderer/models/spacecraft-proxy.ts');
-  const fnMatch = src.match(/export function createDeepSpaceProbeGeometry\(\)[\s\S]*?const parts:[^=]*=\s*\[([\s\S]*?)\];/);
-  if (!fnMatch) {
-    throw new Error('Could not parse createDeepSpaceProbeGeometry parts from spacecraft-proxy.ts');
+  const proxySrc = readText('frontend/src/renderer/models/spacecraft-proxy.ts');
+  const shapesSrc = readText('frontend/src/renderer/models/spacecraft-proxy-shapes.ts');
+
+  const typeMatch = proxySrc.match(/export type DeepSpaceProxyClass\s*=([\s\S]*?);/);
+  if (!typeMatch) {
+    throw new Error('Could not parse DeepSpaceProxyClass from spacecraft-proxy.ts');
   }
-  const body = fnMatch[1];
-  let tris = 0;
-  for (const m of body.matchAll(/makeZAlignedCylinder\([^,]+,[^,]+,[^,]+,\s*(\d+),/g)) {
-    tris += countCylTris(Number(m[1]));
+  const classes = [...typeMatch[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  if (classes.length === 0) {
+    throw new Error('Parsed 0 classes from DeepSpaceProxyClass');
   }
-  for (const _ of body.matchAll(/makeBoxPart\(/g)) {
-    tris += countBoxTris();
+
+  const mapMatch = proxySrc.match(/const SPACECRAFT_CLASS_MAP[^=]*=\s*\{([\s\S]*?)\};/);
+  if (!mapMatch) {
+    throw new Error('Could not parse SPACECRAFT_CLASS_MAP from spacecraft-proxy.ts');
   }
-  if (tris === 0) {
-    throw new Error('Parsed 0 triangles for deep-space probe proxy');
+  const classMap = new Map();
+  for (const m of mapMatch[1].matchAll(/(?:'([^']+)'|(\w+)):\s*'([^']+)'/g)) {
+    classMap.set(m[1] ?? m[2], m[3]);
   }
-  return tris;
+
+  const defaultMatch = proxySrc.match(/SPACECRAFT_CLASS_MAP\[spacecraftId\]\s*\?\?\s*'([^']+)'/);
+  const defaultClass = defaultMatch ? defaultMatch[1] : 'compact-orbiter';
+
+  const switchMatch = proxySrc.match(/export function createDeepSpaceProxyGeometry[\s\S]*?switch\s*\(cls\)\s*\{([\s\S]*?)\r?\n\}/);
+  if (!switchMatch) {
+    throw new Error('Could not parse createDeepSpaceProxyGeometry switch from spacecraft-proxy.ts');
+  }
+  const builderByClass = new Map();
+  for (const m of switchMatch[1].matchAll(/case\s+'([^']+)':\s*return\s+(build\w+)\(\);/g)) {
+    builderByClass.set(m[1], m[2]);
+  }
+
+  const classTris = new Map();
+  for (const cls of classes) {
+    const fnName = builderByClass.get(cls);
+    if (!fnName) {
+      throw new Error(`Missing builder function mapping for DeepSpaceProxyClass "${cls}"`);
+    }
+    const fnMatch = shapesSrc.match(
+      new RegExp(`export function ${fnName}\\([^)]*\\):\\s*BufferGeometry\\s*\\{([\\s\\S]*?)\\r?\\n\\}`),
+    );
+    if (!fnMatch) {
+      throw new Error(`Could not parse ${fnName} from spacecraft-proxy-shapes.ts`);
+    }
+    const body = fnMatch[1];
+    const anglesMatch = body.match(/const bladeAngles\s*=\s*\[([^\]]+)\]/);
+    const bladeCount = anglesMatch
+      ? anglesMatch[1].split(',').filter((s) => s.trim().length > 0).length
+      : 1;
+
+    let tris = 0;
+    for (const m of body.matchAll(/makeZAlignedCylinder\([^,]+,[^,]+,[^,]+,\s*(\d+),/g)) {
+      tris += countCylTris(Number(m[1]));
+    }
+    for (const _ of body.matchAll(/makeBoxPart\(/g)) {
+      tris += countBoxTris();
+    }
+    for (const m of body.matchAll(/(bladeAngles\.map\([^)]*\)\s*=>\s*)?makeSweptBlade\(/g)) {
+      tris += countBoxTris() * (m[1] ? bladeCount : 1);
+    }
+    if (tris === 0) {
+      throw new Error(`Parsed 0 triangles for deep-space proxy class "${cls}" (${fnName})`);
+    }
+    classTris.set(cls, tris);
+  }
+
+  return {
+    classes,
+    classTris,
+    classify: (spacecraftId) => classMap.get(spacecraftId) ?? defaultClass,
+  };
 }
 
 function normalizeObjectType(raw) {
@@ -398,7 +453,7 @@ function buildMarkdown({
   horizons,
   spacecraftRegistry,
   tier1,
-  probeProxyTris,
+  probeProxy,
   workflow,
   includeFullCatalog,
   uniqueGlbCount,
@@ -449,9 +504,13 @@ function buildMarkdown({
     '**NASA 3D models**',
     `**${totalModels} objects** (**${uniqueGlbCount} unique \`.glb\` files**, **${totalMiB} MiB** total)`,
   ]);
+  const proxyTriValues = [...probeProxy.classTris.values()];
+  const minProxyTris = Math.min(...proxyTriValues);
+  const maxProxyTris = Math.max(...proxyTriValues);
+  const proxyTriRange = minProxyTris === maxProxyTris ? `${minProxyTris}` : `${minProxyTris}–${maxProxyTris}`;
   overviewRows.push([
     '**Procedural fallbacks**',
-    `**${tier1.classes.length}** Earth-satellite classes + **1** deep-space probe proxy (${probeProxyTris} tris)`,
+    `**${tier1.classes.length}** Earth-satellite classes + **${probeProxy.classes.length}** deep-space probe classes (${proxyTriRange} tris)`,
   ]);
   overviewRows.push([
     '**Deep-space & refresh**',
@@ -512,13 +571,19 @@ function buildMarkdown({
   lines.push(formatTable(['Spacecraft', 'Span', 'GLB File', 'Pose / Note'], scRows));
   lines.push('');
 
-  lines.push(`### Procedural 3D Probe Proxy (${unmodelledSc.length} objects · ${probeProxyTris} tris)`);
+  lines.push(`### Procedural 3D Probe Proxies (${unmodelledSc.length} objects · ${probeProxy.classes.length} classes · ${proxyTriRange} tris)`);
   lines.push('');
-  const proxyList = [...unmodelledSc]
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .map((sc) => `${sc.name} (${spanOf(sc)})`)
-    .join(' · ');
-  lines.push(proxyList);
+  const unmodelledByClass = new Map(probeProxy.classes.map((c) => [c, []]));
+  for (const sc of [...unmodelledSc].sort((a, b) => a.name.localeCompare(b.name))) {
+    const cls = probeProxy.classify(sc.id);
+    unmodelledByClass.get(cls)?.push(`${sc.name} (${spanOf(sc)})`);
+  }
+  const proxyRows = probeProxy.classes.map((cls) => [
+    `\`${cls}\``,
+    fmtInt(probeProxy.classTris.get(cls) ?? 0),
+    (unmodelledByClass.get(cls) ?? []).join(' · '),
+  ]);
+  lines.push(formatTable(['Class', 'Tris', 'Spacecraft'], proxyRows, ['left', 'right', 'left']));
   lines.push('');
 
   lines.push(`## Procedural Earth-Satellite Classes (${tier1.classes.length})`);
@@ -581,7 +646,7 @@ function main() {
   const horizons = readJson('frontend/public/ephemeris/horizons/manifest.json');
   const spacecraftRegistry = parseSpacecraftRegistry();
   const tier1 = parseTier1Classes();
-  const probeProxyTris = parseDeepSpaceProxyTriangles();
+  const probeProxy = parseDeepSpaceProxyTriangles();
   const workflow = parseWorkflowCron();
   const snapshot = loadSnapshot();
 
@@ -622,7 +687,7 @@ function main() {
     horizons,
     spacecraftRegistry,
     tier1,
-    probeProxyTris,
+    probeProxy,
     workflow,
     uniqueGlbCount: uniqueFiles.size,
     uniqueGlbBytes,

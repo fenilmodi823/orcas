@@ -5,6 +5,7 @@ import {
   type SkyPoint,
   type TopocentricLook,
 } from '@orcas/physics';
+import { skyDomeXY } from './sky-dome-projection.js';
 import './PassSkyDome.css';
 
 const VIEW_SIZE = 144;
@@ -19,17 +20,6 @@ const CARDINALS = [
   { label: 'S', x: CENTER, y: VIEW_SIZE - 8 },
   { label: 'W', x: 8, y: CENTER },
 ] as const;
-
-export function skyDomeXY(
-  azimuthDeg: number,
-  elevationDeg: number,
-  radiusPx: number,
-  centerPx: number,
-): { readonly x: number; readonly y: number } {
-  const dist = radiusPx * (1 - Math.max(0, Math.min(90, elevationDeg)) / 90);
-  const rad = (azimuthDeg * Math.PI) / 180;
-  return { x: centerPx + dist * Math.sin(rad), y: centerPx - dist * Math.cos(rad) };
-}
 
 export interface PassSkyDomeProps {
   readonly arc: readonly SkyPoint[];

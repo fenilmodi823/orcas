@@ -4,7 +4,8 @@ import type { SkyPoint, TopocentricLook } from '@orcas/physics';
 import { ObjType, OrbitClass, type ObjectMeta } from '../data/catalog-types.js';
 import { useObserverStore } from '../state/observer-store.js';
 import { PassPredictor } from './PassPredictor.js';
-import { PassSkyDome, skyDomeXY } from './PassSkyDome.js';
+import { PassSkyDome } from './PassSkyDome.js';
+import { skyDomeXY } from './sky-dome-projection.js';
 
 const SAMPLE_ARC: readonly SkyPoint[] = [
   { tMs: 0, azimuthDeg: 315, elevationDeg: 10 },

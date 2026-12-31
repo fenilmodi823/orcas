@@ -39,7 +39,7 @@
 .tour-explorer__menu {
   position: absolute;
   top: calc(100% + var(--space-2));
-  right: 0;
+  left: 0;
   width: min(21rem, calc(100dvw - 2 * var(--edge-inset)));
   max-height: calc(100dvh - 8rem);
   overflow-y: auto;

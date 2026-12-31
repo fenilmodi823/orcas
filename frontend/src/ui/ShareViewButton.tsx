@@ -56,7 +56,7 @@ export function ShareViewButton() {
       className="share-view-btn"
       data-copied={copied || undefined}
       onClick={handleClick}
-      aria-label={copied ? 'View link copied to clipboard' : 'Copy shareable link to this view'}
+      aria-label={copied ? 'Copied — view link copied to clipboard' : 'Share — copy shareable link to this view'}
       title="Copy shareable link to this view"
     >
       {copied ? <Check size={14} aria-hidden /> : <Link2 size={14} aria-hidden />}
