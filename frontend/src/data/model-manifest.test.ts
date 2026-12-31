@@ -65,10 +65,14 @@ describe('the shipped manifest', () => {
   const publicDir = resolve(process.cwd(), 'public');
   const m = JSON.parse(readFileSync(resolve(publicDir, 'models/manifest.json'), 'utf8')) as ModelManifest;
   it('is valid', () => expect(validateManifest(m)).toEqual([]));
-  it('points Parker Solar Probe heat shield (-Z) toward the Sun', () => {
+  it('points Parker Solar Probe heat shield (-Z) and JWST sunshield (-Y) toward the Sun', () => {
     const psp = m.models.find((r) => r.key.kind === 'spacecraft' && r.key.id === 'parker-solar-probe');
     expect(psp?.poseAxis).toEqual([0, 0, -1]);
     expect(psp?.poseTarget).toBe('sun');
+
+    const jwst = m.models.find((r) => r.key.kind === 'spacecraft' && r.key.id === 'jwst');
+    expect(jwst?.poseAxis).toEqual([0, -1, 0]);
+    expect(jwst?.poseTarget).toBe('sun');
   });
   it('every file exists and its size matches bytesAfter', () => {
     for (const r of m.models) expect(statSync(resolve(publicDir, r.file.replace(/^\//, ''))).size, r.file).toBe(r.bytesAfter);

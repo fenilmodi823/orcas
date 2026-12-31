@@ -50,7 +50,7 @@
 | DSCOVR | 2015–2026 | `dscovr.glb` (98 KB) | Earth-pointing |
 | Galileo | 1989–2003 | `galileo.glb` (87 KB) | Earth-pointing |
 | Juno | 2011–2028 | `juno.glb` (257 KB) | Sun-pointing |
-| James Webb Space Telescope | 2021–2031 | `jwst.glb` (992 KB) | Earth-pointing |
+| James Webb Space Telescope | 2021–2031 | `jwst.glb` (992 KB) | Sun-pointing |
 | Lunar Reconnaissance Orbiter | 2009–2027 | `lro.glb` (234 KB) | Earth-pointing |
 | MAVEN | 2013–2026 | `maven.glb` (667 KB) | Earth-pointing |
 | Mars Reconnaissance Orbiter | 2005–2026 | `mro.glb` (218 KB) | Earth-pointing |

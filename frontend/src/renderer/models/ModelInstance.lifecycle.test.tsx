@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Texture, Vector3 } from 'three';
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Quaternion, Texture, Vector3 } from 'three';
 import type { ModelRow } from '../../data/model-manifest.js';
 import { Flag, type FrameState } from '../../simulation/frame-state.js';
 import { useViewStore } from '../../state/view-store.js';
@@ -58,10 +58,10 @@ function mockScene() {
   return { scene, material, geoDispose, texDispose };
 }
 
-function makeFrame(coords: number[], flag = Flag.None): FrameState {
+function makeFrame(coords: number[], flag = Flag.None, velocities?: number[]): FrameState {
   return {
     positions: new Float32Array(coords),
-    velocities: new Float32Array(coords.length),
+    velocities: new Float32Array(velocities ?? new Array<number>(coords.length).fill(0)),
     epochMs: Date.UTC(2026, 5, 1),
     count: coords.length / 3,
     generation: 1,
@@ -180,5 +180,35 @@ describe('ModelInstance StrictMode, shared GLB & motion lifecycle', () => {
     expect(clonedMat!.opacity).toBe(1);
     expect(clonedMat!.transparent).toBe(false);
     expect(spy.geoDispose).not.toHaveBeenCalled();
+  });
+
+  it('wires FrameState.velocities into 3-axis LVLH attitude for NORAD models', () => {
+    const spy = mockScene();
+    useGLTFMock.mockReturnValue({ scene: spy.scene });
+    const row = makeRow({ kind: 'norad', norad: '25544' }, '/models/iss.glb');
+    const frameRef = { current: makeFrame([6800, 0, 0], Flag.None, [0, 7.66, 0]) };
+    const scRef = { current: null };
+
+    const { container, unmount } = render(
+      <ModelInstance row={row} frameStateRef={frameRef} byNorad={{ '25544': 0 }} spacecraftRef={scRef} onReady={vi.fn()} onDispose={vi.fn()} />,
+    );
+    const originEl = container.querySelector('group') as unknown as { position: Vector3 };
+    const modelEl = container.querySelector('group > group') as unknown as { position: Vector3; quaternion: Quaternion };
+    originEl.position = new Vector3();
+    modelEl.position = new Vector3();
+    modelEl.quaternion = new Quaternion();
+
+    tickFrames(new Vector3(6800.2, 0, 0), 0.1);
+    const wingA = new Vector3(1, 0, 0).applyQuaternion(modelEl.quaternion);
+    const nadirA = new Vector3(0, -1, 0).applyQuaternion(modelEl.quaternion);
+    expect(nadirA.distanceTo(new Vector3(-1, 0, 0))).toBeLessThan(1e-5);
+
+    frameRef.current = makeFrame([6800, 0, 0], Flag.None, [0, 0, 7.66]);
+    tickFrames(new Vector3(6800.2, 0, 0), 0.1);
+    const wingB = new Vector3(1, 0, 0).applyQuaternion(modelEl.quaternion);
+    const nadirB = new Vector3(0, -1, 0).applyQuaternion(modelEl.quaternion);
+    expect(nadirB.distanceTo(new Vector3(-1, 0, 0))).toBeLessThan(1e-5);
+    expect(Math.abs(wingA.dot(wingB))).toBeLessThan(1e-5);
+    unmount();
   });
 });

@@ -4,6 +4,13 @@ import { refUpForObjectLvlh } from '../camera/look-rotation.js';
 
 const _from = new Vector3();
 const _to = new Vector3();
+const _nadir = new Vector3();
+const _fwdLocal = new Vector3();
+const _fwdWorld = new Vector3();
+const _velHoriz = new Vector3();
+const _cross = new Vector3();
+const _qNadir = new Quaternion();
+const _qTwist = new Quaternion();
 
 /** Scale from the model's own units to km at real size. */
 export function modelScaleKm(row: Pick<ModelRow, 'realSizeM' | 'nativeLongestM'>): number {
@@ -21,6 +28,43 @@ export function nadirPose(posKm: Vector3, poseAxis: PoseAxis, out: Quaternion): 
   refUpForObjectLvlh(posKm, _to);
   _to.multiplyScalar(-1);
   return out.setFromUnitVectors(_from, _to);
+}
+
+/**
+ * 3-axis velocity-stabilized LVLH attitude for Earth orbiters:
+ * aligns `poseAxis` to nadir (-posKm) and twists about nadir so a canonical
+ * body-forward axis tracks the horizontal velocity component. Zero allocations.
+ */
+export function lvlhModelPose(
+  posKm: Vector3,
+  velKmS: Vector3 | null,
+  poseAxis: PoseAxis,
+  out: Quaternion,
+): Quaternion {
+  _from.set(poseAxis[0], poseAxis[1], poseAxis[2]).normalize();
+  refUpForObjectLvlh(posKm, _nadir);
+  _nadir.multiplyScalar(-1);
+  _qNadir.setFromUnitVectors(_from, _nadir);
+
+  if (!velKmS || !Number.isFinite(velKmS.x + velKmS.y + velKmS.z) || velKmS.lengthSq() < 1e-12) {
+    return out.copy(_qNadir);
+  }
+
+  _velHoriz.copy(velKmS).addScaledVector(_nadir, -velKmS.dot(_nadir));
+  if (_velHoriz.lengthSq() < 1e-12) {
+    return out.copy(_qNadir);
+  }
+  _velHoriz.normalize();
+
+  if (Math.abs(_from.x) < 0.9) _fwdLocal.set(1, 0, 0);
+  else _fwdLocal.set(0, 1, 0);
+  _fwdLocal.addScaledVector(_from, -_fwdLocal.dot(_from)).normalize();
+  _fwdWorld.copy(_fwdLocal).applyQuaternion(_qNadir);
+
+  const cosA = Math.max(-1, Math.min(1, _fwdWorld.dot(_velHoriz)));
+  const sinA = _cross.crossVectors(_fwdWorld, _velHoriz).dot(_nadir);
+  _qTwist.setFromAxisAngle(_nadir, Math.atan2(sinA, cosA));
+  return out.multiplyQuaternions(_qTwist, _qNadir);
 }
 
 /** Probes: the pose axis points from the craft to Earth (both geocentric km). */

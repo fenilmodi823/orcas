@@ -4,6 +4,7 @@ import {
   modelScaleKm,
   modelFrameRadiusKm,
   nadirPose,
+  lvlhModelPose,
   antennaToEarthPose,
   sunPointingPose,
   cameraRelative,
@@ -62,5 +63,59 @@ describe('model placement (Stage E Task 2)', () => {
     expect(Math.abs(off.x + 0.05)).toBeLessThan(1e-9);
     expect(off.y).toBe(0);
     expect(off.z).toBe(0);
+  });
+
+  it('lvlhModelPose keeps nadir exact and rotates local wing axis by 90 deg for orthogonal velocities', () => {
+    const pos = new Vector3(6800, 0, 0);
+    const qA = lvlhModelPose(pos, new Vector3(0, 7.66, 0), [0, 0, -1], new Quaternion());
+    const qB = lvlhModelPose(pos, new Vector3(0, 0, 7.66), [0, 0, -1], new Quaternion());
+
+    const nadirA = new Vector3(0, 0, -1).applyQuaternion(qA);
+    const nadirB = new Vector3(0, 0, -1).applyQuaternion(qB);
+    expect(nadirA.distanceTo(new Vector3(-1, 0, 0))).toBeLessThan(1e-6);
+    expect(nadirB.distanceTo(new Vector3(-1, 0, 0))).toBeLessThan(1e-6);
+
+    const wingA = new Vector3(1, 0, 0).applyQuaternion(qA);
+    const wingB = new Vector3(1, 0, 0).applyQuaternion(qB);
+    expect(Math.abs(wingA.dot(wingB))).toBeLessThan(1e-6);
+  });
+
+  it('lvlhModelPose handles antiparallel velocities without perturbing nadir or producing NaN', () => {
+    const pos = new Vector3(6800, 0, 0);
+    const qPos = lvlhModelPose(pos, new Vector3(0, 7.66, 0), [0, 0, -1], new Quaternion());
+    const qNeg = lvlhModelPose(pos, new Vector3(0, -7.66, 0), [0, 0, -1], new Quaternion());
+
+    const nadirPos = new Vector3(0, 0, -1).applyQuaternion(qPos);
+    const nadirNeg = new Vector3(0, 0, -1).applyQuaternion(qNeg);
+    expect(nadirPos.distanceTo(new Vector3(-1, 0, 0))).toBeLessThan(1e-6);
+    expect(nadirNeg.distanceTo(new Vector3(-1, 0, 0))).toBeLessThan(1e-6);
+
+    const wingPos = new Vector3(1, 0, 0).applyQuaternion(qPos);
+    const wingNeg = new Vector3(1, 0, 0).applyQuaternion(qNeg);
+    expect(Number.isFinite(wingNeg.x) && Number.isFinite(wingNeg.y) && Number.isFinite(wingNeg.z)).toBe(true);
+    expect(wingPos.dot(wingNeg)).toBeCloseTo(-1, 6);
+  });
+
+  it('lvlhModelPose falls back cleanly to nadirPose when velocity is null, zero, radial, or non-finite', () => {
+    const pos = new Vector3(6800, 0, 0);
+    const qExpected = nadirPose(pos, [0, -1, 0], new Quaternion());
+
+    for (const vel of [null, new Vector3(0, 0, 0), new Vector3(5, 0, 0), new Vector3(Number.NaN, 1, 0)]) {
+      const q = lvlhModelPose(pos, vel, [0, -1, 0], new Quaternion());
+      expect(q.angleTo(qExpected)).toBeLessThan(1e-6);
+    }
+  });
+
+  it('lvlhModelPose handles poseAxis along +/-X using Y fallback forward axis', () => {
+    const pos = new Vector3(0, 6800, 0);
+    const qA = lvlhModelPose(pos, new Vector3(7.66, 0, 0), [1, 0, 0], new Quaternion());
+    const qB = lvlhModelPose(pos, new Vector3(0, 0, 7.66), [1, 0, 0], new Quaternion());
+    const nadirA = new Vector3(1, 0, 0).applyQuaternion(qA);
+    const nadirB = new Vector3(1, 0, 0).applyQuaternion(qB);
+    expect(nadirA.distanceTo(new Vector3(0, -1, 0))).toBeLessThan(1e-6);
+    expect(nadirB.distanceTo(new Vector3(0, -1, 0))).toBeLessThan(1e-6);
+    const fwdA = new Vector3(0, 1, 0).applyQuaternion(qA);
+    const fwdB = new Vector3(0, 1, 0).applyQuaternion(qB);
+    expect(Math.abs(fwdA.dot(fwdB))).toBeLessThan(1e-6);
   });
 });

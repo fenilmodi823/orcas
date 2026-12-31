@@ -381,6 +381,7 @@
         -1,
         0
       ],
+      "poseTarget": "sun",
       "trianglesBefore": 493785,
       "trianglesAfter": 172658,
       "drawCalls": 1,
