@@ -119,8 +119,13 @@ export function subscribeCameraViews(deps: CameraViewDeps): () => void {
     cancelWait = whenMoonSystemSettles(moons, () => flewOrNearby(flySystem(system)));
   };
 
+  const handleView = (view: CameraView) => {
+    useCameraStatus.getState().consumeViewRequest();
+    show(view);
+  };
+
   const offViews = useCameraStatus.subscribe((state, prev) => {
-    if (state.viewRequests !== prev.viewRequests) show(state.view);
+    if (state.viewRequests !== prev.viewRequests) handleView(state.view);
   });
   const offHome = useCameraStatus.subscribe((state, prev) => {
     if (state.homeRequests === prev.homeRequests || epochMs() <= 0) return;
@@ -136,6 +141,12 @@ export function subscribeCameraViews(deps: CameraViewDeps): () => void {
       useCameraStatus.getState().setView('nearby');
     }
   });
+  // Cold deep links (e.g. ?tour=saturn-system) dispatch requestView before R3F mounts
+  // this subscription; consume any pending non-Nearby view once so it is not lost.
+  const initial = useCameraStatus.getState();
+  if (initial.viewPending && initial.viewRequests > 0 && initial.view !== 'nearby') {
+    handleView(initial.view);
+  }
   return () => {
     cancelWait?.();
     offViews();

@@ -11,7 +11,7 @@ import { readColorToken } from '../scene-colors.js';
 import { TIER1_ECLIPSE_FLOOR } from '../instanced/tier1-write.js';
 import type { SpacecraftBodies } from '../solar/spacecraft-bodies.js';
 import { readModelPositionKm } from './model-registry.js';
-import { antennaToEarthPose, cameraRelative, modelScaleKm, nadirPose, sunPointingPose } from './model-placement.js';
+import { antennaToEarthPose, cameraRelative, lvlhModelPose, modelScaleKm, sunPointingPose } from './model-placement.js';
 import {
   applyModelEclipse,
   applyModelFade,
@@ -24,6 +24,7 @@ import {
 } from './model-lifecycle.js';
 
 const _objKm = new Vector3();
+const _velKmS = new Vector3();
 
 export interface ModelInstanceProps {
   readonly row: ModelRow;
@@ -36,7 +37,7 @@ export interface ModelInstanceProps {
 
 /**
  * Renders one loaded 3D model at its real scale, camera-relative (matching
- * tier1-write's float32 precision split), with approximate nadir / Earth-pointing
+ * tier1-write's float32 precision split), with 3-axis LVLH / Sun- / Earth-pointing
  * pose, 250 ms fade-in (disabled under reduced motion), and StrictMode-safe GPU
  * disposal on unmount.
  */
@@ -118,7 +119,17 @@ export function ModelInstance({
     cameraRelative(_objKm, camera.position, model.position);
 
     if (row.key.kind === 'norad') {
-      nadirPose(_objKm, row.poseAxis, model.quaternion);
+      const idx = byNorad[row.key.norad];
+      let vel: Vector3 | null = null;
+      if (idx !== undefined && idx < frame.count && frame.velocities.length >= (idx + 1) * 3) {
+        const vx = frame.velocities[idx * 3]!;
+        const vy = frame.velocities[idx * 3 + 1]!;
+        const vz = frame.velocities[idx * 3 + 2]!;
+        if (Number.isFinite(vx) && Number.isFinite(vy) && Number.isFinite(vz)) {
+          vel = _velKmS.set(vx, vy, vz);
+        }
+      }
+      lvlhModelPose(_objKm, vel, row.poseAxis, model.quaternion);
       const sun = sunRef.current;
       if (!(Math.abs(frame.epochMs - sun.epochMs) < 60_000)) {
         const s = sunPositionJ2000Km(new Date(frame.epochMs));

@@ -71,7 +71,8 @@
 
 .pass-predictor__select:focus-visible,
 .pass-predictor__geo-btn:focus-visible,
-.pass-predictor__item:focus-visible {
+.pass-predictor__select-btn:focus-visible,
+.pass-predictor__jump-btn:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
@@ -86,14 +87,34 @@
 }
 
 .pass-predictor__item {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: 30px;
-  padding: var(--space-1) var(--space-2);
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-1);
   border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  padding: 2px;
+}
+
+.pass-predictor__item:hover,
+.pass-predictor__item[data-selected] {
+  border-color: var(--orca-cyan);
+}
+
+.pass-predictor__item[data-selected] {
+  background: var(--deep);
+}
+
+.pass-predictor__select-btn {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: var(--space-2);
+  row-gap: 2px;
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-hi);
@@ -104,15 +125,20 @@
   cursor: pointer;
 }
 
-.pass-predictor__item:hover {
-  border-color: var(--orca-cyan);
+.pass-predictor__time {
+  grid-column: 1;
+  grid-row: 1;
 }
 
-.pass-predictor__el {
+.pass-predictor__bearing {
+  grid-column: 1 / -1;
+  grid-row: 2;
   color: var(--orca-cyan);
 }
 
 .pass-predictor__vis {
+  grid-column: 2;
+  grid-row: 1;
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -123,6 +149,22 @@
 
 .pass-predictor__vis[data-vis='optical'] {
   color: var(--nominal);
+}
+
+.pass-predictor__jump-btn {
+  flex: none;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--abyss);
+  color: var(--text-hi);
+  font: var(--t-label);
+  cursor: pointer;
+}
+
+.pass-predictor__jump-btn:hover {
+  border-color: var(--orca-cyan);
+  color: var(--orca-cyan);
 }
 
 .pass-predictor__error {
@@ -141,7 +183,8 @@
 @media (pointer: coarse) {
   .pass-predictor__select,
   .pass-predictor__geo-btn,
-  .pass-predictor__item {
+  .pass-predictor__select-btn,
+  .pass-predictor__jump-btn {
     min-height: 44px;
   }
   .pass-predictor__geo-btn {

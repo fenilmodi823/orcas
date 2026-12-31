@@ -10,7 +10,7 @@
 | **Orbit regimes** | LEO **87.2%** (29,132) · HEO **5.4%** (1,800) · GEO **5.1%** (1,703) · MEO **2.3%** (785) |
 | **Top 5 families** | STARLINK (11,335) · COSMOS (2,899) · FENGYUN (2,034) · CZ (1,951) · SL (1,748) |
 | **NASA 3D models** | **44 objects** (**35 unique `.glb` files**, **15.30 MiB** total) |
-| **Procedural fallbacks** | **6** Earth-satellite classes + **1** deep-space probe proxy (148 tris) |
+| **Procedural fallbacks** | **6** Earth-satellite classes + **4** deep-space probe classes (148–220 tris) |
 | **Deep-space & refresh** | **25** JPL Horizons spacecraft (2026-10-06 UTC) · Daily refresh `0 3 * * *` UTC (72 h screen) |
 
 ## Earth Satellites with 3D Models (29 objects · 22 unique GLBs)
@@ -50,7 +50,7 @@
 | DSCOVR | 2015–2026 | `dscovr.glb` (98 KB) | Earth-pointing |
 | Galileo | 1989–2003 | `galileo.glb` (87 KB) | Earth-pointing |
 | Juno | 2011–2028 | `juno.glb` (257 KB) | Sun-pointing |
-| James Webb Space Telescope | 2021–2031 | `jwst.glb` (992 KB) | Earth-pointing |
+| James Webb Space Telescope | 2021–2031 | `jwst.glb` (992 KB) | Sun-pointing |
 | Lunar Reconnaissance Orbiter | 2009–2027 | `lro.glb` (234 KB) | Earth-pointing |
 | MAVEN | 2013–2026 | `maven.glb` (667 KB) | Earth-pointing |
 | Mars Reconnaissance Orbiter | 2005–2026 | `mro.glb` (218 KB) | Earth-pointing |
@@ -60,9 +60,14 @@
 | SOHO | 1995–2026 | `soho.glb` (114 KB) | Sun-pointing |
 | Voyager 1–2 | 1977–2053 | `voyager.glb` (317 KB) | Earth-pointing |
 
-### Procedural 3D Probe Proxy (10 objects · 148 tris)
+### Procedural 3D Probe Proxies (10 objects · 4 classes · 148–220 tris)
 
-Artemis I (Orion) (2022) · Artemis II (Orion Integrity) (2026) · BepiColombo (2018–2027) · Chandrayaan-2 orbiter (2019–2026) · Europa Clipper (2024–2034) · JUICE (2023–2031) · Lucy (2021–2033) · Mars Orbiter Mission (Mangalyaan) (2013–2022) · New Horizons (2006–2049) · Psyche (2023–2029)
+| Class | Tris | Spacecraft |
+| --- | ---: | --- |
+| `solar-cruiser` | 168 | BepiColombo (2018–2027) · Europa Clipper (2024–2034) · JUICE (2023–2031) · Psyche (2023–2029) |
+| `lucy-fan` | 220 | Lucy (2021–2033) |
+| `orion-esm` | 184 | Artemis I (Orion) (2022) · Artemis II (Orion Integrity) (2026) |
+| `compact-orbiter` | 148 | Chandrayaan-2 orbiter (2019–2026) · Mars Orbiter Mission (Mangalyaan) (2013–2022) · New Horizons (2006–2049) |
 
 ## Procedural Earth-Satellite Classes (6)
 

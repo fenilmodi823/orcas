@@ -79,10 +79,10 @@
   transform: translateX(-1px);
 }
 
-/* Touch: grab area 44 px, the negative margin keeps the dock's layout exactly as before. */
+/* Touch: >= 24 px grab area (WCAG 2.5.8) with zero negative margin so it never overlaps the transport buttons above. */
 @media (pointer: coarse) {
   .time-scrubber__track {
-    height: 44px;
-    margin: calc((var(--space-1) - 44px) / 2) 0;
+    height: 28px;
+    margin: 0;
   }
 }

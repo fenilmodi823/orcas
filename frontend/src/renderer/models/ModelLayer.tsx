@@ -21,6 +21,7 @@ import {
   type NearModel,
 } from './model-registry.js';
 import { ModelInstance } from './ModelInstance.js';
+import { SizeComparison3D } from './SizeComparison3D.js';
 import { SPACECRAFT_PROXY_SCALE_KM } from './spacecraft-proxy.js';
 import { SpacecraftProxyInstance } from './SpacecraftProxyInstance.js';
 
@@ -89,8 +90,10 @@ export function ModelLayer({
 }: ModelLayerProps): React.ReactElement | null {
   const manifest = useModelManifest();
   const [mounted, setMounted] = useState<readonly ModelRow[]>([]);
+  const [activeModel, setActiveModel] = useState<ModelRow | null>(null);
   const [proxyId, setProxyId] = useState<string | null>(null);
   const mountedRef = useRef<readonly ModelRow[]>([]);
+  const activeModelIdRef = useRef<string | null>(null);
   const proxyIdRef = useRef<string | null>(null);
   const readyIdsRef = useRef<Set<string>>(new Set());
   const nearRef = useRef<NearModel[]>([]);
@@ -116,6 +119,10 @@ export function ModelLayer({
         mountedRef.current = [];
         setMounted([]);
       }
+      if (activeModelIdRef.current !== null) {
+        activeModelIdRef.current = null;
+        setActiveModel(null);
+      }
     } else {
       const selected =
         selectedNorad !== null
@@ -123,6 +130,11 @@ export function ModelLayer({
           : selectedBody !== null
             ? modelFor(manifest, { kind: 'spacecraft', id: selectedBody })
             : null;
+      const nextActiveId = selected ? modelKeyId(selected.key) : null;
+      if (activeModelIdRef.current !== nextActiveId) {
+        activeModelIdRef.current = nextActiveId;
+        setActiveModel(selected);
+      }
 
       const near = nearRef.current;
       near.length = 0;
@@ -201,14 +213,9 @@ export function ModelLayer({
         );
       })}
       {proxyId !== null && (
-        <SpacecraftProxyInstance
-          key={proxyId}
-          spacecraftId={proxyId}
-          spacecraftRef={spacecraftRef}
-          onReady={handleReady}
-          onDispose={handleDispose}
-        />
+        <SpacecraftProxyInstance key={proxyId} spacecraftId={proxyId} spacecraftRef={spacecraftRef} onReady={handleReady} onDispose={handleDispose} />
       )}
+      <SizeComparison3D frameStateRef={frameStateRef} byNorad={byNorad} spacecraftRef={spacecraftRef} activeModel={activeModel} activeProxyId={proxyId} />
     </>
   );
 }

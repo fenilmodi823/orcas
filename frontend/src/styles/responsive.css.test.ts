@@ -34,7 +34,6 @@ describe('responsive foundation (Stage B.2)', () => {
     ['ui/Breadcrumb.css', 'breadcrumb__link', '44px'],
     ['ui/FilterChip.css', 'filter-chip', '44px'],
     ['ui/RelatedBlock.css', 'related-block__chip', '44px'],
-    ['ui/TimeScrubber.css', 'time-scrubber__track', '44px'],
     ['simulation/StatusWindow.css', 'status-window__chip', '44px'],
     ['ui/ExportEphemerisButton.css', 'export-ephemeris', '44px'],
     ['ui/TimeClock.css', 'time-clock', '44px'],
@@ -44,6 +43,11 @@ describe('responsive foundation (Stage B.2)', () => {
   it.each(coarse)('gives touch screens a 44 px target in %s (%s)', (f, sel, want) => {
     const re = new RegExp('@media \\(pointer: coarse\\)\\s*\\{[^{}]*' + esc(sel) + '[^{}]*\\{[^}]*' + esc(want));
     expect(read(join(src, f)), f).toMatch(re);
+  });
+  it('gives the time scrubber a 28 px coarse touch target with zero overlap margin (WCAG 2.5.8)', () => {
+    expect(read(join(src, 'ui/TimeScrubber.css'))).toMatch(
+      /@media \(pointer: coarse\)\s*\{[^{}]*time-scrubber__track[^{}]*\{[^}]*height:\s*28px;\s*margin:\s*0/,
+    );
   });
   it('gives the ephemeris download and sheet close 24 px with a fine pointer (WCAG 2.5.8)', () => {
     expect(read(join(src, 'ui/ExportEphemerisButton.css'))).toMatch(/^\.export-ephemeris\s*\{[^}]*min-height:\s*var\(--space-6\)/m);

@@ -7,7 +7,11 @@ import { readColorToken } from '../scene-colors.js';
 import { SPACECRAFT_INDEX } from '../solar/spacecraft.js';
 import type { SpacecraftBodies } from '../solar/spacecraft-bodies.js';
 import { antennaToEarthPose, cameraRelative } from './model-placement.js';
-import { createDeepSpaceProbeGeometry, SPACECRAFT_PROXY_SCALE_KM } from './spacecraft-proxy.js';
+import {
+  classifyDeepSpaceProxy,
+  createDeepSpaceProxyGeometry,
+  SPACECRAFT_PROXY_SCALE_KM,
+} from './spacecraft-proxy.js';
 
 const _objKm = new Vector3();
 const _rel = new Vector3();
@@ -21,9 +25,9 @@ export interface SpacecraftProxyInstanceProps {
 }
 
 /**
- * Renders the procedural 3D deep-space probe silhouette for an unmodelled
- * Horizons spacecraft at camera-relative coordinates, with its +Z high-gain
- * dish pointed toward Earth via `antennaToEarthPose`.
+ * Renders the mission-class procedural 3D deep-space silhouette for an
+ * unmodelled Horizons spacecraft at camera-relative coordinates, with its `+Z`
+ * high-gain dish or capsule nose pointed toward Earth via `antennaToEarthPose`.
  */
 export function SpacecraftProxyInstance({
   spacecraftId,
@@ -34,7 +38,10 @@ export function SpacecraftProxyInstance({
   const originRef = useRef<Group>(null);
   const modelRef = useRef<Mesh>(null);
 
-  const geometry = useMemo(() => createDeepSpaceProbeGeometry(), []);
+  const geometry = useMemo(
+    () => createDeepSpaceProxyGeometry(classifyDeepSpaceProxy(spacecraftId)),
+    [spacecraftId],
+  );
   const spacecraftColor = useMemo(() => readColorToken('--spacecraft', '#d6dde8'), []);
   const emissiveFloor = useMemo(() => readColorToken('--text-mid', '#a6b2c6'), []);
 

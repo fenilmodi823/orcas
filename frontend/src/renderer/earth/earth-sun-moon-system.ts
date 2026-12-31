@@ -119,6 +119,9 @@ export function createEarthSunMoon(): EarthSunMoonSystem {
 
       const m = moonPositionJ2000Km(at);
       moonPosition.set(m.x, m.y, m.z);
+      surface.uniforms.uCamPos.value.copy(camera.position);
+      surface.uniforms.uSunKm.value.copy(sunKm);
+      surface.uniforms.uMoonKm.value.copy(moonPosition);
       moonMatrix(moonPosition, moon.matrix);
       moon.matrixWorldNeedsUpdate = true;
 

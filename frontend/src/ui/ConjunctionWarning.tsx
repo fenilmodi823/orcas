@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import type { Conjunction } from '../data/conjunction-client.js';
 import { AlertBadge } from './AlertBadge.js';
+import { BPlaneCard, type BPlaneCardProps } from './BPlaneCard.js';
 import { PassesTable } from './PassesTable.js';
 import { passesSummary } from './passes-caption.js';
 import { warningKey } from './conjunction-warning.js';
@@ -19,6 +20,8 @@ export interface ConjunctionWarningProps {
   readonly onDismiss: (key: string) => void;
   /** Why the last Watch or Go there failed, in Replay's words; null otherwise. */
   readonly error: string | null;
+  /** Optional OMM pair for rendering the 2D B-plane encounter cross-section. */
+  readonly bplanePair?: BPlaneCardProps | null;
 }
 
 const Num = ({ children }: { children: string }) => <span className="conjunction-warning__num">{children}</span>;
@@ -28,7 +31,9 @@ const Num = ({ children }: { children: string }) => <span className="conjunction
  * at a time, or one quiet line. A visually hidden polite region announces
  * each new pass, and a failed Watch or Go there, once; the ticking countdown is never in it.
  */
-export function ConjunctionWarning({ view, simulationMs, wallNowMs, onWatch, onGoThere, onDismiss, error }: ConjunctionWarningProps) {
+export function ConjunctionWarning({
+  view, simulationMs, wallNowMs, onWatch, onGoThere, onDismiss, error, bplanePair,
+}: ConjunctionWarningProps) {
   // Dismissing unmounts the focused ×; focus moves to this always-mounted
   // wrapper (WCAG 2.4.3) instead of falling to <body>.
   const root = useRef<HTMLDivElement>(null);
@@ -99,6 +104,7 @@ export function ConjunctionWarning({ view, simulationMs, wallNowMs, onWatch, onG
         <p className="conjunction-warning__note">
           Screened <Num>{t.windowStart}</Num> → <Num>{t.windowEnd}</Num>, orbit records <Num>{t.recordAge}</Num> old at closest approach
         </p>
+        {bplanePair && <BPlaneCard {...bplanePair} />}
         <div className="conjunction-warning__foot">
           <p className="conjunction-warning__note">{DISCLAIMER}</p>
           <button type="button" className="conjunction-warning__button" onClick={() => onWatch(conjunction)}>Watch</button>

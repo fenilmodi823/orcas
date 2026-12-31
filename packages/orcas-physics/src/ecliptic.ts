@@ -32,6 +32,9 @@ export function meanObliquityDeg(t: number): number {
   return 23 + 26 / 60 + arcsec / 3600;
 }
 
+/** Mean obliquity of the ecliptic at J2000.0, radians (~23.4392911 deg). */
+export const OBLIQUITY_J2000_RAD = meanObliquityDeg(0) * DEG;
+
 /**
  * Geocentric ecliptic coordinates (mean ecliptic and equinox of date) to a
  * J2000 equatorial position vector. Rotates about x by the mean obliquity to

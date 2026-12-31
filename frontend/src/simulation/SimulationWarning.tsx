@@ -5,7 +5,7 @@ import type { NoradId } from '../data/catalog-types.js';
 import type { LiveSceneState } from '../renderer/live/use-live-scene.js';
 import { useSelectionStore } from '../state/selection-store.js';
 import { effectiveRate, useSimulationStore } from '../state/simulation-store.js';
-import { ConjunctionWarning } from '../ui/ConjunctionWarning.js';
+import { ConjunctionWarning, type ConjunctionWarningProps } from '../ui/ConjunctionWarning.js';
 import { watchTarget } from '../ui/conjunction-warning.js';
 import type { ReplayHandle } from '../ui/ReplayControl.js';
 import { useConjunctionWarning, type WarningView } from '../ui/use-conjunction-warning.js';
@@ -48,6 +48,26 @@ export function SimulationWarning({ scene, provenance, replay, requestView, onKi
     request(watchView(c, selectedNorad), () => setWatchPair(null));
   };
 
+  let bplanePair: ConjunctionWarningProps['bplanePair'] = null;
+  if (view.kind === 'message') {
+    const c = view.pick.conjunction;
+    const pIdx = scene.byNorad[c.primary.noradId];
+    const sIdx = scene.byNorad[c.secondary.noradId];
+    const primaryOmm = pIdx !== undefined ? scene.objects[pIdx]?.record : undefined;
+    const secondaryOmm = sIdx !== undefined ? scene.objects[sIdx]?.record : undefined;
+    if (primaryOmm && secondaryOmm) {
+      bplanePair = {
+        primaryOmm,
+        secondaryOmm,
+        primaryNorad: c.primary.noradId,
+        secondaryNorad: c.secondary.noradId,
+        tcaMs: c.tcaMs,
+        hbrKm: c.hardBodyRadiusKm,
+        aspectRatio: c.aspectRatio,
+      };
+    }
+  }
+
   return (
     <ConjunctionWarning
       view={view}
@@ -59,6 +79,7 @@ export function SimulationWarning({ scene, provenance, replay, requestView, onKi
       }}
       onDismiss={dismiss}
       error={failed ? replay.error : null}
+      bplanePair={bplanePair}
     />
   );
 }

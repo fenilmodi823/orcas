@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { selectEarthTextureUrls } from './earth-materials.js';
+import { createSurfaceMaterial, selectEarthTextureUrls } from './earth-materials.js';
 
 const PUBLIC_DIR = resolve(process.cwd(), 'public');
 
@@ -68,5 +69,20 @@ describe('selectEarthTextureUrls', () => {
       dispatchEvent: vi.fn(),
     }));
     expect(selectEarthTextureUrls().day).toBe('/textures/earth-day-4096.webp');
+  });
+});
+
+describe('createSurfaceMaterial', () => {
+  it('exposes uCamPos, uSunKm, uMoonKm uniforms and ocean glint, cloud shadow, and eclipse shader logic', () => {
+    const material = createSurfaceMaterial();
+    expect(material.uniforms.uCamPos?.value).toBeInstanceOf(Vector3);
+    expect(material.uniforms.uSunKm?.value).toBeInstanceOf(Vector3);
+    expect(material.uniforms.uMoonKm?.value).toBeInstanceOf(Vector3);
+    expect(material.fragmentShader).toContain('solarEclipseFactor');
+    expect(material.fragmentShader).toContain('oceanSpec');
+    expect(material.fragmentShader).toContain('cloudShadow');
+    expect(material.fragmentShader).toContain('cross(n, east)');
+    expect(material.fragmentShader).toContain('fract(vUv.x + dot(uSunDir, east)');
+    material.dispose();
   });
 });

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ObjType, OrbitClass, type ObjectMeta } from '../data/catalog-types.js';
 import { EMPTY_FILTERS } from '../data/object-filters.js';
 import { useSelectionStore } from '../state/selection-store.js';
+import { useOverlayStore } from '../state/overlay-store.js';
 import { FilterPanel } from './FilterPanel.js';
 
 const ISS: ObjectMeta = {
@@ -36,6 +37,7 @@ const GOES: ObjectMeta = {
 describe('FilterPanel (Stage C, Q45)', () => {
   afterEach(() => {
     useSelectionStore.setState({ filters: EMPTY_FILTERS });
+    useOverlayStore.setState({ equatorialGrid: false, eclipticGrid: false, altitudeShells: false });
   });
 
   it('shows loading state before objects arrive and empty state when nothing is filtered', () => {
@@ -64,5 +66,44 @@ describe('FilterPanel (Stage C, Q45)', () => {
     fireEvent.change(screen.getByLabelText('Perigee maximum (km)'), { target: { value: '300' } });
     expect(screen.getByRole('alert').textContent).toBe('Minimum is above maximum');
     expect(useSelectionStore.getState().filters.perigeeKm).toEqual({ min: 800, max: null });
+  });
+
+  it('toggles 3D reference grid overlays via SceneOverlaysGroup', () => {
+    render(<FilterPanel objects={[ISS, GOES]} />);
+    fireEvent.click(screen.getByLabelText('Equatorial grid (J2000)'));
+    fireEvent.click(screen.getByLabelText('Ecliptic plane (AU rings)'));
+    fireEvent.click(screen.getByLabelText('LEO / MEO / GEO shells'));
+    expect(useOverlayStore.getState()).toMatchObject({
+      equatorialGrid: true,
+      eclipticGrid: true,
+      altitudeShells: true,
+    });
+  });
+
+  it('toggles operational constellation chips mutually exclusively with breakup debris clouds', () => {
+    const starlink: ObjectMeta = {
+      ...ISS,
+      norad: '55555' as ObjectMeta['norad'],
+      name: 'STARLINK-31042',
+      objectId: '2024-001A',
+    };
+    const fengyun: ObjectMeta = {
+      ...ISS,
+      norad: '30167' as ObjectMeta['norad'],
+      name: 'FENGYUN 1C DEB',
+      objectId: '1999-025DQ',
+      type: ObjType.Debris,
+    };
+    render(<FilterPanel objects={[ISS, starlink, fengyun]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Starlink/ }));
+    expect(useSelectionStore.getState().filters.constellation).toBe('starlink');
+    expect(useSelectionStore.getState().filters.family).toBeNull();
+    expect(screen.getByText(/objects/).textContent).toContain('1 of 3 objects');
+
+    fireEvent.click(screen.getByRole('button', { name: /2007 Fengyun-1C ASAT/ }));
+    expect(useSelectionStore.getState().filters.family).toBe('fengyun-1c');
+    expect(useSelectionStore.getState().filters.constellation).toBeNull();
+    expect(screen.getByText(/objects/).textContent).toContain('1 of 3 objects');
   });
 });

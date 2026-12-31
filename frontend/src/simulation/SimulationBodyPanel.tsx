@@ -13,10 +13,12 @@ import { usePlanetEphemerisState } from '../data/use-planet-ephemeris.js';
 import { useCameraStatus } from '../renderer/camera/camera-status.js';
 import type { LiveSceneState } from '../renderer/live/use-live-scene.js';
 import { modelFor } from '../renderer/models/model-registry.js';
+import { SPACECRAFT_PROXY_SCALE_KM } from '../renderer/models/spacecraft-proxy.js';
 import { bodyById, bodySubtitle, type Body } from '../renderer/solar/bodies.js';
 import { SPACECRAFT } from '../renderer/solar/spacecraft.js';
 import { planetCentreFromHorizons } from '../renderer/solar/system-centres.js';
 import { CameraViews } from '../ui/CameraViews.js';
+import { CompareSizeBar } from '../ui/CompareSizeBar.js';
 import { EventsBlock } from '../ui/EventsBlock.js';
 import { GlassSurface } from '../ui/GlassSurface.js';
 import { RelatedBlock } from '../ui/RelatedBlock.js';
@@ -156,6 +158,9 @@ export function SimulationBodyPanel({ scene, body, range = null, onJumpToTime }:
           </div>
         ) : (
           <p className="object-panel__pending">{body.kind === 'spacecraft' ? spacecraftPendingNote(body, ephemeris !== null, manifest) : moonPendingNote(body, ephemeris !== null)}</p>
+        )}
+        {!collapsed && body.kind === 'spacecraft' && (
+          <CompareSizeBar objectSpanM={modelRow?.realSizeM ?? SPACECRAFT_PROXY_SCALE_KM * 2000} section />
         )}
         {!collapsed && about && <ObjectAbout about={about} />}
         {!collapsed && <ObjectDetail groups={bodyDetailGroups(body, facts)} />}

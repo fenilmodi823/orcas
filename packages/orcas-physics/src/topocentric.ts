@@ -33,10 +33,27 @@ export interface PredictedPass {
   readonly maxElMs: number;
   readonly losMs: number;
   readonly maxElevationDeg: number;
+  readonly maxAzimuthDeg: number;
   readonly aosAzimuthDeg: number;
   readonly losAzimuthDeg: number;
   readonly maxSlantRangeKm: number;
   readonly visibility: PassVisibility;
+}
+
+export type CompassPoint8 = 'N' | 'NE' | 'E' | 'SE' | 'S' | 'SW' | 'W' | 'NW';
+
+const COMPASS_8: readonly CompassPoint8[] = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+
+/** Map an azimuth angle in degrees (clockwise from North) to an 8-point compass label. */
+export function compassPoint8(azimuthDeg: number): CompassPoint8 {
+  const norm = ((azimuthDeg % 360) + 360) % 360;
+  return COMPASS_8[Math.round(norm / 45) % 8]!;
+}
+
+export interface SkyPoint {
+  readonly tMs: number;
+  readonly azimuthDeg: number;
+  readonly elevationDeg: number;
 }
 
 /** WGS-84 geodetic coordinates to Earth-fixed ECEF position. Input deg/km, output km. */
@@ -219,6 +236,7 @@ export function predictPasses(
         maxElMs,
         losMs,
         maxElevationDeg: maxLook.elevationDeg,
+        maxAzimuthDeg: maxLook.azimuthDeg,
         aosAzimuthDeg: aosLook?.azimuthDeg ?? 0,
         losAzimuthDeg: losLook?.azimuthDeg ?? 0,
         maxSlantRangeKm: maxLook.slantRangeKm,
@@ -229,4 +247,32 @@ export function predictPasses(
     prevMs = t;
   }
   return passes;
+}
+
+/**
+ * Sample a predicted pass arc in topocentric (azimuth, elevation) coordinates
+ * from `aosMs` to `losMs` for polar sky-dome rendering.
+ */
+export function samplePassSkyArc(
+  satrec: SatRec,
+  noradId: string,
+  obs: ObserverSite,
+  aosMs: number,
+  losMs: number,
+  samples = 25,
+): SkyPoint[] {
+  const n = Math.max(2, samples);
+  const points: SkyPoint[] = [];
+  for (let i = 0; i < n; i++) {
+    const tMs = i === n - 1 ? losMs : aosMs + ((losMs - aosMs) * i) / (n - 1);
+    const look = lookAt(satrec, noradId, obs, tMs);
+    if (look) {
+      points.push({
+        tMs,
+        azimuthDeg: look.azimuthDeg,
+        elevationDeg: Math.max(0, look.elevationDeg),
+      });
+    }
+  }
+  return points;
 }

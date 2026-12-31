@@ -148,6 +148,24 @@ describe('camera views (S6b, NASA Eyes’ CameraViewBlock)', () => {
     expect(systemBodyOf(bodyById('sun')!)).toBeNull();
   });
 
+  it('consumes a System view requested before subscribeCameraViews attaches (cold tour deep link) without double-firing on remount', async () => {
+    resetMoonSystems({ saturn: createHorizonsIndex(parseHorizonsEphemeris(read('public/ephemeris/horizons/moons-saturn.bin'))) });
+    useSelectionStore.getState().setSelectedBody('saturn');
+    useCameraStatus.getState().requestView('system');
+
+    const h = harness();
+    await vi.waitFor(() => expect(h.flyToBody).toHaveBeenCalledTimes(1));
+    expect(h.clearPending).toHaveBeenCalledTimes(1);
+    expect(h.flyToBody.mock.calls[0]![0].key).toBe('saturn-system');
+    expect(useCameraStatus.getState().view).toBe('system');
+    h.off();
+
+    // Remounting after consumption must not re-fire the already-handled request.
+    const h2 = harness();
+    expect(h2.flyToBody).not.toHaveBeenCalled();
+    h2.off();
+  });
+
   describe('a spacecraft (S6c1)', () => {
     const jupiterIndex = () => createHorizonsIndex(parseHorizonsEphemeris(read('public/ephemeris/horizons/moons-jupiter.bin')));
 

@@ -125,6 +125,9 @@
     row-gap: 2px;
     padding: var(--space-1) var(--space-2);
   }
+  .time-transport__icon::before {
+    inset: 0;
+  }
   .time-transport__rate {
     min-width: 8ch;
   }

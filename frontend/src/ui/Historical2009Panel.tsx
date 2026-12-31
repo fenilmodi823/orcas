@@ -8,6 +8,7 @@ import {
 import type { LiveSceneState } from '../renderer/live/use-live-scene.js';
 import { useSimulationClock } from '../simulation/use-simulation-clock.js';
 import { useSimulationStore } from '../state/simulation-store.js';
+import { BPlaneCard } from './BPlaneCard.js';
 import { ManeuverSandbox } from './ManeuverSandbox.js';
 import './Historical2009Panel.css';
 
@@ -108,6 +109,14 @@ export function Historical2009Panel({ scene, onExit }: Props) {
           Exit replay
         </button>
       </div>
+
+      <BPlaneCard
+        primaryOmm={HISTORICAL_2009_RECORDS[0]!}
+        secondaryOmm={HISTORICAL_2009_RECORDS[1]!}
+        primaryNorad={HISTORICAL_2009_IRIDIUM_NORAD}
+        secondaryNorad={HISTORICAL_2009_COSMOS_NORAD}
+        tcaMs={HISTORICAL_2009_TCA_MS}
+      />
 
       <ManeuverSandbox
         primaryName="IRIDIUM 33"

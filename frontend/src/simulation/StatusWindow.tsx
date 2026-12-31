@@ -117,7 +117,7 @@ export function StatusWindow({ scene, provenance, replay, requestView, stale, on
                 className="status-window__toggle"
                 aria-expanded={showBody}
                 aria-controls={passesId}
-                aria-label={showBody ? 'Collapse close approaches and replay' : 'Expand close approaches and replay'}
+                aria-label={showBody ? 'Hide — collapse close approaches and replay' : 'Passes — expand close approaches and replay'}
                 onClick={() => setDesktopExpanded((v) => !v)}
               >
                 <span className="status-window__toggle-text">{showBody ? 'Hide' : 'Passes'}</span>
