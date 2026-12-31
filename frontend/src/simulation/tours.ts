@@ -6,8 +6,13 @@ export type TourStopId =
   | 'collision-2009'
   | 'debris-2009-now'
   | 'fengyun-debris'
+  | 'cosmos-1408-debris'
   | 'starlink-shell'
+  | 'gnss-meo'
   | 'geo-ring'
+  | 'jwst-l2'
+  | 'parker-solar-probe'
+  | 'saturn-system'
   | 'voyager-1';
 
 export interface TourStop {
@@ -18,7 +23,7 @@ export interface TourStop {
   readonly provenance: string;
   readonly action:
     | { readonly kind: 'norad'; readonly norad: NoradId }
-    | { readonly kind: 'body'; readonly bodyId: string }
+    | { readonly kind: 'body'; readonly bodyId: string; readonly view?: 'nearby' | 'system' }
     | { readonly kind: 'replay-2009' }
     | { readonly kind: 'filters'; readonly filters: ObjectFilters };
 }
@@ -62,12 +67,28 @@ export const TOUR_STOPS: readonly TourStop[] = [
     action: { kind: 'filters', filters: { ...EMPTY_FILTERS, family: 'fengyun-1c' } },
   },
   {
+    id: 'cosmos-1408-debris',
+    title: '2021 Cosmos 1408 ASAT Cloud',
+    subtitle: 'Polar LEO · launch 1982-092',
+    caption: 'The 15 Nov 2021 direct-ascent ASAT test at ~480 km scattered hundreds of tracked fragments across polar LEO.',
+    provenance: 'Live Space-Track GP catalogue filtered by COSPAR prefix 1982-092.',
+    action: { kind: 'filters', filters: { ...EMPTY_FILTERS, family: 'cosmos-1408' } },
+  },
+  {
     id: 'starlink-shell',
-    title: 'The 550 km Mega-Constellation Shell',
-    subtitle: '500–600 km perigee band',
-    caption: 'Low Earth orbit’s densest altitude band, dominated by broadband constellations operating around 550 km.',
-    provenance: 'Live Space-Track GP catalogue filtered to 500–600 km two-body perigee.',
-    action: { kind: 'filters', filters: { ...EMPTY_FILTERS, perigeeKm: { min: 500, max: 600 } } },
+    title: 'Starlink Mega-Constellation',
+    subtitle: 'Live SpaceX LEO broadband shell',
+    caption: 'SpaceX’s operational broadband constellation populates low Earth orbit across multiple inclination shells around 550 km.',
+    provenance: 'Live Space-Track GP catalogue matched by OBJECT_NAME prefix STARLINK.',
+    action: { kind: 'filters', filters: { ...EMPTY_FILTERS, constellation: 'starlink' } },
+  },
+  {
+    id: 'gnss-meo',
+    title: 'Global Navigation Shells (MEO GNSS)',
+    subtitle: '~19,100–23,200 km · GPS, Galileo, GLONASS, BeiDou',
+    caption: 'Medium Earth orbit hosts global timing and navigation constellations in 12–14 hour inclined planes.',
+    provenance: 'Live Space-Track GP catalogue filtered to active MEO payloads.',
+    action: { kind: 'filters', filters: { ...EMPTY_FILTERS, classes: new Set(['meo']), types: new Set(['payload']), active: 'active' } },
   },
   {
     id: 'geo-ring',
@@ -76,6 +97,30 @@ export const TOUR_STOPS: readonly TourStop[] = [
     caption: 'Satellites matching Earth’s rotation period sit in one narrow equatorial arc for weather and communications.',
     provenance: 'Live Space-Track GP catalogue filtered to GEO orbit class.',
     action: { kind: 'filters', filters: { ...EMPTY_FILTERS, classes: new Set(['geo']) } },
+  },
+  {
+    id: 'jwst-l2',
+    title: 'Earth–Sun L2: James Webb Space Telescope',
+    subtitle: '1.5 million km beyond Earth · halo orbit',
+    caption: 'Orbiting the Sun–Earth L2 Lagrange point, JWST keeps its five-layer Kapton sunshield pointed toward the Sun.',
+    provenance: 'JPL Horizons ephemeris export (JWST_merged); NASA GSFC 3D model with sun-facing Kapton sunshield.',
+    action: { kind: 'body', bodyId: 'jwst' },
+  },
+  {
+    id: 'parker-solar-probe',
+    title: 'Touching the Sun: Parker Solar Probe',
+    subtitle: 'Inner heliosphere · fastest human-made craft',
+    caption: 'Using Venus gravity assists, Parker Solar Probe dives through the solar corona inside Mercury’s orbit.',
+    provenance: 'JPL Horizons trajectory export; NASA APL / Matthew J. Garcia 3D model.',
+    action: { kind: 'body', bodyId: 'parker-solar-probe', view: 'system' },
+  },
+  {
+    id: 'saturn-system',
+    title: 'Saturn, Titan & the Ring Plane',
+    subtitle: '9.5 AU · icy ring system & major moons',
+    caption: 'Saturn’s icy ring system and major moons—including Titan and Enceladus—orbit 9.5 AU from the Sun.',
+    provenance: 'JPL DE421 / Horizons Saturn system ephemeris; Cassini/PIA imagery and ring photometry.',
+    action: { kind: 'body', bodyId: 'saturn', view: 'system' },
   },
   {
     id: 'voyager-1',
@@ -101,6 +146,7 @@ export interface TourDispatch {
   readonly clearSelection: () => void;
   readonly selectNorad: (norad: NoradId) => void;
   readonly selectBody: (bodyId: string) => void;
+  readonly requestBodyView?: (view: 'nearby' | 'system') => void;
   readonly flyToEarth: () => void;
 }
 
@@ -117,6 +163,9 @@ export function applyTourStop(stop: TourStop, dispatch: TourDispatch): void {
   } else if (stop.action.kind === 'body') {
     dispatch.setFilters(EMPTY_FILTERS);
     dispatch.selectBody(stop.action.bodyId);
+    if (stop.action.view && dispatch.requestBodyView) {
+      dispatch.requestBodyView(stop.action.view);
+    }
   } else {
     dispatch.clearSelection();
     dispatch.setFilters(stop.action.filters);

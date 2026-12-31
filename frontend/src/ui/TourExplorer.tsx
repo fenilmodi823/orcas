@@ -44,6 +44,7 @@ export function TourExplorer({ replay, onReplay2009 }: TourExplorerProps) {
         clearSelection: sel.clearSelection,
         selectNorad: sel.setSelected,
         selectBody: sel.setSelectedBody,
+        requestBodyView: (v) => useCameraStatus.getState().requestView(v),
         flyToEarth: () => useCameraStatus.getState().requestEarth(),
       });
     },
