@@ -79,4 +79,31 @@ describe('FilterPanel (Stage C, Q45)', () => {
       altitudeShells: true,
     });
   });
+
+  it('toggles operational constellation chips mutually exclusively with breakup debris clouds', () => {
+    const starlink: ObjectMeta = {
+      ...ISS,
+      norad: '55555' as ObjectMeta['norad'],
+      name: 'STARLINK-31042',
+      objectId: '2024-001A',
+    };
+    const fengyun: ObjectMeta = {
+      ...ISS,
+      norad: '30167' as ObjectMeta['norad'],
+      name: 'FENGYUN 1C DEB',
+      objectId: '1999-025DQ',
+      type: ObjType.Debris,
+    };
+    render(<FilterPanel objects={[ISS, starlink, fengyun]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Starlink/ }));
+    expect(useSelectionStore.getState().filters.constellation).toBe('starlink');
+    expect(useSelectionStore.getState().filters.family).toBeNull();
+    expect(screen.getByText(/objects/).textContent).toContain('1 of 3 objects');
+
+    fireEvent.click(screen.getByRole('button', { name: /2007 Fengyun-1C ASAT/ }));
+    expect(useSelectionStore.getState().filters.family).toBe('fengyun-1c');
+    expect(useSelectionStore.getState().filters.constellation).toBeNull();
+    expect(screen.getByText(/objects/).textContent).toContain('1 of 3 objects');
+  });
 });

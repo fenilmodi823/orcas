@@ -11,6 +11,7 @@ import { useSelectionStore, type FilterClass } from '../state/selection-store.js
 import { GlassSurface } from '../ui/GlassSurface.js';
 import { CongestionChart } from '../ui/CongestionChart.js';
 import { ORBIT_CLASS_ROWS } from '../ui/orbit-class-rows.js';
+import { ConstellationChips } from './ConstellationChips.js';
 import { DebrisFamilyChips } from './DebrisFamilyChips.js';
 import { FilterPanelRanges, type DraftRange, type RangeKey } from './FilterPanelRanges.js';
 import { SceneOverlaysGroup } from './SceneOverlaysGroup.js';
@@ -91,10 +92,20 @@ export function FilterPanel({ objects, embedded = false }: FilterPanelProps) {
         </button>
       </div>
 
+      <ConstellationChips
+        objects={objects}
+        selected={filters.constellation ?? null}
+        onSelect={(constellation) =>
+          setFilters({ ...filters, constellation, family: constellation ? null : filters.family })
+        }
+      />
+
       <DebrisFamilyChips
         objects={objects}
         selected={filters.family ?? null}
-        onSelect={(family) => setFilters({ ...filters, family })}
+        onSelect={(family) =>
+          setFilters({ ...filters, family, constellation: family ? null : filters.constellation })
+        }
       />
 
       <CongestionChart

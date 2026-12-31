@@ -26,4 +26,10 @@ describe('filters in the URL', () => {
       't=2026-11-17T00%3A00%3A00Z',
     );
   });
+  it('round-trips ?constellation=starlink and ignores unknown constellation ids', () => {
+    const params = writeFilters(new URLSearchParams(), { ...EMPTY_FILTERS, constellation: 'starlink' });
+    expect(params.get('constellation')).toBe('starlink');
+    expect(filtersFromSearch(params).constellation).toBe('starlink');
+    expect(filtersFromSearch(new URLSearchParams('constellation=bogus')).constellation).toBeNull();
+  });
 });
