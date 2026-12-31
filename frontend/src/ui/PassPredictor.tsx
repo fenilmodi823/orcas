@@ -1,10 +1,21 @@
 import { useMemo, useState } from 'react';
 import { Eye, LocateFixed, MapPin } from 'lucide-react';
-import { predictPasses, satrecFromOmm, type PassVisibility } from '@orcas/physics';
+import {
+  compassPoint8,
+  gmstRad,
+  predictPasses,
+  propagate,
+  samplePassSkyArc,
+  satrecFromOmm,
+  topocentricAerDeg,
+  type PassVisibility,
+  type PredictedPass,
+} from '@orcas/physics';
 import type { ObjectMeta } from '../data/catalog-types.js';
 import { OBSERVER_CITIES } from '../data/observer-cities.js';
 import { useObserverStore } from '../state/observer-store.js';
 import { formatIstPassRange } from '../time/format-ist-utc.js';
+import { PassSkyDome } from './PassSkyDome.js';
 import './PassPredictor.css';
 
 const VISIBILITY_LABEL: Record<PassVisibility, string> = {
@@ -12,6 +23,10 @@ const VISIBILITY_LABEL: Record<PassVisibility, string> = {
   daylight: 'Daylight',
   eclipsed: 'In shadow',
 };
+
+function passBearingLabel(pass: PredictedPass): string {
+  return `${compassPoint8(pass.aosAzimuthDeg)} → ${pass.maxElevationDeg.toFixed(0)}° ${compassPoint8(pass.maxAzimuthDeg)} → ${compassPoint8(pass.losAzimuthDeg)}`;
+}
 
 export interface PassPredictorProps {
   readonly object: ObjectMeta;
@@ -29,18 +44,45 @@ export function PassPredictor({ object, startMs, onJumpToTime }: PassPredictorPr
   const showFootprint = useObserverStore((s) => s.showFootprint);
   const toggleFootprint = useObserverStore((s) => s.toggleFootprint);
   const [geoError, setGeoError] = useState<string | null>(null);
+  const [selectedIdx, setSelectedIdx] = useState(0);
+
+  const satrec = useMemo(() => {
+    try {
+      return satrecFromOmm(object.record);
+    } catch {
+      return null;
+    }
+  }, [object.record]);
 
   // Quantize pass prediction start to 5-minute buckets so 4 Hz panel clock ticks never recompute passes.
   const bucketMs = Math.floor(startMs / 300_000) * 300_000;
   const passes = useMemo(() => {
-    if (!observer) return [];
+    if (!observer || !satrec) return [];
     try {
-      const satrec = satrecFromOmm(object.record);
       return predictPasses(satrec, object.norad, observer, bucketMs, 86_400_000, 10, 5);
     } catch {
       return [];
     }
-  }, [object, observer, bucketMs]);
+  }, [satrec, object.norad, observer, bucketMs]);
+
+  const activeIdx = Math.min(selectedIdx, Math.max(0, passes.length - 1));
+  const selectedPass = passes[activeIdx] ?? null;
+
+  const arc = useMemo(() => {
+    if (!satrec || !observer || !selectedPass) return [];
+    return samplePassSkyArc(satrec, object.norad, observer, selectedPass.aosMs, selectedPass.losMs, 25);
+  }, [satrec, object.norad, observer, selectedPass]);
+
+  const liveLook = useMemo(() => {
+    if (!satrec || !observer) return null;
+    try {
+      const at = new Date(startMs);
+      const state = propagate(satrec, at, object.norad);
+      return topocentricAerDeg(state.positionEciKm, observer, gmstRad(at));
+    } catch {
+      return null;
+    }
+  }, [satrec, object.norad, observer, startMs]);
 
   const locateMe = () => {
     setGeoError(null);
@@ -50,6 +92,7 @@ export function PassPredictor({ object, startMs, onJumpToTime }: PassPredictorPr
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        setSelectedIdx(0);
         setObserver({
           id: 'custom-geo',
           name: `My location (${pos.coords.latitude.toFixed(2)}°, ${pos.coords.longitude.toFixed(2)}°)`,
@@ -82,6 +125,7 @@ export function PassPredictor({ object, startMs, onJumpToTime }: PassPredictorPr
             value={observer?.id ?? ''}
             onChange={(e) => {
               setGeoError(null);
+              setSelectedIdx(0);
               const found = OBSERVER_CITIES.find((c) => c.id === e.target.value) ?? null;
               setObserver(found);
             }}
@@ -109,27 +153,47 @@ export function PassPredictor({ object, startMs, onJumpToTime }: PassPredictorPr
           <p className="pass-predictor__empty">No passes above 10° elevation in the next 24 h.</p>
         )}
 
+        {observer && selectedPass && (
+          <PassSkyDome
+            arc={arc}
+            visibility={selectedPass.visibility}
+            liveLook={liveLook}
+            passLabel={passBearingLabel(selectedPass)}
+          />
+        )}
+
         {observer && passes.length > 0 && (
           <ul className="pass-predictor__list">
-            {passes.map((p) => (
-              <li key={p.aosMs}>
-                <button
-                  type="button"
-                  className="pass-predictor__item"
-                  onClick={() => onJumpToTime?.(p.maxElMs)}
-                  title="Jump simulation clock to max elevation"
-                >
-                  <span className="pass-predictor__time">
-                    {formatIstPassRange(p.aosMs, p.losMs)}
-                  </span>
-                  <span className="pass-predictor__el">{p.maxElevationDeg.toFixed(0)}° max</span>
-                  <span className="pass-predictor__vis" data-vis={p.visibility}>
-                    {p.visibility === 'optical' && <Eye size={11} aria-hidden />}
-                    {VISIBILITY_LABEL[p.visibility]}
-                  </span>
-                </button>
-              </li>
-            ))}
+            {passes.map((p, idx) => {
+              const selected = idx === activeIdx;
+              return (
+                <li key={p.aosMs} className="pass-predictor__item" data-selected={selected || undefined}>
+                  <button
+                    type="button"
+                    className="pass-predictor__select-btn"
+                    aria-pressed={selected}
+                    onClick={() => setSelectedIdx(idx)}
+                    onFocus={() => setSelectedIdx(idx)}
+                  >
+                    <span className="pass-predictor__time">{formatIstPassRange(p.aosMs, p.losMs)}</span>
+                    <span className="pass-predictor__bearing">{passBearingLabel(p)}</span>
+                    <span className="pass-predictor__vis" data-vis={p.visibility}>
+                      {p.visibility === 'optical' && <Eye size={11} aria-hidden />}
+                      {VISIBILITY_LABEL[p.visibility]}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="pass-predictor__jump-btn"
+                    onClick={() => onJumpToTime?.(p.maxElMs)}
+                    title="Jump simulation clock to max elevation"
+                    aria-label="Jump simulation clock to max elevation"
+                  >
+                    Jump
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         )}
 
