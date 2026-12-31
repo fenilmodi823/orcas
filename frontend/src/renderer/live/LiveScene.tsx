@@ -10,6 +10,7 @@ import type { SpacecraftBodies } from '../solar/spacecraft-bodies.js';
 import { OrbitPaths } from '../paths/OrbitPaths.js';
 import { HorizonFootprint } from '../paths/HorizonFootprint.js';
 import { ManeuverArc } from '../paths/ManeuverArc.js';
+import { ConjunctionEncounter3D } from '../paths/ConjunctionEncounter3D.js';
 import { GroundTracks } from '../paths/GroundTracks.js';
 import { ObjectLabels } from '../points/ObjectLabels.js';
 import { StarSky } from '../sky/StarSky.js';
@@ -149,6 +150,7 @@ export function LiveScene({ scene, canvasChildren }: { scene: LiveSceneState; ca
           <OrbitPaths frameStateRef={loop.frameStateRef} objects={objects} byNorad={byNorad} />
           <HorizonFootprint frameStateRef={loop.frameStateRef} byNorad={byNorad} />
           <ManeuverArc />
+          <ConjunctionEncounter3D frameStateRef={loop.frameStateRef} byNorad={byNorad} />
           <StarSky />
           {/* A faint ambient only: the night side stays dark (brief §F.1). */}
           <ambientLight intensity={0.08} />
