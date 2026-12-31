@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Vector3 } from 'three';
 import { Flag, type FrameState } from '../simulation/frame-state.js';
@@ -17,6 +17,7 @@ import {
 } from '../renderer/models/size-silhouettes.js';
 import { CompareSizeBar } from './CompareSizeBar.js';
 import { DistanceToolPopover } from './DistanceToolPopover.js';
+import { TourExplorer } from './TourExplorer.js';
 
 function makeFrame(coords: number[], epochMs = Date.UTC(2026, 5, 1)): FrameState {
   const count = coords.length / 3;
@@ -164,6 +165,47 @@ describe('NASA Eyes Toolbox — Distance Ruler & Compare Size', () => {
 
       fireEvent.keyDown(window, { key: 'Escape' });
       expect(useToolboxStore.getState().rulerOpen).toBe(false);
+    });
+
+    it('consumes Escape in capture phase so bubble listeners and an active tour stay intact', () => {
+      const frame = makeFrame([6778, 0, 0]);
+      const scene = {
+        objects: [],
+        byNorad: { '25544': 0 },
+        featuredNames: [],
+        featuredNorads: [],
+        selectedObjectMeta: null,
+        loop: { frameStateRef: { current: frame } },
+      } as unknown as LiveSceneState;
+
+      render(
+        <>
+          <DistanceToolPopover scene={scene} />
+          <TourExplorer />
+        </>,
+      );
+
+      // Activate a guided tour, then open the Measure popover.
+      fireEvent.click(screen.getByRole('button', { name: /explore guided tours/i }));
+      fireEvent.click(screen.getByRole('menuitem', { name: /International Space Station/i }));
+      expect(screen.getByText('Tour 1 / 12')).toBeTruthy();
+
+      fireEvent.click(screen.getByRole('button', { name: /Measure distance between two objects/i }));
+      expect(useToolboxStore.getState().rulerOpen).toBe(true);
+
+      const bubbleSpy = vi.fn();
+      window.addEventListener('keydown', bubbleSpy);
+      try {
+        const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+        document.body.dispatchEvent(event);
+
+        expect(useToolboxStore.getState().rulerOpen).toBe(false);
+        expect(event.defaultPrevented).toBe(true);
+        expect(bubbleSpy).not.toHaveBeenCalled();
+        expect(screen.getByText('Tour 1 / 12')).toBeTruthy();
+      } finally {
+        window.removeEventListener('keydown', bubbleSpy);
+      }
     });
   });
 });

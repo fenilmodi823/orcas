@@ -81,6 +81,8 @@ describe('createSurfaceMaterial', () => {
     expect(material.fragmentShader).toContain('solarEclipseFactor');
     expect(material.fragmentShader).toContain('oceanSpec');
     expect(material.fragmentShader).toContain('cloudShadow');
+    expect(material.fragmentShader).toContain('cross(n, east)');
+    expect(material.fragmentShader).toContain('fract(vUv.x + dot(uSunDir, east)');
     material.dispose();
   });
 });

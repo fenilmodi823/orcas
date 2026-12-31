@@ -66,8 +66,11 @@ export const SURFACE_FRAGMENT = /* glsl */ `
     float lights = texture2D(uNight, vUv).r * uDetailReady;
 
     vec3 east = normalize(vec3(-n.y, n.x, 0.0001));
-    vec3 north = cross(east, n);
-    vec2 shadowUv = vUv - vec2(dot(uSunDir, east), dot(uSunDir, north)) * 0.0016;
+    vec3 north = cross(n, east);
+    vec2 shadowUv = vec2(
+      fract(vUv.x + dot(uSunDir, east) * 0.0016),
+      clamp(vUv.y + dot(uSunDir, north) * 0.0016, 0.0, 1.0)
+    );
     float cloudShadow = 1.0 - texture2D(uClouds, shadowUv).r * uDetailReady * 0.22;
     vec3 surface = mix(albedo * cloudShadow, vec3(0.92), cloud * 0.85);
 

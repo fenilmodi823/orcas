@@ -29,6 +29,8 @@ interface CameraStatus {
   view: CameraView;
   /** Bumped with each request, so asking for the same view again still flies. */
   viewRequests: number;
+  /** True while a `requestView` has not yet been consumed by `subscribeCameraViews`. */
+  viewPending: boolean;
   scene: CameraScene;
   /** Bumped by the Earth button and the logo: fly back to the opening view. */
   earthRequests: number;
@@ -37,6 +39,7 @@ interface CameraStatus {
   setFlying(flying: boolean): void;
   requestView(view: CameraView): void;
   setView(view: CameraView): void;
+  consumeViewRequest(): void;
   requestReset(): void;
   requestHome(): void;
 }
@@ -47,13 +50,15 @@ export const useCameraStatus = create<CameraStatus>((set) => ({
   homeRequests: 0,
   view: 'nearby',
   viewRequests: 0,
+  viewPending: false,
   scene: 'earth',
   earthRequests: 0,
   setScene: (scene) => set((s) => (s.scene === scene ? s : { scene })),
   requestEarth: () => set((s) => ({ earthRequests: s.earthRequests + 1 })),
   setFlying: (flying) => set((s) => (s.flying === flying ? s : { flying })),
-  requestView: (view) => set((s) => ({ view, viewRequests: s.viewRequests + 1 })),
-  setView: (view) => set((s) => (s.view === view ? s : { view })),
+  requestView: (view) => set((s) => ({ view, viewRequests: s.viewRequests + 1, viewPending: true })),
+  setView: (view) => set((s) => (s.view === view && !s.viewPending ? s : { view, viewPending: false })),
+  consumeViewRequest: () => set((s) => (s.viewPending ? { viewPending: false } : s)),
   requestReset: () => set((s) => ({ resetRequests: s.resetRequests + 1 })),
   requestHome: () => set((s) => ({ homeRequests: s.homeRequests + 1 })),
 }));

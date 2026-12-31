@@ -43,6 +43,33 @@ describe('BPlaneCard', () => {
     expect(screen.getByText('20 m')).toBeTruthy();
   });
 
+  it('keeps the Alfano covariance ellipse strictly inside the 152×152 viewBox', () => {
+    render(
+      <BPlaneCard
+        primaryOmm={HISTORICAL_2009_RECORDS[0]!}
+        secondaryOmm={HISTORICAL_2009_RECORDS[1]!}
+        primaryNorad={HISTORICAL_2009_IRIDIUM_NORAD}
+        secondaryNorad={HISTORICAL_2009_COSMOS_NORAD}
+        tcaMs={HISTORICAL_2009_TCA_MS}
+      />,
+    );
+
+    const svg = screen.getByRole('img', { name: /B-plane encounter cross-section/i });
+    const ellipse = svg.querySelector('ellipse');
+    expect(ellipse).not.toBeNull();
+    const cx = Number(ellipse?.getAttribute('cx'));
+    const cy = Number(ellipse?.getAttribute('cy'));
+    const rx = Number(ellipse?.getAttribute('rx'));
+    const ry = Number(ellipse?.getAttribute('ry'));
+
+    expect(cx + rx).toBeLessThanOrEqual(150);
+    expect(cx - rx).toBeGreaterThanOrEqual(2);
+    expect(cy + ry).toBeLessThanOrEqual(150);
+    expect(cy - ry).toBeGreaterThanOrEqual(2);
+    // Even for an arbitrary axis-aligned orientation, outer radial extent stays inside [2, 150].
+    expect(Math.hypot(cx - 76, cy - 76) + Math.max(rx, ry)).toBeLessThanOrEqual(74);
+  });
+
   it('returns null when propagation fails for malformed elements', () => {
     const badOmm = {
       ...HISTORICAL_2009_RECORDS[0]!,

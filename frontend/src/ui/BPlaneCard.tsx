@@ -61,7 +61,7 @@ export function BPlaneCard({
 
   if (!enc) return null;
 
-  const maxRadiusKm = Math.max(enc.sigmaMajorKm * 1.45, enc.missPlanarKm * 1.35, enc.hbrKm * 4, 0.05);
+  const maxRadiusKm = Math.max(enc.missPlanarKm + enc.sigmaMajorKm * 1.15, enc.hbrKm * 4, 0.05);
   const scale = HALF / maxRadiusKm;
   const px = CENTER + enc.xiKm * scale;
   const py = CENTER - enc.zetaKm * scale;

@@ -79,6 +79,7 @@ export function TourExplorer({ replay, onReplay2009 }: TourExplorerProps) {
   useEffect(() => {
     if (!menuOpen && !activeStop) return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       if (e.key === 'Escape') {
         if (menuOpen) setMenuOpen(false);
         else if (activeStop) setActiveId(null);
