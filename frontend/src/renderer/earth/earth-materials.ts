@@ -68,6 +68,9 @@ export function createSurfaceMaterial(): ShaderMaterial {
       uSunDir: { value: new Vector3(1, 0, 0) },
       uSunIntensity: { value: 1.4 },
       uNightGain: { value: 0.9 },
+      uCamPos: { value: new Vector3(42_164, 0, 0) },
+      uSunKm: { value: new Vector3(149_597_870, 0, 0) },
+      uMoonKm: { value: new Vector3(-384_400, 0, 0) },
     },
   });
 }

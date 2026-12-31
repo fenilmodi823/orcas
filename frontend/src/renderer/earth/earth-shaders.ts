@@ -28,25 +28,65 @@ export const SURFACE_FRAGMENT = /* glsl */ `
   uniform vec3 uSunDir;
   uniform float uSunIntensity;
   uniform float uNightGain;
+  uniform vec3 uCamPos;
+  uniform vec3 uSunKm;
+  uniform vec3 uMoonKm;
 
   varying vec2 vUv;
   varying vec3 vPosW;
+
+  const float SUN_R_KM = 695700.0;
+  const float MOON_R_KM = 1737.4;
+
+  float solarEclipseFactor(vec3 posW) {
+    vec3 toSun = uSunKm - posW;
+    vec3 toMoon = uMoonKm - posW;
+    float dSun = length(toSun);
+    float dMoon = length(toMoon);
+    if (dMoon <= MOON_R_KM || dMoon >= dSun) return 1.0;
+    float a = asin(clamp(SUN_R_KM / dSun, 0.0, 1.0));
+    float b = asin(clamp(MOON_R_KM / dMoon, 0.0, 1.0));
+    float sep = acos(clamp(dot(toSun / dSun, toMoon / dMoon), -1.0, 1.0));
+    if (sep >= a + b) return 1.0;
+    if (sep <= b - a) return 0.04;
+    if (sep <= a - b) return 1.0 - (b * b) / (a * a);
+    float t = smoothstep(abs(a - b), a + b, sep);
+    float minLit = b >= a ? 0.04 : 1.0 - (b * b) / (a * a);
+    return mix(minLit, 1.0, t);
+  }
 
   void main() {
     // Geocentric normal: within 0.19 deg of the ellipsoid's, invisible in shading.
     vec3 n = normalize(vPosW);
     float ndl = dot(n, uSunDir);
 
-    vec3 albedo = mix(uFallback, texture2D(uDay, vUv).rgb, uReady);
+    vec3 daySample = texture2D(uDay, vUv).rgb;
+    vec3 albedo = mix(uFallback, daySample, uReady);
     float cloud = texture2D(uClouds, vUv).r * uDetailReady;
     float lights = texture2D(uNight, vUv).r * uDetailReady;
-    vec3 surface = mix(albedo, vec3(0.92), cloud * 0.85);
+
+    vec3 east = normalize(vec3(-n.y, n.x, 0.0001));
+    vec3 north = cross(east, n);
+    vec2 shadowUv = vUv - vec2(dot(uSunDir, east), dot(uSunDir, north)) * 0.0016;
+    float cloudShadow = 1.0 - texture2D(uClouds, shadowUv).r * uDetailReady * 0.22;
+    vec3 surface = mix(albedo * cloudShadow, vec3(0.92), cloud * 0.85);
 
     // §F.8: an asymmetric band, because scattering lights the ground a little
     // past the geometric terminator. No fill light on the night side (§F.1).
     float day = smoothstep(-0.08, 0.12, ndl);
     float twilight = day * (1.0 - smoothstep(0.0, 0.12, ndl));
-    vec3 lit = surface * (max(ndl, 0.0) + vec3(1.0, 0.45, 0.25) * 0.05 * twilight) * uSunIntensity;
+
+    float lum = dot(daySample, vec3(0.3333));
+    float oceanMask = smoothstep(0.018, 0.075, daySample.b - max(daySample.r, daySample.g * 0.92))
+      * (1.0 - smoothstep(0.42, 0.68, lum)) * uDetailReady;
+    vec3 viewDir = normalize(uCamPos - vPosW);
+    vec3 halfDir = normalize(uSunDir + viewDir);
+    float specPow = pow(max(dot(n, halfDir), 0.0), 56.0);
+    float fresnel = 0.25 + 0.75 * pow(1.0 - max(dot(n, viewDir), 0.0), 4.0);
+    vec3 oceanSpec = vec3(1.0, 0.95, 0.86) * oceanMask * (1.0 - cloud * 0.92) * specPow * fresnel * 0.55 * day;
+
+    float eclipse = solarEclipseFactor(vPosW);
+    vec3 lit = (surface * (max(ndl, 0.0) + vec3(1.0, 0.45, 0.25) * 0.05 * twilight) + oceanSpec) * eclipse * uSunIntensity;
     // Night lights sit under the clouds, so cloud cover masks them.
     vec3 night = vec3(1.0, 0.78, 0.52) * lights * (1.0 - day) * (1.0 - cloud * 0.85) * uNightGain;
 
