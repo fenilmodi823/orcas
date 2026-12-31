@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ObjType, OrbitClass, type ObjectMeta } from '../data/catalog-types.js';
 import { EMPTY_FILTERS } from '../data/object-filters.js';
 import { useSelectionStore } from '../state/selection-store.js';
+import { useOverlayStore } from '../state/overlay-store.js';
 import { FilterPanel } from './FilterPanel.js';
 
 const ISS: ObjectMeta = {
@@ -36,6 +37,7 @@ const GOES: ObjectMeta = {
 describe('FilterPanel (Stage C, Q45)', () => {
   afterEach(() => {
     useSelectionStore.setState({ filters: EMPTY_FILTERS });
+    useOverlayStore.setState({ equatorialGrid: false, eclipticGrid: false, altitudeShells: false });
   });
 
   it('shows loading state before objects arrive and empty state when nothing is filtered', () => {
@@ -64,5 +66,17 @@ describe('FilterPanel (Stage C, Q45)', () => {
     fireEvent.change(screen.getByLabelText('Perigee maximum (km)'), { target: { value: '300' } });
     expect(screen.getByRole('alert').textContent).toBe('Minimum is above maximum');
     expect(useSelectionStore.getState().filters.perigeeKm).toEqual({ min: 800, max: null });
+  });
+
+  it('toggles 3D reference grid overlays via SceneOverlaysGroup', () => {
+    render(<FilterPanel objects={[ISS, GOES]} />);
+    fireEvent.click(screen.getByLabelText('Equatorial grid (J2000)'));
+    fireEvent.click(screen.getByLabelText('Ecliptic plane (AU rings)'));
+    fireEvent.click(screen.getByLabelText('LEO / MEO / GEO shells'));
+    expect(useOverlayStore.getState()).toMatchObject({
+      equatorialGrid: true,
+      eclipticGrid: true,
+      altitudeShells: true,
+    });
   });
 });

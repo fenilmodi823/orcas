@@ -2,6 +2,7 @@ import type { MutableRefObject, ReactElement } from 'react';
 import type { FrameState } from '../../simulation/frame-state.js';
 import { ConjunctionEncounter3D } from './ConjunctionEncounter3D.js';
 import { DistanceRuler3D } from './DistanceRuler3D.js';
+import { ReferenceOverlays3D } from './ReferenceOverlays3D.js';
 
 interface Props {
   readonly frameStateRef: MutableRefObject<FrameState>;
@@ -14,6 +15,7 @@ export function SceneToolOverlays({ frameStateRef, byNorad }: Props): ReactEleme
     <>
       <ConjunctionEncounter3D frameStateRef={frameStateRef} byNorad={byNorad} />
       <DistanceRuler3D frameStateRef={frameStateRef} byNorad={byNorad} />
+      <ReferenceOverlays3D frameStateRef={frameStateRef} />
     </>
   );
 }
